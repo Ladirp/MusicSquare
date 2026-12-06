@@ -37,22 +37,34 @@ object AppUpdater {
     private val versionCodeRegex = Regex("""versionCode\s*[:=]\s*(\d+)""")
     private val versionNameRegex = Regex("""versionName\s*[:=]\s*([\w.\-]+)""")
 
-    /** Výsledek kontroly za běh procesu – kontroluje se jednou při otevření aplikace. */
-    private var checked = false
+    // Proces aplikace často přežije zavření okna (běží v něm přehrávací služba),
+    // proto se kontroluje při každém otevření, nejvýš jednou za CHECK_INTERVAL_MS.
+    private const val CHECK_INTERVAL_MS = 2 * 60_000L
+    private var lastSuccessfulCheck = 0L
     private var cached: UpdateInfo? = null
 
-    /** Uživatel nabídku v tomto spuštění odmítl. */
-    var dismissed = false
+    /** Verze, kterou uživatel odmítl tlačítkem Později (do dalšího spuštění procesu). */
+    private var dismissedCode = -1
 
-    suspend fun checkOnce(): UpdateInfo? {
-        if (!checked) {
-            cached = fetchLatest()
-            checked = true
-        }
-        return cached?.takeIf { !dismissed }
+    fun dismiss(info: UpdateInfo) {
+        dismissedCode = info.versionCode
     }
 
-    private suspend fun fetchLatest(): UpdateInfo? = withContext(Dispatchers.IO) {
+    /** Zkontroluje GitHub (s krátkou mezipamětí); vrací novější verzi, nebo null. */
+    suspend fun check(): UpdateInfo? {
+        val now = System.currentTimeMillis()
+        if (lastSuccessfulCheck == 0L || now - lastSuccessfulCheck > CHECK_INTERVAL_MS) {
+            val result = fetchLatest()
+            // Neúspěšný dotaz (bez sítě) se neukládá, zkusí se při dalším otevření znovu.
+            if (result.isSuccess) {
+                cached = result.getOrNull()
+                lastSuccessfulCheck = now
+            }
+        }
+        return cached?.takeIf { it.versionCode != dismissedCode }
+    }
+
+    private suspend fun fetchLatest(): Result<UpdateInfo?> = withContext(Dispatchers.IO) {
         runCatching {
             val tag = URLEncoder.encode(BuildConfig.UPDATE_TAG, "UTF-8")
             val url = URL("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/tags/$tag")
@@ -63,7 +75,7 @@ object AppUpdater {
                 setRequestProperty("User-Agent", "MusicSquare-Android")
             }
             try {
-                if (conn.responseCode != HttpURLConnection.HTTP_OK) return@runCatching null
+                if (conn.responseCode != HttpURLConnection.HTTP_OK) error("HTTP ${conn.responseCode}")
                 val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
                 val body = json.optString("body")
                 val code = versionCodeRegex.find(body)?.groupValues?.get(1)?.toIntOrNull()
@@ -81,7 +93,7 @@ object AppUpdater {
             } finally {
                 conn.disconnect()
             }
-        }.getOrNull()
+        }
     }
 
     private fun apkFile(context: Context): File =

@@ -22,6 +22,9 @@ import cz.musicsquare.update.AppUpdater
 import cz.musicsquare.update.DownloadState
 import cz.musicsquare.update.InstallResult
 import cz.musicsquare.update.UpdateInfo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 private enum class Phase { Offer, Downloading, Ready, Failed }
@@ -36,7 +39,18 @@ fun UpdatePrompt() {
     var progress by remember { mutableStateOf<Float?>(null) }
     var hint by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) { info = AppUpdater.checkOnce() }
+    // Kontrola při každém návratu aplikace do popředí (ne jen při prvním spuštění procesu)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (info == null) {
+                AppUpdater.check()?.let {
+                    phase = Phase.Offer
+                    info = it
+                }
+            }
+        }
+    }
 
     LaunchedEffect(downloadId) {
         val id = downloadId ?: return@LaunchedEffect
@@ -61,7 +75,7 @@ fun UpdatePrompt() {
 
     val update = info ?: return
     val close = {
-        AppUpdater.dismissed = true
+        AppUpdater.dismiss(update)
         info = null
     }
     val download = {
