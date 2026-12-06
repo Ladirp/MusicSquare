@@ -1,0 +1,310 @@
+package cz.musicsquare.ui.equalizer
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import cz.musicsquare.audio.EqEngine
+import cz.musicsquare.data.settings.BuiltInPresets
+import cz.musicsquare.data.settings.EQ_BAND_FREQUENCIES
+import cz.musicsquare.data.settings.EqPreset
+import cz.musicsquare.data.settings.formatFrequency
+import cz.musicsquare.ui.EqualizerViewModel
+import cz.musicsquare.ui.theme.MoodColors
+
+@Composable
+fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
+    val state by vm.state.collectAsState()
+    val status by vm.status.collectAsState()
+    val liveGains by vm.liveGains.collectAsState()
+    val liveBass by vm.liveBass.collectAsState()
+    val liveVirt by vm.liveVirt.collectAsState()
+
+    val gains = liveGains ?: state.gains
+    val bass = liveBass ?: state.bassBoost
+    val virt = liveVirt ?: state.virtualizer
+
+    var showSaveDialog by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<EqPreset?>(null) }
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Ekvalizér", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    when (status.engine) {
+                        EqEngine.DYNAMICS_PROCESSING -> "10 pásem · DynamicsProcessing s limiterem"
+                        EqEngine.SYSTEM_EQUALIZER -> "Systémový ekvalizér (pásma přepočítána)"
+                        EqEngine.NONE -> "Spusťte přehrávání pro aktivaci efektů"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = state.enabled, onCheckedChange = { vm.setEnabled(it) })
+        }
+
+        // Předvolby
+        Text("Předvolby", style = MaterialTheme.typography.titleMedium)
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = state.presetId == BuiltInPresets.CUSTOM_ID,
+                onClick = { },
+                label = { Text("Vlastní") },
+                enabled = state.enabled,
+            )
+            state.allPresets.forEach { preset ->
+                PresetChip(
+                    preset = preset,
+                    selected = state.presetId == preset.id,
+                    enabled = state.enabled,
+                    onClick = { vm.applyPreset(preset) },
+                    onRename = { renameTarget = preset },
+                    onDelete = { vm.deletePreset(preset.id) },
+                )
+            }
+        }
+
+        // Křivka
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            FrequencyResponseCurve(
+                gains = gains,
+                bassBoost = bass,
+                enabled = state.enabled,
+                modifier = Modifier.fillMaxWidth().height(150.dp).padding(12.dp),
+            )
+        }
+
+        // Posuvníky
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(vertical = 12.dp, horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                EQ_BAND_FREQUENCIES.forEachIndexed { i, f ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(34.dp)) {
+                        val g = gains.getOrElse(i) { 0f }
+                        Text(
+                            (if (g > 0) "+" else "") + (if (g % 1f == 0f) g.toInt().toString() else "%.1f".format(g)),
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        VerticalEqSlider(
+                            valueDb = g,
+                            onValueChange = { vm.setBand(i, it) },
+                            onDragEnd = { vm.endBandDrag() },
+                            enabled = state.enabled,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(formatFrequency(f), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+        Text(
+            "Hodnoty v dB. Pásma: 31 Hz – 16 kHz.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        // Knoflíky
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                RotaryKnob(
+                    label = "Zvýraznění basů",
+                    value = bass,
+                    onValueChange = { vm.setBass(it) },
+                    onDragEnd = { vm.endKnobDrag() },
+                    enabled = state.enabled,
+                    accent = MoodColors.Exciting,
+                )
+                RotaryKnob(
+                    label = "Prostorový zvuk",
+                    value = virt,
+                    onValueChange = { vm.setVirtualizer(it) },
+                    onDragEnd = { vm.endKnobDrag() },
+                    enabled = state.enabled,
+                    accent = MoodColors.Calm,
+                )
+            }
+        }
+        if (status.engine != EqEngine.NONE && (!status.bassBoostSupported || !status.virtualizerSupported)) {
+            Text(
+                "Pozn.: Toto zařízení nemusí plně podporovat " +
+                    listOfNotNull(
+                        "zvýraznění basů".takeIf { !status.bassBoostSupported },
+                        "prostorový zvuk".takeIf { !status.virtualizerSupported },
+                    ).joinToString(" ani ") + ". Prostorový zvuk funguje nejlépe se sluchátky.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        OutlinedButton(
+            onClick = { showSaveDialog = true },
+            enabled = state.enabled,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Filled.Save, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Uložit jako vlastní předvolbu")
+        }
+        Text(
+            "Tip: Podržením vlastní předvolby ji můžete přejmenovat nebo smazat.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+    }
+
+    if (showSaveDialog) {
+        NameDialog(
+            title = "Nová předvolba",
+            initial = "",
+            confirmLabel = "Uložit",
+            onConfirm = { vm.savePreset(it); showSaveDialog = false },
+            onDismiss = { showSaveDialog = false },
+        )
+    }
+    renameTarget?.let { target ->
+        NameDialog(
+            title = "Přejmenovat předvolbu",
+            initial = target.name,
+            confirmLabel = "Přejmenovat",
+            onConfirm = { vm.renamePreset(target.id, it); renameTarget = null },
+            onDismiss = { renameTarget = null },
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PresetChip(
+    preset: EqPreset,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = selected,
+            onClick = onClick,
+            enabled = enabled,
+            label = { Text(preset.name) },
+            trailingIcon = if (!preset.builtIn) {
+                {
+                    Icon(
+                        Icons.Filled.Edit,
+                        contentDescription = "Upravit předvolbu",
+                        modifier = Modifier.padding(start = 2.dp),
+                    )
+                }
+            } else null,
+        )
+        if (!preset.builtIn) {
+            // Neviditelná vrstva pro dlouhý stisk přes čip
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .combinedClickable(onClick = onClick, onLongClick = { menu = true })
+            )
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text("Přejmenovat") },
+                    leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                    onClick = { menu = false; onRename() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Smazat") },
+                    leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                    onClick = { menu = false; onDelete() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NameDialog(
+    title: String,
+    initial: String,
+    confirmLabel: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(30) },
+                singleLine = true,
+                label = { Text("Název") },
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) { Text(confirmLabel) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Zrušit") } },
+    )
+}

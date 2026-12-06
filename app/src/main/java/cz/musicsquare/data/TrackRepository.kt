@@ -1,0 +1,74 @@
+package cz.musicsquare.data
+
+import cz.musicsquare.data.db.TrackDao
+import cz.musicsquare.data.db.TrackEntity
+import cz.musicsquare.scan.MediaStoreScanner
+import cz.musicsquare.scan.MoodMapper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+
+class TrackRepository(
+    private val dao: TrackDao,
+    private val scanner: MediaStoreScanner,
+) {
+    val tracks: Flow<List<TrackEntity>> = dao.observeAll()
+
+    suspend fun getByIds(ids: List<Long>): List<TrackEntity> {
+        if (ids.isEmpty()) return emptyList()
+        val byId = ids.chunked(500).flatMap { dao.getByIds(it) }.associateBy { it.id }
+        return ids.mapNotNull { byId[it] }
+    }
+
+    suspend fun getAll(): List<TrackEntity> = dao.getAll()
+
+    /**
+     * Porovná databázi s MediaStore: přidá nové skladby, odstraní smazané a změněné
+     * soubory označí k nové analýze. Vrací počet skladeb ke zpracování.
+     */
+    suspend fun syncWithMediaStore(): Int = withContext(Dispatchers.IO) {
+        val fromStore = scanner.queryAudio()
+        val existing = dao.getAll().associateBy { it.id }
+        val storeIds = HashSet<Long>(fromStore.size)
+        val toUpsert = ArrayList<TrackEntity>()
+        for (t in fromStore) {
+            storeIds += t.id
+            val old = existing[t.id]
+            when {
+                old == null -> toUpsert += t
+                old.dateModified != t.dateModified || old.sizeBytes != t.sizeBytes -> toUpsert += t
+                old.title != t.title || old.artist != t.artist || old.album != t.album ->
+                    toUpsert += old.copy(title = t.title, artist = t.artist, album = t.album, albumId = t.albumId)
+            }
+        }
+        val removed = existing.keys.filter { it !in storeIds }
+        if (removed.isNotEmpty()) removed.chunked(500).forEach { dao.deleteByIds(it) }
+        if (toUpsert.isNotEmpty()) toUpsert.chunked(500).forEach { dao.upsertAll(it) }
+        dao.getUnanalyzed().size
+    }
+
+    suspend fun getUnanalyzed(): List<TrackEntity> = dao.getUnanalyzed()
+
+    suspend fun save(track: TrackEntity) = dao.upsert(track)
+
+    /** Přepočítá X/Y všech skladeb (percentilová normalizace přes celou knihovnu). */
+    suspend fun recomputeMoodCoordinates() = withContext(Dispatchers.Default) {
+        val all = dao.getAll()
+        val coords = MoodMapper.computeLibraryCoordinates(all)
+        dao.updateMoods(coords)
+    }
+
+    companion object {
+        /** Seřadí skladby podle euklidovské vzdálenosti od bodu (x, y) ve čtverci. */
+        fun nearestTo(tracks: List<TrackEntity>, x: Float, y: Float, limit: Int = 100): List<TrackEntity> =
+            tracks.asSequence()
+                .filter { it.analyzed }
+                .sortedBy { t ->
+                    val dx = t.moodX - x
+                    val dy = t.moodY - y
+                    dx * dx + dy * dy
+                }
+                .take(limit)
+                .toList()
+    }
+}

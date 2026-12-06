@@ -1,0 +1,166 @@
+package cz.musicsquare.playback
+
+import android.content.ComponentName
+import android.content.Context
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import cz.musicsquare.data.db.TrackEntity
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+data class PlayerUiState(
+    val connected: Boolean = false,
+    val hasMedia: Boolean = false,
+    val mediaId: String? = null,
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val artworkUri: Uri? = null,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    val shuffle: Boolean = false,
+    val repeatMode: Int = Player.REPEAT_MODE_OFF,
+    val queueIndex: Int = 0,
+    val queueSize: Int = 0,
+    val error: String? = null,
+)
+
+/**
+ * Spojení UI s PlaybackService přes MediaController.
+ * Vystavuje stav přehrávače jako StateFlow pro Compose.
+ */
+class PlayerConnection(
+    private val context: Context,
+    private val scope: CoroutineScope,
+) {
+    private val _state = MutableStateFlow(PlayerUiState())
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    private val controllerDeferred = CompletableDeferred<MediaController>()
+    private var connectStarted = false
+    private var currentController: MediaController? = null
+    private var tickerJob: Job? = null
+
+    private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            refresh(player)
+            if (player.isPlaying) startTicker() else stopTicker()
+        }
+
+        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            _state.value = _state.value.copy(error = "Skladbu nelze přehrát (${error.errorCodeName})")
+            // Přeskočíme nepřehratelnou skladbu
+            currentController?.let { c ->
+                if (c.hasNextMediaItem()) { c.seekToNextMediaItem(); c.prepare(); c.play() }
+            }
+        }
+    }
+
+    fun connect() {
+        if (connectStarted) return
+        connectStarted = true
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        scope.launch {
+            val controller = runCatching { future.await() }.getOrNull() ?: run {
+                connectStarted = false
+                return@launch
+            }
+            controller.addListener(listener)
+            currentController = controller
+            controllerDeferred.complete(controller)
+            refresh(controller)
+            if (controller.isPlaying) startTicker()
+        }
+    }
+
+    private suspend fun controller(): MediaController {
+        connect()
+        return controllerDeferred.await()
+    }
+
+    private fun withController(block: (MediaController) -> Unit) {
+        scope.launch { block(controller()) }
+    }
+
+    fun playTracks(tracks: List<TrackEntity>, startIndex: Int = 0) {
+        if (tracks.isEmpty()) return
+        withController { c ->
+            c.setMediaItems(tracks.map { it.toMediaItem() }, startIndex.coerceIn(0, tracks.lastIndex), 0L)
+            c.prepare()
+            c.play()
+            _state.value = _state.value.copy(error = null)
+        }
+    }
+
+    fun togglePlayPause() = withController { c ->
+        if (c.isPlaying) c.pause() else {
+            if (c.playbackState == Player.STATE_IDLE) c.prepare()
+            c.play()
+        }
+    }
+
+    fun next() = withController { it.seekToNext() }
+    fun previous() = withController { it.seekToPrevious() }
+    fun seekTo(positionMs: Long) = withController { it.seekTo(positionMs) }
+    fun toggleShuffle() = withController { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+    fun cycleRepeat() = withController {
+        it.repeatMode = when (it.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
+    fun clearError() { _state.value = _state.value.copy(error = null) }
+
+    private fun refresh(player: Player) {
+        val item: MediaItem? = player.currentMediaItem
+        val md = player.mediaMetadata
+        _state.value = _state.value.copy(
+            connected = true,
+            hasMedia = item != null,
+            mediaId = item?.mediaId,
+            title = md.title?.toString() ?: "",
+            artist = md.artist?.toString() ?: "",
+            album = md.albumTitle?.toString() ?: "",
+            artworkUri = md.artworkUri,
+            isPlaying = player.isPlaying,
+            isBuffering = player.playbackState == Player.STATE_BUFFERING,
+            positionMs = player.currentPosition.coerceAtLeast(0),
+            durationMs = player.duration.takeIf { it > 0 } ?: 0,
+            shuffle = player.shuffleModeEnabled,
+            repeatMode = player.repeatMode,
+            queueIndex = player.currentMediaItemIndex,
+            queueSize = player.mediaItemCount,
+        )
+    }
+
+    private fun startTicker() {
+        if (tickerJob?.isActive == true) return
+        tickerJob = scope.launch {
+            while (isActive) {
+                currentController?.let { refresh(it) }
+                delay(500)
+            }
+        }
+    }
+
+    private fun stopTicker() {
+        tickerJob?.cancel()
+        tickerJob = null
+    }
+}

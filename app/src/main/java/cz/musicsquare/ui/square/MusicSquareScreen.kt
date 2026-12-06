@@ -1,0 +1,352 @@
+package cz.musicsquare.ui.square
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalContext
+import cz.musicsquare.ui.components.shareInvite
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import cz.musicsquare.data.db.TrackEntity
+import cz.musicsquare.scan.ScanState
+import cz.musicsquare.ui.components.ScanProgressCard
+import cz.musicsquare.ui.theme.MoodColors
+
+private const val GRID = 6
+
+/** Barva libovolného bodu čtverce – bilineární interpolace barev čtyř rohů. */
+fun moodColor(x: Float, y: Float): Color {
+    val u = ((x + 1f) / 2f).coerceIn(0f, 1f)        // 0 = vlevo, 1 = vpravo
+    val v = ((1f - y) / 2f).coerceIn(0f, 1f)        // 0 = nahoře, 1 = dole
+    val top = lerp(MoodColors.Exciting, MoodColors.Joyful, u)
+    val bottom = lerp(MoodColors.Passionate, MoodColors.Calm, u)
+    return lerp(top, bottom, v)
+}
+
+/** Slovní popis nálady pro vybraný bod. */
+fun moodLabel(x: Float, y: Float): String {
+    val energy = when {
+        y > 0.5f -> "velmi energická"
+        y > 0.1f -> "energická"
+        y > -0.1f -> "vyvážená"
+        y > -0.5f -> "pohodová"
+        else -> "velmi klidná"
+    }
+    val tone = when {
+        x > 0.4f -> "jasný, lehký zvuk"
+        x > -0.4f -> "neutrální barva zvuku"
+        else -> "tmavý, basový zvuk"
+    }
+    return "Hudba: $energy · $tone"
+}
+
+@Composable
+fun MusicSquareScreen(
+    tracks: List<TrackEntity>,
+    scanState: ScanState,
+    selected: Pair<Float, Float>?,
+    onPick: (Float, Float) -> Int,
+    modifier: Modifier = Modifier,
+) {
+    val analyzed = remember(tracks) { tracks.filter { it.analyzed } }
+    var lastQueueSize by remember { mutableStateOf<Int?>(null) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val context = LocalContext.current
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Hudební čtverec",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            FilledTonalButton(onClick = { shareInvite(context) }) {
+                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Pozvat")
+            }
+        }
+        Text(
+            "Klepněte nebo táhněte prstem po čtverci – přehraje se hudba, která odpovídá zvolené náladě.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        ScanProgressCard(scanState, analyzedCount = analyzed.size, totalCount = tracks.size)
+
+        MoodSquare(
+            tracks = analyzed,
+            selected = selected,
+            onPick = { x, y -> lastQueueSize = onPick(x, y) },
+            modifier = Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
+                .aspectRatio(1f),
+        )
+
+        val info = selected?.let { (x, y) ->
+            moodLabel(x, y) + (lastQueueSize?.let { "\nVe frontě: $it skladeb" } ?: "")
+        } ?: if (analyzed.isEmpty()) "Zatím nejsou analyzované žádné skladby." else
+            "V knihovně je ${analyzed.size} analyzovaných skladeb."
+        Text(
+            info,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun MoodSquare(
+    tracks: List<TrackEntity>,
+    selected: Pair<Float, Float>?,
+    onPick: (Float, Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    var dragPoint by remember { mutableStateOf<Offset?>(null) }
+    var lastCell by remember { mutableIntStateOf(-1) }
+
+    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "pulseAnim",
+    )
+
+    fun toCoords(o: Offset): Pair<Float, Float> {
+        val w = size.width.coerceAtLeast(1)
+        val h = size.height.coerceAtLeast(1)
+        val x = (o.x / w * 2f - 1f).coerceIn(-1f, 1f)
+        val y = (1f - o.y / h * 2f).coerceIn(-1f, 1f)
+        return x to y
+    }
+
+    fun cellOf(o: Offset): Int {
+        val cx = (o.x / size.width.coerceAtLeast(1) * GRID).toInt().coerceIn(0, GRID - 1)
+        val cy = (o.y / size.height.coerceAtLeast(1) * GRID).toInt().coerceIn(0, GRID - 1)
+        return cy * GRID + cx
+    }
+
+    Box(modifier = modifier) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF0B0A10))
+                .pointerInput(Unit) {
+                    size = this.size
+                    detectTapGestures { o ->
+                        size = this.size
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        val (x, y) = toCoords(o)
+                        onPick(x, y)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { o ->
+                            size = this.size
+                            dragPoint = o
+                            lastCell = cellOf(o)
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        },
+                        onDrag = { change, _ ->
+                            change.consume()
+                            val p = Offset(
+                                change.position.x.coerceIn(0f, this.size.width.toFloat()),
+                                change.position.y.coerceIn(0f, this.size.height.toFloat()),
+                            )
+                            dragPoint = p
+                            val cell = cellOf(p)
+                            if (cell != lastCell) {
+                                lastCell = cell
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        },
+                        onDragEnd = {
+                            dragPoint?.let { p ->
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                val (x, y) = toCoords(p)
+                                onPick(x, y)
+                            }
+                            dragPoint = null
+                        },
+                        onDragCancel = { dragPoint = null },
+                    )
+                },
+        ) {
+            val w = this.size.width
+            val h = this.size.height
+            val gap = with(density) { 3.dp.toPx() }
+            val cellW = w / GRID
+            val cellH = h / GRID
+            val corner = CornerRadius(with(density) { 10.dp.toPx() })
+
+            val activePoint: Offset? = dragPoint ?: selected?.let { (x, y) ->
+                Offset((x + 1f) / 2f * w, (1f - y) / 2f * h)
+            }
+            val activeCell = activePoint?.let {
+                val cx = (it.x / cellW).toInt().coerceIn(0, GRID - 1)
+                val cy = (it.y / cellH).toInt().coerceIn(0, GRID - 1)
+                cy * GRID + cx
+            } ?: -1
+
+            // 1) Barevná mřížka s jemným přechodem uvnitř buněk
+            for (row in 0 until GRID) {
+                for (col in 0 until GRID) {
+                    val left = col * cellW
+                    val top = row * cellH
+                    val x0 = left / w * 2f - 1f
+                    val x1 = (left + cellW) / w * 2f - 1f
+                    val y0 = 1f - top / h * 2f
+                    val y1 = 1f - (top + cellH) / h * 2f
+                    val isActive = row * GRID + col == activeCell
+                    val alpha = if (isActive) 1f else 0.78f
+                    drawRoundRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                moodColor(x0, y0).copy(alpha = alpha),
+                                moodColor(x1, y1).copy(alpha = alpha * 0.85f),
+                            ),
+                            start = Offset(left, top),
+                            end = Offset(left + cellW, top + cellH),
+                        ),
+                        topLeft = Offset(left + gap / 2, top + gap / 2),
+                        size = Size(cellW - gap, cellH - gap),
+                        cornerRadius = corner,
+                    )
+                    if (isActive) {
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.9f),
+                            topLeft = Offset(left + gap / 2, top + gap / 2),
+                            size = Size(cellW - gap, cellH - gap),
+                            cornerRadius = corner,
+                            style = Stroke(width = with(density) { 2.dp.toPx() }),
+                        )
+                    }
+                }
+            }
+
+            // Ztmavení, aby body vynikly
+            drawRect(Color.Black.copy(alpha = 0.18f))
+
+            // 2) Zářící body – rozložení knihovny
+            val glowR = with(density) { 7.dp.toPx() }
+            val coreR = with(density) { 1.8.dp.toPx() }
+            for (t in tracks) {
+                val c = Offset((t.moodX + 1f) / 2f * w, (1f - t.moodY) / 2f * h)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.45f * pulse), Color.Transparent),
+                        center = c,
+                        radius = glowR,
+                    ),
+                    radius = glowR,
+                    center = c,
+                )
+                drawCircle(Color.White.copy(alpha = 0.92f), radius = coreR, center = c)
+            }
+
+            // 3) Výběr
+            activePoint?.let { p ->
+                val r = with(density) { 22.dp.toPx() }
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(Color.White.copy(alpha = 0.35f), Color.Transparent),
+                        center = p, radius = r * 2f,
+                    ),
+                    radius = r * 2f, center = p,
+                )
+                drawCircle(
+                    Color.White, radius = r * (0.85f + 0.15f * pulse), center = p,
+                    style = Stroke(width = with(density) { 3.dp.toPx() }),
+                )
+                drawCircle(Color.White, radius = with(density) { 4.dp.toPx() }, center = p)
+            }
+        }
+
+        CornerLabel("Vzrušující", MoodColors.Exciting, Modifier.align(Alignment.TopStart))
+        CornerLabel("Radostná", MoodColors.Joyful, Modifier.align(Alignment.TopEnd))
+        CornerLabel("Vášnivá", MoodColors.Passionate, Modifier.align(Alignment.BottomStart))
+        CornerLabel("Klidná", MoodColors.Calm, Modifier.align(Alignment.BottomEnd))
+    }
+}
+
+@Composable
+private fun CornerLabel(text: String, color: Color, modifier: Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = Color.White,
+        modifier = modifier
+            .padding(10.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.45f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}

@@ -1,0 +1,139 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+}
+
+// Čísla verzí se v GitHub Actions odvozují automaticky:
+//  - versionCode = pořadové číslo běhu workflow (každé sestavení je vyšší => telefon nabídne aktualizaci)
+//  - versionName = název tagu (např. v1.0.1) nebo 1.0.<číslo běhu>
+val ciRunNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+// Odkaz pro pozvánky: v GitHub Actions se odvodí z názvu repozitáře (vlastník/název).
+// Lze přepsat proměnnou INVITE_URL (proměnná prostředí při sestavení).
+val inviteUrl: String = System.getenv("INVITE_URL")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("GITHUB_REPOSITORY")?.takeIf { it.isNotBlank() }
+        ?.let { "https://github.com/$it/releases/tag/nejnovejsi" }
+    ?: "https://github.com/Ladirp/MusicSquare/releases/tag/nejnovejsi"
+val ciVersionName: String = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
+    ?: "1.0.$ciRunNumber"
+
+android {
+    namespace = "cz.musicsquare"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "cz.musicsquare"
+        minSdk = 29
+        targetSdk = 35
+        versionCode = ciRunNumber
+        versionName = ciVersionName
+        buildConfigField("String", "INVITE_URL", "\"$inviteUrl\"")
+
+        ndk {
+            // FFmpeg dekodér obsahuje nativní knihovny – telefony používají ARM.
+            // Jen 64bit ARM (všechny telefony zhruba od roku 2017) – LibVLC je velká knihovna.
+            abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    signingConfigs {
+        // Vlastní klíč z GitHub Secrets (volitelné), jinak stabilní "CI debug" klíč z repozitáře.
+        // Stabilní klíč je důležitý: Android dovolí nainstalovat novou verzi přes starou
+        // jen tehdy, když jsou obě podepsané stejným klíčem.
+        create("ci") {
+            val ksPath = System.getenv("SIGNING_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            } else {
+                storeFile = file("ci-debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("ci")
+        }
+        release {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("ci")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    packaging {
+        jniLibs {
+            // Komprimované nativní knihovny = výrazně menší APK (LibVLC, FFmpeg)
+            useLegacyPackaging = true
+        }
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}
+
+ksp {
+    arg("room.generateKotlin", "true")
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // Přehrávání: Media3 ExoPlayer + MediaSession + FFmpeg dekodér (FLAC, ALAC, OPUS, ...)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
+    implementation(libs.androidx.media3.common)
+    implementation(libs.jellyfin.media3.ffmpeg.decoder)
+    // LibVLC – převod WMA na WAV
+    implementation(libs.libvlc.all)
+
+    // Databáze
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.guava)
+    implementation(libs.coil.compose)
+}

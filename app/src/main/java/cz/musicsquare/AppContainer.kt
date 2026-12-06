@@ -1,0 +1,30 @@
+package cz.musicsquare
+
+import android.content.Context
+import cz.musicsquare.audio.AudioEffectsManager
+import cz.musicsquare.compat.WmaTranscoder
+import cz.musicsquare.data.TrackRepository
+import cz.musicsquare.data.db.AppDatabase
+import cz.musicsquare.data.settings.AudioSettingsStore
+import cz.musicsquare.playback.PlayerConnection
+import cz.musicsquare.scan.MediaStoreScanner
+import cz.musicsquare.scan.ScanManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/** Jednoduchý ruční "DI kontejner" – jedna instance na proces aplikace. */
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    val database: AppDatabase by lazy { AppDatabase.create(appContext) }
+    val trackRepository: TrackRepository by lazy {
+        TrackRepository(database.trackDao(), MediaStoreScanner(appContext))
+    }
+    val audioSettings: AudioSettingsStore by lazy { AudioSettingsStore(appContext) }
+    val effectsManager: AudioEffectsManager by lazy { AudioEffectsManager(audioSettings, appScope) }
+    val scanManager: ScanManager by lazy { ScanManager(appContext) }
+    val playerConnection: PlayerConnection by lazy { PlayerConnection(appContext, appScope) }
+    val wmaTranscoder: WmaTranscoder by lazy { WmaTranscoder(appContext) }
+}

@@ -1,0 +1,229 @@
+package cz.musicsquare.ui.player
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
+import cz.musicsquare.playback.PlayerUiState
+import cz.musicsquare.ui.components.Artwork
+import cz.musicsquare.ui.components.formatTime
+
+/** Malý přehrávač nad spodní navigací. */
+@Composable
+fun MiniPlayer(
+    state: PlayerUiState,
+    onOpen: () -> Unit,
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+) {
+    if (!state.hasMedia) return
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        Column {
+            val progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
+            LinearProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpen)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Artwork(state.artworkUri, 44.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(state.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        state.artist, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onToggle) {
+                    Icon(
+                        if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (state.isPlaying) "Pozastavit" else "Přehrát",
+                    )
+                }
+                IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, contentDescription = "Další") }
+            }
+        }
+    }
+}
+
+/** Celoobrazovkový přehrávač. */
+@Composable
+fun FullPlayerScreen(
+    state: PlayerUiState,
+    onClose: () -> Unit,
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit,
+) {
+    var dragPos by remember { mutableStateOf<Float?>(null) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), MaterialTheme.colorScheme.background)
+                )
+            )
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Zavřít přehrávač")
+                }
+                Text(
+                    if (state.queueSize > 0) "Skladba ${state.queueIndex + 1} z ${state.queueSize}" else "Přehrávač",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.width(48.dp))
+            }
+
+            Artwork(
+                state.artworkUri,
+                size = 320.dp,
+                corner = 24.dp,
+                modifier = Modifier.widthIn(max = 360.dp).aspectRatio(1f),
+            )
+
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    state.title.ifBlank { "Nic nehraje" },
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                )
+                Text(
+                    listOf(state.artist, state.album).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Column(Modifier.fillMaxWidth()) {
+                val dur = state.durationMs.coerceAtLeast(1)
+                Slider(
+                    value = dragPos ?: (state.positionMs.toFloat() / dur).coerceIn(0f, 1f),
+                    onValueChange = { dragPos = it },
+                    onValueChangeFinished = {
+                        dragPos?.let { onSeek((it * dur).toLong()) }
+                        dragPos = null
+                    },
+                )
+                Row(Modifier.fillMaxWidth()) {
+                    Text(
+                        formatTime(dragPos?.let { (it * dur).toLong() } ?: state.positionMs),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(formatTime(state.durationMs), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val activeTint = MaterialTheme.colorScheme.primary
+                val idleTint = MaterialTheme.colorScheme.onSurfaceVariant
+                IconButton(onClick = onShuffle) {
+                    Icon(Icons.Filled.Shuffle, contentDescription = "Náhodné pořadí", tint = if (state.shuffle) activeTint else idleTint)
+                }
+                IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
+                    Icon(Icons.Filled.SkipPrevious, contentDescription = "Předchozí", modifier = Modifier.size(36.dp))
+                }
+                FilledIconButton(
+                    onClick = onToggle,
+                    modifier = Modifier.size(76.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary),
+                ) {
+                    Icon(
+                        if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (state.isPlaying) "Pozastavit" else "Přehrát",
+                        modifier = Modifier.size(44.dp),
+                    )
+                }
+                IconButton(onClick = onNext, modifier = Modifier.size(56.dp)) {
+                    Icon(Icons.Filled.SkipNext, contentDescription = "Další", modifier = Modifier.size(36.dp))
+                }
+                IconButton(onClick = onRepeat) {
+                    Icon(
+                        if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                        contentDescription = when (state.repeatMode) {
+                            Player.REPEAT_MODE_ONE -> "Opakovat skladbu"
+                            Player.REPEAT_MODE_ALL -> "Opakovat vše"
+                            else -> "Neopakovat"
+                        },
+                        tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) activeTint else idleTint,
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Text(
+                "Tip: Přehrávání pokračuje i se zhasnutou obrazovkou a lze jej ovládat ze zamčené obrazovky.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.5f),
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}

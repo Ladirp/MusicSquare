@@ -1,0 +1,230 @@
+package cz.musicsquare
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import cz.musicsquare.ui.EqualizerViewModel
+import cz.musicsquare.ui.MainViewModel
+import cz.musicsquare.ui.appViewModel
+import cz.musicsquare.ui.components.PermissionScreen
+import cz.musicsquare.ui.equalizer.EqualizerScreen
+import cz.musicsquare.ui.library.LibraryScreen
+import cz.musicsquare.ui.player.FullPlayerScreen
+import cz.musicsquare.ui.player.MiniPlayer
+import cz.musicsquare.ui.square.MusicSquareScreen
+import cz.musicsquare.ui.theme.MusicSquareTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MusicSquareTheme {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    AppRoot()
+                }
+            }
+        }
+    }
+}
+
+private val audioPermission: String =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO
+    else Manifest.permission.READ_EXTERNAL_STORAGE
+
+private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
+    Square("square", "Čtverec", Icons.Filled.GridView),
+    Library("library", "Knihovna", Icons.Filled.LibraryMusic),
+    Equalizer("equalizer", "Ekvalizér", Icons.Filled.Equalizer),
+}
+
+@Composable
+private fun AppRoot() {
+    val context = LocalContext.current
+    var hasPermission by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED)
+    }
+    var askedOnce by rememberSaveable { mutableStateOf(false) }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        hasPermission = result[audioPermission] == true ||
+            ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED
+        askedOnce = true
+    }
+    val request = {
+        val perms = buildList {
+            add(audioPermission)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        launcher.launch(perms.toTypedArray())
+    }
+
+    if (!hasPermission) {
+        PermissionScreen(
+            permanentlyDenied = askedOnce,
+            onRequest = request,
+            onOpenSettings = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            },
+        )
+        LaunchedEffect(Unit) { if (!askedOnce) request() }
+        // Po návratu z nastavení znovu zkontrolujeme oprávnění
+        LaunchedEffect(askedOnce) {
+            while (!hasPermission) {
+                kotlinx.coroutines.delay(1000)
+                hasPermission = ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        return
+    }
+
+    MainScaffold()
+}
+
+@Composable
+private fun MainScaffold() {
+    val vm: MainViewModel = appViewModel { MainViewModel(it) }
+    val eqVm: EqualizerViewModel = appViewModel { EqualizerViewModel(it) }
+
+    LaunchedEffect(Unit) { vm.onPermissionGranted() }
+
+    val tracks by vm.tracks.collectAsStateWithLifecycle()
+    val filtered by vm.filteredTracks.collectAsStateWithLifecycle()
+    val query by vm.query.collectAsStateWithLifecycle()
+    val scan by vm.scanState.collectAsStateWithLifecycle()
+    val player by vm.player.collectAsStateWithLifecycle()
+    val selected by vm.selectedPoint.collectAsStateWithLifecycle()
+
+    val nav = rememberNavController()
+    val backStack by nav.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(player.error) {
+        player.error?.let {
+            snackbar.showSnackbar(it)
+            vm.clearError()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            if (route != "player") {
+                Column {
+                    MiniPlayer(
+                        state = player,
+                        onOpen = { nav.navigate("player") },
+                        onToggle = vm::togglePlay,
+                        onNext = vm::next,
+                    )
+                    NavigationBar {
+                        Tab.entries.forEach { tab ->
+                            NavigationBarItem(
+                                selected = route == tab.route,
+                                onClick = {
+                                    nav.navigate(tab.route) {
+                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                label = { Text(tab.label) },
+                            )
+                        }
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = Tab.Square.route,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable(Tab.Square.route) {
+                MusicSquareScreen(
+                    tracks = tracks,
+                    scanState = scan,
+                    selected = selected,
+                    onPick = vm::playMood,
+                )
+            }
+            composable(Tab.Library.route) {
+                LibraryScreen(
+                    allCount = tracks.size,
+                    analyzedCount = tracks.count { it.analyzed },
+                    tracks = filtered,
+                    query = query,
+                    onQueryChange = { vm.query.value = it },
+                    scanState = scan,
+                    currentMediaId = player.mediaId,
+                    isPlaying = player.isPlaying,
+                    onPlay = vm::playFromList,
+                    onRescan = vm::rescan,
+                )
+            }
+            composable(Tab.Equalizer.route) {
+                EqualizerScreen(eqVm)
+            }
+            composable("player") {
+                FullPlayerScreen(
+                    state = player,
+                    onClose = { nav.popBackStack() },
+                    onToggle = vm::togglePlay,
+                    onNext = vm::next,
+                    onPrevious = vm::previous,
+                    onSeek = vm::seekTo,
+                    onShuffle = vm::toggleShuffle,
+                    onRepeat = vm::cycleRepeat,
+                )
+            }
+        }
+    }
+}
