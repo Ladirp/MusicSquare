@@ -7,7 +7,7 @@ plugins {
 
 // Čísla verzí se v GitHub Actions odvozují automaticky:
 //  - versionCode = pořadové číslo běhu workflow (každé sestavení je vyšší => telefon nabídne aktualizaci)
-//  - versionName = název tagu (např. v1.0.1) nebo 1.0.<číslo běhu>
+//  - versionName = název tagu (např. v1.2) nebo 1.N (N = počet commitů v main, viz workflow)
 val ciRunNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 // Repozitář s vydáními: v GitHub Actions se odvodí z názvu repozitáře (vlastník/název).
 val updateRepo: String = System.getenv("GITHUB_REPOSITORY")?.takeIf { it.isNotBlank() }
@@ -19,7 +19,7 @@ val updateTag = "Latest&Greatest"
 val inviteUrl: String = System.getenv("INVITE_URL")?.takeIf { it.isNotBlank() }
     ?: "https://github.com/$updateRepo/releases/tag/Latest%26Greatest"
 val ciVersionName: String = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
-    ?: "1.0.$ciRunNumber"
+    ?: "1.0"
 
 android {
     namespace = "cz.musicsquare"
