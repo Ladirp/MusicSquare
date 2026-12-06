@@ -63,7 +63,11 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
 
     fun onPermissionGranted() {
         c.playerConnection.connect()
-        c.scanManager.startScan()
+        // Výsledky analýzy jsou uložené v databázi. Automaticky se knihovna prohledá jen
+        // při prvním spuštění (prázdná databáze); jinak až na pokyn uživatele (tlačítko ↻).
+        viewModelScope.launch {
+            if (c.trackRepository.isEmpty()) c.scanManager.startScan()
+        }
     }
 
     fun rescan() = c.scanManager.startScan(force = true)

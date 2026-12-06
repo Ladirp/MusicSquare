@@ -51,6 +51,8 @@ class TrackRepository(
 
     suspend fun save(track: TrackEntity) = dao.upsert(track)
 
+    suspend fun isEmpty(): Boolean = dao.count() == 0
+
     suspend fun remove(id: Long) = dao.deleteByIds(listOf(id))
 
     /** Přepočítá X/Y všech skladeb (percentilová normalizace přes celou knihovnu). */
