@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -107,6 +108,7 @@ fun FullPlayerScreen(
     onSeek: (Long) -> Unit,
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
+    onDelete: (() -> Unit)? = null,
 ) {
     var dragPos by remember { mutableStateOf<Float?>(null) }
     Box(
@@ -133,7 +135,13 @@ fun FullPlayerScreen(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.width(48.dp))
+                if (onDelete != null && state.hasMedia) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Smazat skladbu z telefonu")
+                    }
+                } else {
+                    Spacer(Modifier.width(48.dp))
+                }
             }
 
             Artwork(

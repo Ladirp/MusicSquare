@@ -54,6 +54,8 @@ import cz.musicsquare.ui.equalizer.EqualizerScreen
 import cz.musicsquare.ui.library.LibraryScreen
 import cz.musicsquare.ui.player.FullPlayerScreen
 import cz.musicsquare.ui.player.MiniPlayer
+import cz.musicsquare.ui.player.rememberTrackDeleter
+import cz.musicsquare.playback.trackIdOf
 import cz.musicsquare.ui.square.MusicSquareScreen
 import cz.musicsquare.ui.theme.MusicSquareTheme
 
@@ -216,6 +218,7 @@ private fun MainScaffold() {
                 EqualizerScreen(eqVm)
             }
             composable("player") {
+                val deleteTrack = rememberTrackDeleter(onDeleted = vm::onTrackDeleted)
                 FullPlayerScreen(
                     state = player,
                     onClose = { nav.popBackStack() },
@@ -225,6 +228,9 @@ private fun MainScaffold() {
                     onSeek = vm::seekTo,
                     onShuffle = vm::toggleShuffle,
                     onRepeat = vm::cycleRepeat,
+                    onDelete = {
+                        trackIdOf(player.mediaId)?.let { id -> deleteTrack(id, player.title) }
+                    },
                 )
             }
         }
