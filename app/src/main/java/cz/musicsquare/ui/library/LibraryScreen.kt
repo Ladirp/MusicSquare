@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,10 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -329,7 +324,7 @@ fun LibraryScreen(
                 isPlaying = isPlaying,
                 onPlay = onPlay,
             )
-            LibraryTab.Albums -> AlbumsGrid(albums) { openGroupId = "${LibraryTab.Albums.name}|${it.key}" }
+            LibraryTab.Albums -> GroupList(albums) { openGroupId = "${LibraryTab.Albums.name}|${it.key}" }
             LibraryTab.Artists -> GroupList(artists, showAvatar = true) {
                 openGroupId = "${LibraryTab.Artists.name}|${it.key}"
             }
@@ -360,7 +355,7 @@ private fun groupAlbums(tracks: List<TrackEntity>): List<TrackGroup> =
             TrackGroup(
                 key = albumId.toString(),
                 title = album,
-                subtitle = if (variousArtists) "Různí interpreti" else artist,
+                subtitle = "${if (variousArtists) "Různí interpreti" else artist} · ${skladeb(list.size)}",
                 tracks = sortedByTitle(list),
             )
         }
@@ -627,48 +622,6 @@ private fun SectionHeader(text: String) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-@Composable
-private fun AlbumsGrid(albums: List<TrackGroup>, onOpen: (TrackGroup) -> Unit) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(150.dp),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(
-                "${alb(albums.size)} – klepněte na album pro zobrazení skladeb",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        items(albums, key = { it.key }) { album ->
-            Surface(onClick = { onOpen(album) }, shape = RoundedCornerShape(14.dp), color = Color.Transparent) {
-                Column {
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                        Artwork(
-                            album.tracks.first().artworkUri,
-                            size = 400.dp,
-                            corner = 14.dp,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(album.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        "${album.subtitle} · ${album.tracks.size}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
     }
 }
 
