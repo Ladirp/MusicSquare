@@ -1,40 +1,68 @@
 package cz.musicsquare.ui.library
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.ui.platform.LocalContext
-import cz.musicsquare.ui.components.shareInvite
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,7 +72,159 @@ import cz.musicsquare.scan.ScanState
 import cz.musicsquare.ui.components.Artwork
 import cz.musicsquare.ui.components.ScanProgressCard
 import cz.musicsquare.ui.components.formatTime
+import cz.musicsquare.ui.components.shareInvite
 import cz.musicsquare.ui.square.moodColor
+import cz.musicsquare.ui.theme.MoodColors
+import java.text.Collator
+import java.util.Locale
+
+// ---------------------------------------------------------------------------
+// Model pro seskupení knihovny
+// ---------------------------------------------------------------------------
+
+private enum class LibraryTab(val label: String) {
+    Tracks("Skladby"), Albums("Alba"), Artists("Interpreti"), Folders("Složky"), Moods("Nálady")
+}
+
+/** Kritéria řazení skladeb. Lze jich kombinovat několik za sebou. */
+private enum class SortKey(val label: String) {
+    Title("Název"), Artist("Interpret"), Album("Album"), Added("Datum přidání"),
+    Tempo("Tempo"), Duration("Délka"), Mood("Nálada")
+}
+
+private data class SortRule(val key: SortKey, val descending: Boolean)
+
+/** Uložení pravidel do textu kvůli rememberSaveable, např. "Artist:A,Tempo:D". */
+private fun encodeRules(rules: List<SortRule>): String =
+    rules.joinToString(",") { "${it.key.name}:${if (it.descending) "D" else "A"}" }
+
+private fun decodeRules(s: String): List<SortRule> =
+    s.split(',').mapNotNull { part ->
+        val key = SortKey.entries.firstOrNull { it.name == part.substringBefore(':') } ?: return@mapNotNull null
+        SortRule(key, part.substringAfter(':') == "D")
+    }.distinctBy { it.key }.ifEmpty { listOf(SortRule(SortKey.Title, false)) }
+
+/** Klepnutí na kritérium: přidat (vzestupně) → otočit (sestupně) → odebrat. */
+private fun toggleRule(rules: List<SortRule>, key: SortKey): List<SortRule> {
+    val existing = rules.firstOrNull { it.key == key }
+    return when {
+        existing == null -> rules + SortRule(key, false)
+        !existing.descending -> rules.map { if (it.key == key) it.copy(descending = true) else it }
+        else -> rules.filterNot { it.key == key }
+    }.ifEmpty { listOf(SortRule(SortKey.Title, false)) }
+}
+
+private fun moodIndex(t: TrackEntity): Int = moodOf(t)?.ordinal ?: Int.MAX_VALUE
+
+private fun ruleComparator(rule: SortRule): Comparator<TrackEntity> {
+    fun dir(c: Comparator<TrackEntity>): Comparator<TrackEntity> = if (rule.descending) c.reversed() else c
+    return when (rule.key) {
+        SortKey.Title -> dir(compareBy<TrackEntity, String>(czechCollator) { it.title })
+        SortKey.Artist -> dir(compareBy<TrackEntity, String>(czechCollator) { it.artist })
+        SortKey.Album -> dir(compareBy<TrackEntity, String>(czechCollator) { it.album })
+        SortKey.Added -> dir(compareBy<TrackEntity> { it.dateModified })
+        SortKey.Duration -> dir(compareBy<TrackEntity> { it.durationMs })
+        // Neznámé tempo / nálada vždy na konec, bez ohledu na směr
+        SortKey.Tempo -> compareBy<TrackEntity> { it.bpm <= 0f }.then(dir(compareBy<TrackEntity> { it.bpm }))
+        SortKey.Mood -> compareBy<TrackEntity> { moodOf(it) == null }.then(dir(compareBy<TrackEntity> { moodIndex(it) }))
+    }
+}
+
+private fun buildComparator(rules: List<SortRule>): Comparator<TrackEntity> =
+    rules.map(::ruleComparator).reduce { acc, c -> acc.then(c) }
+        .then(compareBy<TrackEntity> { it.id })
+
+/** Záhlaví sekce podle prvního kritéria (null = bez záhlaví). */
+private fun sectionOf(rule: SortRule, t: TrackEntity): String? = when (rule.key) {
+    SortKey.Title -> indexLetter(t.title)
+    SortKey.Artist -> t.artist
+    SortKey.Album -> t.album
+    SortKey.Added -> null
+    SortKey.Duration -> {
+        val m = t.durationMs / 60_000
+        when {
+            m < 3 -> "Kratší než 3 min"
+            m < 5 -> "3–5 min"
+            m < 8 -> "5–8 min"
+            else -> "Delší než 8 min"
+        }
+    }
+    SortKey.Tempo -> {
+        val b = t.bpm
+        when {
+            b <= 0f -> "Tempo neznámé"
+            b < 90f -> "Pomalé (pod 90 BPM)"
+            b < 120f -> "Střední (90–120 BPM)"
+            b < 140f -> "Svižné (120–140 BPM)"
+            else -> "Rychlé (nad 140 BPM)"
+        }
+    }
+    SortKey.Mood -> moodOf(t)?.label ?: "Čeká na analýzu"
+}
+
+/** Skupina skladeb (album, interpret, složka, nálada). */
+private data class TrackGroup(
+    val key: String,
+    val title: String,
+    val subtitle: String,
+    val tracks: List<TrackEntity>,
+    val color: Color? = null,
+)
+
+private enum class Mood(val label: String, val description: String, val color: Color) {
+    Exciting("Vzrušující", "Energické a rychlé", MoodColors.Exciting),
+    Joyful("Radostná", "Jasné a svižné", MoodColors.Joyful),
+    Balanced("Vyvážená", "Střed čtverce", Color(0xFFB197FC)),
+    Passionate("Vášnivá", "Basy a dynamika", MoodColors.Passionate),
+    Calm("Klidná", "Jemné a pomalé", MoodColors.Calm),
+}
+
+private fun moodOf(t: TrackEntity): Mood? {
+    if (!t.analyzed || t.analysisFailed) return null
+    val x = t.moodX
+    val y = t.moodY
+    return when {
+        x * x + y * y < 0.3f * 0.3f -> Mood.Balanced
+        y >= 0 && x < 0 -> Mood.Exciting
+        y >= 0 -> Mood.Joyful
+        x < 0 -> Mood.Passionate
+        else -> Mood.Calm
+    }
+}
+
+private val czechCollator: Collator = Collator.getInstance(Locale.forLanguageTag("cs-CZ")).apply {
+    strength = Collator.PRIMARY
+}
+
+private fun skladeb(n: Int): String = when {
+    n == 1 -> "1 skladba"
+    n in 2..4 -> "$n skladby"
+    else -> "$n skladeb"
+}
+
+private fun alb(n: Int): String = when {
+    n == 1 -> "1 album"
+    n in 2..4 -> "$n alba"
+    else -> "$n alb"
+}
+
+private fun totalDuration(tracks: List<TrackEntity>): String {
+    val min = tracks.sumOf { it.durationMs } / 60_000
+    return if (min >= 60) "${min / 60} h ${min % 60} min" else "$min min"
+}
+
+/** První písmeno pro abecední záhlaví (čísla a symboly pod "#"). */
+private fun indexLetter(s: String): String {
+    val c = s.trim().firstOrNull()?.uppercaseChar() ?: return "#"
+    return if (c.isLetter()) c.toString() else "#"
+}
+
+private fun folderName(path: String): String =
+    path.trimEnd('/').substringAfterLast('/').ifBlank { "Kořenová složka" }
+
+// ---------------------------------------------------------------------------
+// Obrazovka knihovny
+// ---------------------------------------------------------------------------
 
 @Composable
 fun LibraryScreen(
@@ -60,82 +240,586 @@ fun LibraryScreen(
     onRescan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    Text("Knihovna", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        "$allCount skladeb · analyzováno $analyzedCount",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                val context = LocalContext.current
-                IconButton(onClick = { shareInvite(context) }) {
-                    Icon(Icons.Filled.Share, contentDescription = "Pozvat přítele")
-                }
-                IconButton(onClick = onRescan) {
-                    Icon(Icons.Filled.Refresh, contentDescription = "Znovu prohledat")
-                }
-            }
+    var tabIndex by rememberSaveable { mutableStateOf(0) }
+    var sortRules by rememberSaveable { mutableStateOf("Title:A") }
+    // Otevřená skupina: "<záložka>|<klíč>"
+    var openGroupId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val tab = LibraryTab.entries[tabIndex]
+    val rules = decodeRules(sortRules)
+
+    val albums = remember(tracks) { groupAlbums(tracks) }
+    val artists = remember(tracks) { groupArtists(tracks) }
+    val folders = remember(tracks) { groupFolders(tracks) }
+    val moods = remember(tracks) { groupMoods(tracks) }
+
+    val openGroup: TrackGroup? = openGroupId?.let { id ->
+        val kind = id.substringBefore('|')
+        val key = id.substringAfter('|')
+        when (kind) {
+            LibraryTab.Albums.name -> albums.firstOrNull { it.key == key }
+            LibraryTab.Artists.name -> artists.firstOrNull { it.key == key }
+            LibraryTab.Folders.name -> folders.firstOrNull { it.key == key }
+            LibraryTab.Moods.name -> moods.firstOrNull { it.key == key }
+            else -> null
         }
-        item {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                placeholder = { Text("Hledat skladbu, interpreta nebo album") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Vymazat")
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-            )
-        }
-        item { ScanProgressCard(scanState, analyzedCount, allCount) }
-        if (tracks.isNotEmpty()) {
-            item {
-                FilledTonalButton(
-                    onClick = { onPlay(tracks.shuffled(), 0) },
-                    modifier = Modifier.padding(vertical = 4.dp),
-                ) {
-                    Icon(Icons.Filled.Shuffle, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Náhodně přehrát vše")
-                }
-            }
-        }
-        if (tracks.isEmpty() && scanState == ScanState.Idle) {
-            item {
-                Text(
-                    if (query.isBlank()) "Nebyla nalezena žádná hudba. Nahrajte do telefonu hudební soubory a klepněte na ↻."
-                    else "Nic nenalezeno.",
-                    modifier = Modifier.padding(vertical = 24.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    }
+
+    if (openGroup != null) {
+        BackHandler { openGroupId = null }
+        GroupDetail(
+            group = openGroup,
+            isAlbum = openGroupId?.startsWith(LibraryTab.Albums.name) == true,
+            currentMediaId = currentMediaId,
+            isPlaying = isPlaying,
+            onBack = { openGroupId = null },
+            onPlay = onPlay,
+            modifier = modifier,
+        )
+        return
+    }
+
+    Column(modifier.fillMaxSize()) {
+        LibraryHeader(
+            allCount = allCount,
+            analyzedCount = analyzedCount,
+            albumCount = albums.size,
+            artistCount = artists.size,
+            query = query,
+            onQueryChange = onQueryChange,
+            onRescan = onRescan,
+        )
+
+        ScrollableTabRow(
+            selectedTabIndex = tabIndex,
+            edgePadding = 12.dp,
+            containerColor = Color.Transparent,
+        ) {
+            LibraryTab.entries.forEachIndexed { i, t ->
+                Tab(
+                    selected = tabIndex == i,
+                    onClick = { tabIndex = i },
+                    text = { Text(t.label) },
                 )
             }
         }
-        itemsIndexed(tracks, key = { _, t -> t.id }) { index, t ->
-            TrackRow(
-                track = t,
-                isCurrent = currentMediaId == t.id.toString(),
-                isPlaying = isPlaying,
-                onClick = { onPlay(tracks, index) },
+
+        if (scanState != ScanState.Idle) {
+            ScanProgressCard(
+                scanState, analyzedCount, allCount,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
+        }
+
+        if (tracks.isEmpty()) {
+            EmptyState(query = query, scanning = scanState != ScanState.Idle)
+            return@Column
+        }
+
+        when (tab) {
+            LibraryTab.Tracks -> TracksTab(
+                tracks = tracks,
+                rules = rules,
+                onRulesChange = { sortRules = encodeRules(it) },
+                currentMediaId = currentMediaId,
+                isPlaying = isPlaying,
+                onPlay = onPlay,
+            )
+            LibraryTab.Albums -> AlbumsGrid(albums) { openGroupId = "${LibraryTab.Albums.name}|${it.key}" }
+            LibraryTab.Artists -> GroupList(artists, showAvatar = true) {
+                openGroupId = "${LibraryTab.Artists.name}|${it.key}"
+            }
+            LibraryTab.Folders -> GroupList(folders, icon = true) {
+                openGroupId = "${LibraryTab.Folders.name}|${it.key}"
+            }
+            LibraryTab.Moods -> MoodList(moods, analyzedCount, allCount) {
+                openGroupId = "${LibraryTab.Moods.name}|${it.key}"
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Seskupování
+// ---------------------------------------------------------------------------
+
+private fun sortedByTitle(list: List<TrackEntity>) =
+    list.sortedWith { a, b -> czechCollator.compare(a.title, b.title) }
+
+private fun groupAlbums(tracks: List<TrackEntity>): List<TrackGroup> =
+    tracks.groupBy { it.albumId }
+        .map { (albumId, list) ->
+            val album = list.first().album
+            // Interpret alba = nejčastější interpret mezi skladbami
+            val artist = list.groupingBy { it.artist }.eachCount().maxByOrNull { it.value }?.key ?: ""
+            val variousArtists = list.map { it.artist }.distinct().size > 2
+            TrackGroup(
+                key = albumId.toString(),
+                title = album,
+                subtitle = if (variousArtists) "Různí interpreti" else artist,
+                tracks = sortedByTitle(list),
+            )
+        }
+        .sortedWith { a, b -> czechCollator.compare(a.title, b.title) }
+
+private fun groupArtists(tracks: List<TrackEntity>): List<TrackGroup> =
+    tracks.groupBy { it.artist }
+        .map { (artist, list) ->
+            val albumCount = list.map { it.albumId }.distinct().size
+            TrackGroup(
+                key = artist,
+                title = artist,
+                subtitle = "${alb(albumCount)} · ${skladeb(list.size)}",
+                tracks = list.sortedWith(
+                    compareBy<TrackEntity, String>(czechCollator) { it.album }
+                        .thenComparing({ it.title }, czechCollator)
+                ),
+            )
+        }
+        .sortedWith { a, b -> czechCollator.compare(a.title, b.title) }
+
+private fun groupFolders(tracks: List<TrackEntity>): List<TrackGroup> =
+    tracks.groupBy { it.relativePath }
+        .map { (path, list) ->
+            TrackGroup(
+                key = path,
+                title = folderName(path),
+                subtitle = "${path.trimEnd('/').ifBlank { "/" }} · ${skladeb(list.size)}",
+                tracks = sortedByTitle(list),
+            )
+        }
+        .sortedWith { a, b -> czechCollator.compare(a.title, b.title) }
+
+private fun groupMoods(tracks: List<TrackEntity>): List<TrackGroup> {
+    val byMood = tracks.groupBy { moodOf(it) }
+    return Mood.entries.mapNotNull { mood ->
+        val list = byMood[mood] ?: return@mapNotNull null
+        // Uvnitř nálady řadíme od nejtypičtějších (nejblíže rohu / středu)
+        val (cx, cy) = when (mood) {
+            Mood.Exciting -> -0.8f to 0.8f
+            Mood.Joyful -> 0.8f to 0.8f
+            Mood.Balanced -> 0f to 0f
+            Mood.Passionate -> -0.8f to -0.8f
+            Mood.Calm -> 0.8f to -0.8f
+        }
+        TrackGroup(
+            key = mood.name,
+            title = mood.label,
+            subtitle = "${mood.description} · ${skladeb(list.size)}",
+            tracks = list.sortedBy { (it.moodX - cx) * (it.moodX - cx) + (it.moodY - cy) * (it.moodY - cy) },
+            color = mood.color,
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Části obrazovky
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun LibraryHeader(
+    allCount: Int,
+    analyzedCount: Int,
+    albumCount: Int,
+    artistCount: Int,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onRescan: () -> Unit,
+) {
+    val context = LocalContext.current
+    Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Knihovna", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "${skladeb(allCount)} · ${alb(albumCount)} · $artistCount interpretů" +
+                        if (analyzedCount < allCount) " · analyzováno $analyzedCount" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = { shareInvite(context) }) {
+                Icon(Icons.Filled.Share, contentDescription = "Pozvat přítele")
+            }
+            IconButton(onClick = onRescan) {
+                Icon(Icons.Filled.Refresh, contentDescription = "Znovu prohledat")
+            }
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 8.dp, top = 8.dp, bottom = 4.dp),
+            placeholder = { Text("Hledat skladbu, interpreta nebo album") },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            trailingIcon = {
+                if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = "Vymazat")
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun EmptyState(query: String, scanning: Boolean) {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(
+            when {
+                query.isNotBlank() -> "Pro „$query“ nebylo nic nalezeno."
+                scanning -> "Prohledávám hudbu v telefonu…"
+                else -> "Nebyla nalezena žádná hudba. Nahrajte do telefonu hudební soubory a klepněte na ↻."
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PlayButtons(tracks: List<TrackEntity>, onPlay: (List<TrackEntity>, Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { onPlay(tracks, 0) }) {
+            Icon(Icons.Filled.PlayArrow, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text("Přehrát")
+        }
+        FilledTonalButton(onClick = { onPlay(tracks.shuffled(), 0) }) {
+            Icon(Icons.Filled.Shuffle, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text("Náhodně")
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@Composable
+private fun TracksTab(
+    tracks: List<TrackEntity>,
+    rules: List<SortRule>,
+    onRulesChange: (List<SortRule>) -> Unit,
+    currentMediaId: String?,
+    isPlaying: Boolean,
+    onPlay: (List<TrackEntity>, Int) -> Unit,
+) {
+    val sorted = remember(tracks, rules) { tracks.sortedWith(buildComparator(rules)) }
+    // Záhlaví podle prvního kritéria; souvislé úseky se stejným záhlavím
+    val sections: List<Pair<String, List<IndexedValue<TrackEntity>>>> = remember(sorted, rules) {
+        val primary = rules.first()
+        val out = mutableListOf<Pair<String, MutableList<IndexedValue<TrackEntity>>>>()
+        sorted.withIndex().forEach { iv ->
+            val h = sectionOf(primary, iv.value) ?: ""
+            if (out.isEmpty() || out.last().first != h) out += h to mutableListOf()
+            out.last().second += iv
+        }
+        out
+    }
+    var showSort by rememberSaveable { mutableStateOf(false) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+    ) {
+        item(key = "controls") {
+            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { PlayButtons(sorted, onPlay) }
+                    IconButton(onClick = { showSort = !showSort }) {
+                        Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Řazení")
+                    }
+                }
+                // Souhrn aktuálního řazení
+                Text(
+                    "Řazeno: " + rules.joinToString(", potom ") {
+                        it.key.label.lowercase() + if (it.descending) " ↓" else " ↑"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickableNoRipple { showSort = !showSort },
+                )
+                if (showSort) {
+                    Text(
+                        "Klepnutím přidáte kritérium, dalším klepnutím otočíte směr, třetím ho odeberete. " +
+                            "Pořadí kritérií určuje pořadí řazení.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SortKey.entries.forEach { key ->
+                            val pos = rules.indexOfFirst { it.key == key }
+                            val rule = rules.getOrNull(pos)
+                            FilterChip(
+                                selected = rule != null,
+                                onClick = { onRulesChange(toggleRule(rules, key)) },
+                                label = {
+                                    Text(
+                                        if (rule == null) key.label
+                                        else "${pos + 1}. ${key.label} ${if (rule.descending) "↓" else "↑"}"
+                                    )
+                                },
+                            )
+                        }
+                        if (rules.size > 1 || rules.first() != SortRule(SortKey.Title, false)) {
+                            AssistChip(
+                                onClick = { onRulesChange(listOf(SortRule(SortKey.Title, false))) },
+                                label = { Text("Výchozí") },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        sections.forEachIndexed { si, (header, rows) ->
+            if (header.isNotEmpty()) {
+                stickyHeader(key = "h_${si}_$header") { SectionHeader(header) }
+            }
+            items(rows, key = { it.value.id }) { (index, t) ->
+                TrackRow(
+                    track = t,
+                    isCurrent = currentMediaId == t.id.toString(),
+                    isPlaying = isPlaying,
+                    showAlbum = rules.first().key != SortKey.Album,
+                    onClick = { onPlay(sorted, index) },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun TrackRow(track: TrackEntity, isCurrent: Boolean, isPlaying: Boolean, onClick: () -> Unit) {
+private fun SectionHeader(text: String) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun AlbumsGrid(albums: List<TrackGroup>, onOpen: (TrackGroup) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(150.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                "${alb(albums.size)} – klepněte na album pro zobrazení skladeb",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        items(albums, key = { it.key }) { album ->
+            Surface(onClick = { onOpen(album) }, shape = RoundedCornerShape(14.dp), color = Color.Transparent) {
+                Column {
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                        Artwork(
+                            album.tracks.first().artworkUri,
+                            size = 400.dp,
+                            corner = 14.dp,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(album.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${album.subtitle} · ${album.tracks.size}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupList(
+    groups: List<TrackGroup>,
+    showAvatar: Boolean = false,
+    icon: Boolean = false,
+    onOpen: (TrackGroup) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items(groups, key = { it.key }) { g ->
+            GroupRow(g, showAvatar = showAvatar, icon = icon, onClick = { onOpen(g) })
+        }
+    }
+}
+
+@Composable
+private fun GroupRow(g: TrackGroup, showAvatar: Boolean, icon: Boolean, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            when {
+                g.color != null -> Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(g.color),
+                )
+                showAvatar -> Box(
+                    Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        indexLetter(g.title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+                icon -> Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Folder, contentDescription = null) }
+                else -> Artwork(g.tracks.first().artworkUri, 48.dp)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(g.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    g.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoodList(moods: List<TrackGroup>, analyzedCount: Int, allCount: Int, onOpen: (TrackGroup) -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        item {
+            Text(
+                "Skladby rozdělené podle oblasti v Hudebním čtverci. Uvnitř nálady jsou seřazené od nejtypičtějších.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+        items(moods, key = { it.key }) { g -> GroupRow(g, showAvatar = false, icon = false, onClick = { onOpen(g) }) }
+        if (analyzedCount < allCount) {
+            item {
+                Text(
+                    "${skladeb(allCount - analyzedCount)} ještě čeká na analýzu nálady.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupDetail(
+    group: TrackGroup,
+    isAlbum: Boolean,
+    currentMediaId: String?,
+    isPlaying: Boolean,
+    onBack: () -> Unit,
+    onPlay: (List<TrackEntity>, Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+    ) {
+        item {
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zpět do knihovny")
+                }
+                Text("Knihovna", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        item {
+            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (group.color != null) {
+                    Box(Modifier.size(110.dp).clip(RoundedCornerShape(16.dp)).background(group.color))
+                } else {
+                    Artwork(group.tracks.first().artworkUri, 110.dp, corner = 16.dp)
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        group.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        group.subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        "${skladeb(group.tracks.size)} · ${totalDuration(group.tracks)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        item { Box(Modifier.padding(bottom = 8.dp)) { PlayButtons(group.tracks, onPlay) } }
+        trackItems(group.tracks, currentMediaId, isPlaying, showAlbum = !isAlbum, onPlay = onPlay)
+    }
+}
+
+private fun LazyListScope.trackItems(
+    tracks: List<TrackEntity>,
+    currentMediaId: String?,
+    isPlaying: Boolean,
+    showAlbum: Boolean,
+    onPlay: (List<TrackEntity>, Int) -> Unit,
+) {
+    items(tracks.size, key = { tracks[it].id }) { i ->
+        val t = tracks[i]
+        TrackRow(
+            track = t,
+            isCurrent = currentMediaId == t.id.toString(),
+            isPlaying = isPlaying,
+            showAlbum = showAlbum,
+            onClick = { onPlay(tracks, i) },
+        )
+    }
+}
+
+@Composable
+private fun TrackRow(
+    track: TrackEntity,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    showAlbum: Boolean,
+    onClick: () -> Unit,
+) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
@@ -143,10 +827,10 @@ private fun TrackRow(track: TrackEntity, isCurrent: Boolean, isPlaying: Boolean,
         else MaterialTheme.colorScheme.surface,
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(8.dp),
+            Modifier.fillMaxWidth().padding(vertical = 6.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(track.artworkUri, 48.dp)
+            Artwork(track.artworkUri, 46.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -156,28 +840,34 @@ private fun TrackRow(track: TrackEntity, isCurrent: Boolean, isPlaying: Boolean,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "${track.artist} · ${formatTime(track.durationMs)}",
+                    if (showAlbum) "${track.artist} · ${track.album}" else track.artist,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
+            Spacer(Modifier.width(8.dp))
             if (isCurrent && isPlaying) {
                 Icon(Icons.Filled.Equalizer, contentDescription = "Hraje", tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(6.dp))
             }
-            if (track.analyzed && !track.analysisFailed) {
-                Column(horizontalAlignment = Alignment.End) {
-                    Surface(
-                        shape = CircleShape,
-                        color = moodColor(track.moodX, track.moodY),
-                        modifier = Modifier.size(12.dp).clip(CircleShape),
-                    ) {}
-                    if (track.bpm > 0) {
-                        Text(
-                            "${track.bpm.toInt()} BPM",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    formatTime(track.durationMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (track.analyzed && !track.analysisFailed) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (track.bpm > 0) {
+                            Text(
+                                "${track.bpm.toInt()} BPM ",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Box(
+                            Modifier.size(10.dp).clip(CircleShape).background(moodColor(track.moodX, track.moodY)),
                         )
                     }
                 }
@@ -185,3 +875,7 @@ private fun TrackRow(track: TrackEntity, isCurrent: Boolean, isPlaying: Boolean,
         }
     }
 }
+
+@Composable
+private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier =
+    clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
