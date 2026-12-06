@@ -85,6 +85,12 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun toggleShuffle() = c.playerConnection.toggleShuffle()
     fun cycleRepeat() = c.playerConnection.cycleRepeat()
     fun clearError() = c.playerConnection.clearError()
+
+    /** Skladba byla smazána z úložiště: odebrat z fronty i z knihovny. */
+    fun onTrackDeleted(id: Long) {
+        c.playerConnection.removeTrack(id)
+        viewModelScope.launch { c.trackRepository.remove(id) }
+    }
 }
 
 // ---------------------------------------------------------------------------

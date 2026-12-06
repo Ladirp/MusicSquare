@@ -125,6 +125,13 @@ class PlayerConnection(
         }
     }
 
+    /** Odebere z fronty všechny položky dané skladby (přehrávání pokračuje další skladbou). */
+    fun removeTrack(trackId: Long) = withController { c ->
+        for (i in c.mediaItemCount - 1 downTo 0) {
+            if (trackIdOf(c.getMediaItemAt(i).mediaId) == trackId) c.removeMediaItem(i)
+        }
+    }
+
     fun clearError() { _state.value = _state.value.copy(error = null) }
 
     private fun refresh(player: Player) {
@@ -164,3 +171,6 @@ class PlayerConnection(
         tickerJob = null
     }
 }
+
+/** ID skladby z mediaId ("123" nebo "složka|123" z Android Auto). */
+fun trackIdOf(mediaId: String?): Long? = mediaId?.substringAfterLast('|')?.toLongOrNull()
