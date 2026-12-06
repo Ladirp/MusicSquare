@@ -311,6 +311,10 @@ fun LibraryScreen(
             )
         }
 
+        if (scanState == ScanState.Idle && analyzedCount < allCount) {
+            PendingAnalysisCard(allCount - analyzedCount, onRescan)
+        }
+
         if (tracks.isEmpty()) {
             EmptyState(query = query, scanning = scanState != ScanState.Idle)
             return@Column
@@ -467,13 +471,32 @@ private fun LibraryHeader(
 }
 
 @Composable
+private fun PendingAnalysisCard(pending: Int, onAnalyze: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${skladeb(pending)} čeká na analýzu nálady",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+            androidx.compose.material3.TextButton(onClick = onAnalyze) { Text("Analyzovat") }
+        }
+    }
+}
+
+@Composable
 private fun EmptyState(query: String, scanning: Boolean) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(
             when {
                 query.isNotBlank() -> "Pro „$query“ nebylo nic nalezeno."
                 scanning -> "Prohledávám hudbu v telefonu…"
-                else -> "Nebyla nalezena žádná hudba. Nahrajte do telefonu hudební soubory a klepněte na ↻."
+                else -> "Nebyla nalezena žádná hudba. Nahrajte do telefonu hudební soubory a klepněte na ↻ (Znovu prohledat)."
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

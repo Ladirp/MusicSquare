@@ -24,6 +24,9 @@ abstract class TrackDao {
     @Query("SELECT * FROM tracks WHERE analyzed = 0 ORDER BY dateModified DESC")
     abstract suspend fun getUnanalyzed(): List<TrackEntity>
 
+    @Query("SELECT COUNT(*) FROM tracks")
+    abstract suspend fun count(): Int
+
     @Query("SELECT COUNT(*) FROM tracks WHERE analyzed = 1")
     abstract fun observeAnalyzedCount(): Flow<Int>
 
