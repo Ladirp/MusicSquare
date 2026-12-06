@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Stažení kódu
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # celá historie kvůli číslu verze
 
       - name: Instalace Javy 17
         uses: actions/setup-java@v4
@@ -43,7 +45,11 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             NAME="${GITHUB_REF_NAME#v}"
           else
-            NAME="1.0.${GITHUB_RUN_NUMBER}"
+            # Dvoumístná verze 1.N: N = počet commitů ve větvi (každé sloučení do main = +1).
+            # Posun 5 = commity před zavedením tohoto číslování, první verze je tak 1.1.
+            N=$(( $(git rev-list --count HEAD) - 5 ))
+            if [ "$N" -lt 1 ]; then N=1; fi
+            NAME="1.${N}"
           fi
           echo "APP_VERSION_NAME=${NAME}" >> "$GITHUB_ENV"
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
