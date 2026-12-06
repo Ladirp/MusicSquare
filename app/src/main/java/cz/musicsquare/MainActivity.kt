@@ -49,6 +49,7 @@ import cz.musicsquare.ui.EqualizerViewModel
 import cz.musicsquare.ui.MainViewModel
 import cz.musicsquare.ui.appViewModel
 import cz.musicsquare.ui.components.PermissionScreen
+import cz.musicsquare.ui.components.UpdatePrompt
 import cz.musicsquare.ui.equalizer.EqualizerScreen
 import cz.musicsquare.ui.library.LibraryScreen
 import cz.musicsquare.ui.player.FullPlayerScreen
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
             MusicSquareTheme {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     AppRoot()
+                    UpdatePrompt()
                 }
             }
         }

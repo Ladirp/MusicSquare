@@ -16,7 +16,9 @@ Nativní hudební přehrávač pro Android inspirovaný funkcí „Music Square�
 
 ## Pozvánka pro přátele
 
-Tlačítko **Pozvat** (na obrazovce čtverce a v knihovně) otevře systémové sdílení se zprávou a odkazem na stránku vydání `nejnovejsi`. Odkaz se při sestavení v GitHub Actions odvodí z názvu repozitáře. Aby fungoval i ostatním, musí být repozitář **veřejný**.
+Tlačítko **Pozvat** (na obrazovce čtverce a v knihovně) otevře systémové sdílení se zprávou a odkazem na stránku vydání `Latest&Greatest`. Odkaz se při sestavení v GitHub Actions odvodí z názvu repozitáře. Aby fungoval i ostatním, musí být repozitář **veřejný**.
+
+**Automatické aktualizace:** při otevření aplikace se zkontroluje vydání `Latest&Greatest` na GitHubu. Je-li tam novější sestavení (vyšší `versionCode` uvedený v poznámkách k vydání), aplikace nabídne stažení a instalaci. Při první instalaci aktualizace je potřeba povolit „Instalovat neznámé aplikace“ pro Hudební čtverec.
 
 ## Podporované formáty
 
@@ -43,7 +45,7 @@ app/src/main/java/cz/musicsquare/
 
 ## Sestavení
 
-- **V cloudu (doporučeno):** stačí pushnout do GitHubu – viz `.github/workflows/build-apk.yml`. APK najdete v sekci **Releases** (vydání „nejnovejsi“) nebo v **Actions → běh → Artifacts**.
+- **V cloudu (doporučeno):** stačí pushnout do GitHubu – viz `.github/workflows/build-apk.yml`. APK najdete v sekci **Releases** (vydání „Latest&Greatest“) nebo v **Actions → běh → Artifacts**.
 - **Lokálně:** otevřete složku v Android Studiu (Ladybug nebo novější) a spusťte `Run`, případně `gradlew.bat assembleRelease`.
 
 ### Podpis a aktualizace

@@ -9,12 +9,15 @@ plugins {
 //  - versionCode = pořadové číslo běhu workflow (každé sestavení je vyšší => telefon nabídne aktualizaci)
 //  - versionName = název tagu (např. v1.0.1) nebo 1.0.<číslo běhu>
 val ciRunNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-// Odkaz pro pozvánky: v GitHub Actions se odvodí z názvu repozitáře (vlastník/název).
-// Lze přepsat proměnnou INVITE_URL (proměnná prostředí při sestavení).
+// Repozitář s vydáními: v GitHub Actions se odvodí z názvu repozitáře (vlastník/název).
+val updateRepo: String = System.getenv("GITHUB_REPOSITORY")?.takeIf { it.isNotBlank() }
+    ?: "Ladirp/MusicSquare"
+// Průběžně aktualizované vydání s posledním APK (viz .github/workflows/build-apk.yml).
+// V adrese se "&" musí zakódovat jako %26.
+val updateTag = "Latest&Greatest"
+// Odkaz pro pozvánky; lze přepsat proměnnou INVITE_URL (proměnná prostředí při sestavení).
 val inviteUrl: String = System.getenv("INVITE_URL")?.takeIf { it.isNotBlank() }
-    ?: System.getenv("GITHUB_REPOSITORY")?.takeIf { it.isNotBlank() }
-        ?.let { "https://github.com/$it/releases/tag/nejnovejsi" }
-    ?: "https://github.com/Ladirp/MusicSquare/releases/tag/nejnovejsi"
+    ?: "https://github.com/$updateRepo/releases/tag/Latest%26Greatest"
 val ciVersionName: String = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
     ?: "1.0.$ciRunNumber"
 
@@ -29,6 +32,8 @@ android {
         versionCode = ciRunNumber
         versionName = ciVersionName
         buildConfigField("String", "INVITE_URL", "\"$inviteUrl\"")
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        buildConfigField("String", "UPDATE_TAG", "\"$updateTag\"")
 
         ndk {
             // FFmpeg dekodér obsahuje nativní knihovny – telefony používají ARM.
