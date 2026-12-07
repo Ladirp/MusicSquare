@@ -76,7 +76,8 @@ object OnlineCovers {
         for (i in 0 until groups.length()) {
             val g = groups.getJSONObject(i)
             if (g.optInt("score", 0) < 90) continue
-            val id = g.optString("id").ifEmpty { continue }
+            val id = g.optString("id")
+            if (id.isEmpty()) continue
             get("https://coverartarchive.org/release-group/$id/front-500", throttle = false)?.let { return it }
         }
         return null
