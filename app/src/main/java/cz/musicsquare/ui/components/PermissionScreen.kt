@@ -32,7 +32,7 @@ fun PermissionScreen(permanentlyDenied: Boolean, onRequest: () -> Unit, onOpenSe
             tint = MaterialTheme.colorScheme.primary,
         )
         Text(
-            "Vítejte v Hudebním čtverci",
+            "Vítejte v aplikaci SquarePlayer",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,

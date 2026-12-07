@@ -6,6 +6,9 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+/** Souřadnice skladby ve všech čtvercích (Y je společné: rychlá/pomalá). */
+data class SquareCoords(val moodX: Float, val y: Float, val characterX: Float, val complexityX: Float)
+
 @Dao
 abstract class TrackDao {
 
@@ -21,7 +24,7 @@ abstract class TrackDao {
     @Query("SELECT * FROM tracks WHERE id IN (:ids)")
     abstract suspend fun getByIds(ids: List<Long>): List<TrackEntity>
 
-    @Query("SELECT * FROM tracks WHERE analyzed = 0 ORDER BY dateModified DESC")
+    @Query("SELECT * FROM tracks WHERE analyzed = 0 OR featuresVersion < $FEATURES_VERSION ORDER BY analyzed ASC, dateModified DESC")
     abstract suspend fun getUnanalyzed(): List<TrackEntity>
 
     @Query("SELECT COUNT(*) FROM tracks")
@@ -39,11 +42,11 @@ abstract class TrackDao {
     @Query("DELETE FROM tracks WHERE id IN (:ids)")
     abstract suspend fun deleteByIds(ids: List<Long>)
 
-    @Query("UPDATE tracks SET moodX = :x, moodY = :y WHERE id = :id")
-    abstract suspend fun updateMood(id: Long, x: Float, y: Float)
+    @Query("UPDATE tracks SET moodX = :x, moodY = :y, characterX = :cx, complexityX = :kx WHERE id = :id")
+    abstract suspend fun updateCoords(id: Long, x: Float, y: Float, cx: Float, kx: Float)
 
     @Transaction
-    open suspend fun updateMoods(coords: Map<Long, Pair<Float, Float>>) {
-        coords.forEach { (id, xy) -> updateMood(id, xy.first, xy.second) }
+    open suspend fun updateAllCoords(coords: Map<Long, SquareCoords>) {
+        coords.forEach { (id, c) -> updateCoords(id, c.moodX, c.y, c.characterX, c.complexityX) }
     }
 }

@@ -85,7 +85,7 @@ jobs:
         run: |
           mkdir -p dist
           SRC=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
-          OUT="dist/HudebniCtverec-${{ steps.ver.outputs.name }}.apk"
+          OUT="dist/SquarePlayer-${{ steps.ver.outputs.name }}.apk"
           cp "$SRC" "$OUT"
           echo "path=${OUT}" >> "$GITHUB_OUTPUT"
           ls -la dist
@@ -93,7 +93,7 @@ jobs:
       - name: Uložení APK jako artefakt
         uses: actions/upload-artifact@v4
         with:
-          name: HudebniCtverec-${{ steps.ver.outputs.name }}
+          name: SquarePlayer-${{ steps.ver.outputs.name }}
           path: ${{ steps.apk.outputs.path }}
           retention-days: 30
 
@@ -105,7 +105,7 @@ jobs:
         shell: bash
         run: |
           gh release create "${GITHUB_REF_NAME}" "${{ steps.apk.outputs.path }}" \
-            --title "Hudební čtverec ${GITHUB_REF_NAME}" \
+            --title "SquarePlayer ${GITHUB_REF_NAME}" \
             --notes "Automaticky sestaveno z commitu ${GITHUB_SHA::7}. Stáhněte soubor .apk níže a nainstalujte jej do telefonu." \
             || gh release upload "${GITHUB_REF_NAME}" "${{ steps.apk.outputs.path }}" --clobber
 

@@ -60,7 +60,7 @@ fun UpdatePrompt() {
                 DownloadState.Done -> {
                     phase = Phase.Ready
                     if (AppUpdater.install(context) == InstallResult.NeedsPermission) {
-                        hint = "Povolte instalaci aplikací z Hudebního čtverce, vraťte se zpět a klepněte na Nainstalovat."
+                        hint = "Povolte instalaci aplikací ze SquarePlayeru, vraťte se zpět a klepněte na Nainstalovat."
                     }
                     break
                 }
@@ -124,7 +124,7 @@ fun UpdatePrompt() {
                     hint = when (AppUpdater.install(context)) {
                         InstallResult.Started -> null
                         InstallResult.NeedsPermission ->
-                            "Povolte instalaci aplikací z Hudebního čtverce, vraťte se zpět a klepněte na Nainstalovat."
+                            "Povolte instalaci aplikací ze SquarePlayeru, vraťte se zpět a klepněte na Nainstalovat."
                         InstallResult.Failed -> "Instalaci se nepodařilo spustit. Zkuste aktualizaci stáhnout znovu."
                     }
                 }) { Text("Nainstalovat") }
