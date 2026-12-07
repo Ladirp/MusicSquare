@@ -38,6 +38,9 @@ class PlaybackMemory(context: Context, private val tracks: TrackRepository) {
                 o.put("name", item.mediaMetadata.artist?.toString().orEmpty())
                 o.put("art", item.mediaMetadata.artworkUri?.toString().orEmpty())
                 o.put("hls", item.localConfiguration?.mimeType == MimeTypes.APPLICATION_M3U8)
+            } else if (isNasId(item.mediaId)) {
+                o.put("name", item.mediaMetadata.displayTitle?.toString().orEmpty())
+                o.put("album", item.mediaMetadata.albumTitle?.toString().orEmpty())
             }
             items.put(o)
         }
@@ -62,7 +65,7 @@ class PlaybackMemory(context: Context, private val tracks: TrackRepository) {
         val arr = state.getJSONArray("items")
         val savedIndex = state.optInt("index", 0)
         val ids = (0 until arr.length()).map { arr.getJSONObject(it) }
-        val trackIds = ids.mapNotNull { o -> o.getString("id").takeUnless(::isRadioId)?.let { trackIdOf(it) } }
+        val trackIds = ids.mapNotNull { o -> o.getString("id").takeUnless { isRadioId(it) || isNasId(it) }?.let { trackIdOf(it) } }
         val byId = tracks.getByIds(trackIds).associateBy { it.id }
         var index = 0
         val items = ids.mapIndexedNotNull { i, o ->
@@ -76,6 +79,12 @@ class PlaybackMemory(context: Context, private val tracks: TrackRepository) {
                     favicon = o.optString("art"),
                     hls = o.optBoolean("hls"),
                 ).toMediaItem()
+            } else if (isNasId(id)) {
+                nasMediaItem(
+                    android.net.Uri.parse(id.removePrefix(NAS_PREFIX)),
+                    o.optString("name").ifBlank { null },
+                    o.optString("album").ifBlank { null },
+                )
             } else trackIdOf(id)?.let { byId[it] }?.toMediaItem()
             if (item != null && i <= savedIndex) index = i
             item
@@ -84,7 +93,7 @@ class PlaybackMemory(context: Context, private val tracks: TrackRepository) {
         // index v seznamu bez vynechaných položek
         val kept = ids.take(index + 1).count { o ->
             val id = o.getString("id")
-            if (isRadioId(id)) o.optString("uri").isNotBlank() else trackIdOf(id)?.let { byId[it] } != null
+            if (isNasId(id)) true else if (isRadioId(id)) o.optString("uri").isNotBlank() else trackIdOf(id)?.let { byId[it] } != null
         }
         val startIndex = (kept - 1).coerceIn(0, items.lastIndex)
         val position = if (index == savedIndex) state.optLong("position", 0L) else 0L

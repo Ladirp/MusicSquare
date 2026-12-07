@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.DropdownMenu
@@ -143,6 +144,7 @@ fun MusicSquareScreen(
     onPick: (Float, Float) -> Int,
     onAnalyze: () -> Unit,
     modifier: Modifier = Modifier,
+    onHelp: () -> Unit = {},
 ) {
     val analyzed = remember(tracks) { tracks.filter { it.analyzed } }
     val placed = remember(tracks, kind) { tracks.filter { kind.isPlaced(it) } }
@@ -193,6 +195,11 @@ fun MusicSquareScreen(
                             menuOpen = false
                             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(str(R.string.help)) },
+                        leadingIcon = { Icon(Icons.Filled.Info, contentDescription = null) },
+                        onClick = { menuOpen = false; onHelp() },
                     )
                     if (background != null) {
                         DropdownMenuItem(

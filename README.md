@@ -24,6 +24,7 @@ Free, no ads, collects nothing – see the [privacy policy](PRIVACY.md). Require
 
 ## Funkce
 
+- **Hudba z NAS** – v Knihovně záložka *NAS*: připojení ke sdílené složce v síti (SMB 2/3: Synology, QNAP, router s diskem, Windows), procházení složek a přehrávání přímo ze sítě. Heslo se ukládá zašifrovaně (Android Keystore). **Home Assistant:** zapněte doplněk *Samba share* a jako sdílenou složku zadejte `media`.
 - **Internetová rádia** – nejposlouchanější stanice vaší země, hledání podle názvu nebo stylu, oblíbené stanice.
 - **Žánry** – z tagů souborů, případně odhadem ze zvuku (rock, elektronická, hip-hop, klasická, jazz).
 - **Čeština a angličtina** – podle jazyka telefonu.

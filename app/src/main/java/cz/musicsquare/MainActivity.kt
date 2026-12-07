@@ -69,6 +69,8 @@ import cz.musicsquare.ui.equalizer.EqualizerScreen
 import cz.musicsquare.ui.library.LibraryScreen
 import cz.musicsquare.ui.radio.RadioScreen
 import cz.musicsquare.ui.radio.RadioViewModel
+import cz.musicsquare.ui.nas.NasScreen
+import cz.musicsquare.ui.nas.NasViewModel
 import cz.musicsquare.ui.player.FullPlayerScreen
 import cz.musicsquare.ui.player.MiniPlayer
 import cz.musicsquare.ui.player.rememberTrackDeleter
@@ -262,6 +264,7 @@ private fun MainScaffold() {
                     onKindChange = vm::selectSquare,
                     onPick = vm::playMood,
                     onAnalyze = vm::rescan,
+                    onHelp = { nav.navigate("help") },
                 )
             }
             composable(Tab.Library.route) {
@@ -276,6 +279,14 @@ private fun MainScaffold() {
                     isPlaying = player.isPlaying,
                     onPlay = vm::playFromList,
                     onRescan = vm::rescan,
+                    nasContent = {
+                        val nasVm: NasViewModel = appViewModel { NasViewModel(it) }
+                        NasScreen(
+                            nasVm, currentMediaId = player.mediaId, isPlaying = player.isPlaying,
+                            onHelp = { topic -> nav.navigate("help?topic=$topic") },
+                        )
+                    },
+                    onHelp = { nav.navigate("help") },
                 )
             }
             composable(Tab.Radio.route) {
@@ -284,6 +295,15 @@ private fun MainScaffold() {
             }
             composable(Tab.Equalizer.route) {
                 EqualizerScreen(eqVm)
+            }
+            composable(
+                "help?topic={topic}",
+                arguments = listOf(androidx.navigation.navArgument("topic") { nullable = true; defaultValue = null }),
+            ) { entry ->
+                cz.musicsquare.ui.help.HelpScreen(
+                    initialTopic = entry.arguments?.getString("topic"),
+                    onBack = { nav.popBackStack() },
+                )
             }
             composable("player") {
                 val deleteTrack = rememberTrackDeleter(onDeleted = vm::onTrackDeleted)

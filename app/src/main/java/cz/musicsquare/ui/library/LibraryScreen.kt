@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -91,7 +92,7 @@ import java.util.Locale
 
 private enum class LibraryTab(private val labelRes: Int) {
     Tracks(R.string.lt_tracks), Albums(R.string.lt_albums), Artists(R.string.lt_artists),
-    Folders(R.string.lt_folders), Genres(R.string.lt_genres), Moods(R.string.lt_moods);
+    Folders(R.string.lt_folders), Genres(R.string.lt_genres), Moods(R.string.lt_moods), Nas(R.string.lt_nas);
 
     val label: String get() = str(labelRes)
 }
@@ -246,6 +247,9 @@ fun LibraryScreen(
     onPlay: (List<TrackEntity>, Int) -> Unit,
     onRescan: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Obsah záložky NAS (procházení sdílené složky v síti). */
+    nasContent: @Composable () -> Unit = {},
+    onHelp: () -> Unit = {},
 ) {
     var tabIndex by rememberSaveable { mutableStateOf(0) }
     var sortRules by rememberSaveable { mutableStateOf("Title:A") }
@@ -297,6 +301,7 @@ fun LibraryScreen(
             query = query,
             onQueryChange = onQueryChange,
             onRescan = onRescan,
+            onHelp = onHelp,
         )
 
         ScrollableTabRow(
@@ -311,6 +316,11 @@ fun LibraryScreen(
                     text = { Text(t.label) },
                 )
             }
+        }
+
+        if (tab == LibraryTab.Nas) {
+            nasContent()
+            return@Column
         }
 
         if (scanState != ScanState.Idle) {
@@ -353,6 +363,7 @@ fun LibraryScreen(
             LibraryTab.Moods -> MoodList(moods, analyzedCount, allCount) {
                 openGroupId = "${LibraryTab.Moods.name}|${it.key}"
             }
+            LibraryTab.Nas -> Unit
         }
     }
 }
@@ -466,6 +477,7 @@ private fun LibraryHeader(
     query: String,
     onQueryChange: (String) -> Unit,
     onRescan: () -> Unit,
+    onHelp: () -> Unit,
 ) {
     val context = LocalContext.current
     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
@@ -502,6 +514,11 @@ private fun LibraryHeader(
                             DisplayMode.changeEInk(!DisplayMode.eInk)
                             menuOpen = false
                         },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(str(R.string.help)) },
+                        leadingIcon = { Icon(Icons.Filled.Info, contentDescription = null) },
+                        onClick = { menuOpen = false; onHelp() },
                     )
                 }
             }

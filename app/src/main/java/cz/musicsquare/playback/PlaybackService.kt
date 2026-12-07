@@ -74,7 +74,9 @@ class PlaybackService : MediaLibraryService() {
         // WMA: ExoPlayer nezná kontejner ASF, proto se soubor při otevření převede přes LibVLC na WAV.
         // ResolvingDataSource běží na vlákně načítání, takže blokující převod nebrzdí UI.
         val transcoder = container.wmaTranscoder
-        val dataSourceFactory = ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec ->
+        // Adresy smb:// (NAS) čte vlastní zdroj, ostatní výchozí.
+        val baseFactory = cz.musicsquare.nas.NasAwareDataSource.Factory(container.nasClient, DefaultDataSource.Factory(this))
+        val dataSourceFactory = ResolvingDataSource.Factory(baseFactory) { spec ->
             if (transcoder.isWma(spec.uri)) {
                 val converted = transcoder.convertBlocking(spec.uri)
                     ?: throw IOException(str(R.string.wma_failed))
@@ -236,7 +238,7 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> = serviceScope.future {
-            val radios = mediaItems.mapNotNull { it.resolveRadio() ?: radioFromFavorites(it.mediaId) }
+            val radios = mediaItems.mapNotNull { it.resolveRadio() ?: it.resolveNas() ?: radioFromFavorites(it.mediaId) }
             if (radios.isNotEmpty()) return@future radios.toMutableList()
             val ids = mediaItems.mapNotNull { trackIdOf(it.mediaId) }
             container.trackRepository.getByIds(ids).map { it.toMediaItem() }.toMutableList()
@@ -251,7 +253,7 @@ class PlaybackService : MediaLibraryService() {
             startPositionMs: Long,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = serviceScope.future {
             val single = mediaItems.singleOrNull()?.mediaId
-            val radios = mediaItems.mapNotNull { it.resolveRadio() ?: radioFromFavorites(it.mediaId) }
+            val radios = mediaItems.mapNotNull { it.resolveRadio() ?: it.resolveNas() ?: radioFromFavorites(it.mediaId) }
             if (radios.isNotEmpty()) {
                 MediaSession.MediaItemsWithStartPosition(radios, startIndex.coerceIn(0, radios.lastIndex), C.TIME_UNSET)
             } else if (single != null && single.contains('|')) {
