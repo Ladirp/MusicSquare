@@ -14,14 +14,12 @@ enum class SquareKind(
     val description: String,
 ) {
     Mood("Nálada", "Tmavá", "Jasná", "Vzrušující, radostná, vášnivá a klidná hudba"),
-    Character("Charakter", "Jemná", "Tvrdá", "Rychlá, pomalá, jemná a tvrdá hudba"),
-    Complexity("Složitost", "Jednoduchá", "Složitá", "Rychlá, pomalá, jednoduchá a složitá hudba");
+    Character("Charakter", "Jemná", "Tvrdá", "Rychlá, pomalá, jemná a tvrdá hudba");
 
     /** Vodorovná souřadnice skladby v tomto čtverci (-1..1). */
     fun xOf(t: TrackEntity): Float = when (this) {
         Mood -> t.moodX
         Character -> t.characterX
-        Complexity -> t.complexityX
     }
 
     /** Skladba má pro tento čtverec platné souřadnice. */
