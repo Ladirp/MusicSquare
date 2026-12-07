@@ -55,8 +55,8 @@ jobs:
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
           echo "Verze aplikace: ${NAME} (versionCode ${GITHUB_RUN_NUMBER})"
 
-      # Volitelné: vlastní podpisový klíč uložený v GitHub Secrets.
-      # Bez nich se použije stabilní klíč app/ci-debug.keystore z repozitáře.
+      # Podpisový klíč uložený v GitHub Secrets. Vydání (main, tagy) bez něj neproběhne,
+      # zkušební sestavení pull requestů se podepíšou veřejným klíčem app/ci-debug.keystore.
       - name: Načtení podpisového klíče (pokud je nastaven)
         shell: bash
         env:
@@ -66,8 +66,11 @@ jobs:
             echo "${SIGNING_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
             echo "SIGNING_KEYSTORE_PATH=${RUNNER_TEMP}/release.keystore" >> "$GITHUB_ENV"
             echo "Používám vlastní podpisový klíč z GitHub Secrets."
+          elif [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            echo "Zkušební sestavení: používám veřejný CI klíč z repozitáře."
           else
-            echo "Používám výchozí CI klíč z repozitáře."
+            echo "::error::Chybí podpisový klíč (secret SIGNING_KEYSTORE_BASE64). Vydání podepsané veřejným klíčem se nevytvoří."
+            exit 1
           fi
 
       - name: Sestavení APK
@@ -129,4 +132,4 @@ jobs:
             --target "${GITHUB_SHA}" \
             --prerelease \
             --title "Nejnovější sestavení (${{ steps.ver.outputs.name }})" \
-            --notes "$(printf 'Automatické sestavení z posledního commitu %s ve větvi main. Stáhněte soubor .apk níže a nainstalujte jej do telefonu.\n\nversionCode=%s\nversionName=%s' "${GITHUB_SHA::7}" "${GITHUB_RUN_NUMBER}" "${{ steps.ver.outputs.name }}")"
+            --notes "$(printf 'SquarePlayer %s – hudební přehrávač s barevným čtvercem nálad a internetovými rádii.\n\n%b\n\nNávod a popis: https://github.com/%s#readme\n\nversionCode=%s\nversionName=%s' "${{ steps.ver.outputs.name }}" "Stáhněte soubor SquarePlayer-*.apk níže, otevřete ho a povolte instalaci z neznámých zdrojů pro prohlížeč nebo Soubory. Aplikace se pak aktualizuje sama.\n\nEN: Download the SquarePlayer-*.apk file below, open it and allow installing unknown apps for your browser or Files. The app then updates itself." "${GITHUB_REPOSITORY}" "${GITHUB_RUN_NUMBER}" "${{ steps.ver.outputs.name }}")"

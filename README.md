@@ -2,8 +2,31 @@
 
 Nativní hudební přehrávač pro Android inspirovaný funkcí „Music Square“ – skladby se rozmístí do barevného čtverce podle nálady a jedním dotykem pustíte hudbu, která se k ní hodí.
 
+## Instalace (pro přátele)
+
+1. V telefonu s Androidem otevřete stránku **[nejnovějšího vydání](https://github.com/Ladirp/MusicSquare/releases/tag/Latest%26Greatest)**.
+2. V části *Assets* klepněte na soubor **SquarePlayer-….apk** a stáhněte ho.
+3. Otevřete stažený soubor. Telefon se zeptá, zda povolit instalaci neznámých aplikací pro prohlížeč (nebo Soubory) – povolte a klepněte na **Instalovat**.
+4. Po spuštění povolte přístup k hudbě. Aplikace si skladby jednou zanalyzuje (u velké knihovny to chvíli trvá, můžete mezitím poslouchat).
+5. Novější verze aplikace sama nabídne při otevření.
+
+Aplikace je zdarma, bez reklam a nic o vás nesbírá – viz [zásady ochrany soukromí](PRIVACY.md). Vyžaduje Android 10 nebo novější (64bitový telefon).
+
+### Install (English)
+
+1. On your Android phone open the **[latest release](https://github.com/Ladirp/MusicSquare/releases/tag/Latest%26Greatest)** page.
+2. Under *Assets* tap **SquarePlayer-….apk** to download it.
+3. Open the downloaded file. Allow installing unknown apps for your browser (or Files) when asked, then tap **Install**.
+4. On first start allow access to music. The app analyses your tracks once (a large library takes a while, you can listen meanwhile).
+5. The app offers newer versions by itself when you open it.
+
+Free, no ads, collects nothing – see the [privacy policy](PRIVACY.md). Requires Android 10 or newer (64-bit phone).
+
 ## Funkce
 
+- **Internetová rádia** – nejposlouchanější stanice vaší země, hledání podle názvu nebo stylu, oblíbené stanice.
+- **Žánry** – z tagů souborů, případně odhadem ze zvuku (rock, elektronická, hip-hop, klasická, jazz).
+- **Čeština a angličtina** – podle jazyka telefonu.
 - **Dva čtverce** – Nálada a Charakter (rychlá/pomalá × jemná/tvrdá); interaktivní mřížka 6×6 (Jetpack Compose Canvas) s rohy *Vzrušující*, *Radostná*, *Vášnivá*, *Klidná*, zářícími body vaší knihovny a jemnou haptickou odezvou. Klepnutí nebo tažení vytvoří frontu seřazenou podle euklidovské vzdálenosti.
 - **Lokální DSP analýza** – z každé skladby se dekóduje 15 s PCM (MediaExtractor + MediaCodec) a spočítá se:
   - tempo (BPM) autokorelací obálky nástupů (spectral flux),
