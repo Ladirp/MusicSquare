@@ -57,12 +57,12 @@ object GenreLayout {
     private const val SPREAD = 0.27f
 
     val anchors: List<Pair<cz.musicsquare.scan.Genre, Pair<Float, Float>>> = listOf(
-        cz.musicsquare.scan.Genre.Rock to (-0.62f to 0.5f),
+        cz.musicsquare.scan.Genre.Rock to (-0.667f to 0.5f),
         cz.musicsquare.scan.Genre.Pop to (0f to 0.5f),
-        cz.musicsquare.scan.Genre.Electronic to (0.62f to 0.5f),
-        cz.musicsquare.scan.Genre.Classical to (-0.62f to -0.5f),
+        cz.musicsquare.scan.Genre.Electronic to (0.667f to 0.5f),
+        cz.musicsquare.scan.Genre.Classical to (-0.667f to -0.5f),
         cz.musicsquare.scan.Genre.Jazz to (0f to -0.5f),
-        cz.musicsquare.scan.Genre.HipHop to (0.62f to -0.5f),
+        cz.musicsquare.scan.Genre.HipHop to (0.667f to -0.5f),
     )
 
     fun anchorOf(t: TrackEntity): Pair<Float, Float>? {

@@ -480,6 +480,14 @@ private fun MoodSquare(
                 drawRect(Color.Black.copy(alpha = 0.18f))
             }
 
+            // Jemné hranice oblastí žánrů (3 sloupce × 2 řady)
+            if (kind == SquareKind.Genre) {
+                val line = if (eInk) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.22f)
+                val stroke = with(density) { 1.dp.toPx() }
+                for (i in 1..2) drawLine(line, Offset(w * i / 3f, 0f), Offset(w * i / 3f, h), stroke)
+                drawLine(line, Offset(0f, h / 2f), Offset(w, h / 2f), stroke)
+            }
+
             // 2) Zářící body – rozložení knihovny
             val glowR = with(density) { 7.dp.toPx() }
             val coreR = with(density) { 1.8.dp.toPx() }
@@ -536,11 +544,11 @@ private fun MoodSquare(
             CornerLabel(str(R.string.mood_calm), MoodColors.Calm, Modifier.align(Alignment.BottomEnd))
         }
         else if (kind == SquareKind.Genre) {
-            // Názvy žánrů uprostřed jejich oblastí
+            // Názvy žánrů u horní a dolní hrany (nad/pod svou oblastí), bez bublin – nezakrývají body
             cz.musicsquare.data.GenreLayout.anchors.forEach { (g, a) ->
-                CornerLabel(
-                    g.label, Color.Unspecified,
-                    Modifier.align(BiasAlignment(a.first, -a.second)),
+                GenreLabel(
+                    g.label,
+                    Modifier.align(BiasAlignment(a.first, if (a.second > 0f) -1f else 1f)),
                 )
             }
         }
@@ -552,6 +560,21 @@ private fun MoodSquare(
             CornerLabel(kind.rightLabel, Color.Unspecified, Modifier.align(Alignment.CenterEnd))
         }
     }
+}
+
+/** Název žánru bez podkladu, jen se stínem kvůli čitelnosti. */
+@Composable
+private fun GenreLabel(text: String, modifier: Modifier) {
+    val eInk = LocalEInk.current
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium.copy(
+            shadow = if (eInk) null else androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 6f),
+        ),
+        fontWeight = FontWeight.Bold,
+        color = if (eInk) Color.Black else Color.White.copy(alpha = 0.9f),
+        modifier = modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
