@@ -61,7 +61,9 @@ import androidx.compose.ui.unit.dp
 import cz.musicsquare.data.db.TrackEntity
 import cz.musicsquare.scan.ScanState
 import cz.musicsquare.ui.components.ScanProgressCard
+import cz.musicsquare.ui.theme.LocalEInk
 import cz.musicsquare.ui.theme.MoodColors
+import androidx.compose.ui.platform.LocalConfiguration
 
 private const val GRID = 6
 
@@ -138,7 +140,7 @@ fun MusicSquareScreen(
             selected = selected,
             onPick = { x, y -> lastQueueSize = onPick(x, y) },
             modifier = Modifier
-                .widthIn(max = 520.dp)
+                .widthIn(max = if (LocalConfiguration.current.screenWidthDp >= 600) 760.dp else 520.dp)
                 .fillMaxWidth()
                 .aspectRatio(1f),
         )
@@ -170,12 +172,17 @@ private fun MoodSquare(
     var dragPoint by remember { mutableStateOf<Offset?>(null) }
     var lastCell by remember { mutableIntStateOf(-1) }
 
-    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "pulseAnim",
-    )
+    val eInk = LocalEInk.current
+    // Na e-inku žádná nekonečná animace (displej by neustále překresloval a blikal)
+    val pulse = if (eInk) 1f else {
+        val p by rememberInfiniteTransition(label = "pulse").animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "pulseAnim",
+        )
+        p
+    }
 
     fun toCoords(o: Offset): Pair<Float, Float> {
         val w = size.width.coerceAtLeast(1)
@@ -196,7 +203,7 @@ private fun MoodSquare(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF0B0A10))
+                .background(if (eInk) Color.White else Color(0xFF0B0A10))
                 .pointerInput(Unit) {
                     size = this.size
                     detectTapGestures { o ->
@@ -265,8 +272,16 @@ private fun MoodSquare(
                     val y0 = 1f - top / h * 2f
                     val y1 = 1f - (top + cellH) / h * 2f
                     val isActive = row * GRID + col == activeCell
-                    val alpha = if (isActive) 1f else 0.78f
-                    drawRoundRect(
+                    val alpha = if (isActive || eInk) 1f else 0.78f
+                    if (eInk) {
+                        // Plná barva bez přechodu – na barevném e-inku je nejčitelnější
+                        drawRoundRect(
+                            color = moodColor((x0 + x1) / 2f, (y0 + y1) / 2f),
+                            topLeft = Offset(left + gap / 2, top + gap / 2),
+                            size = Size(cellW - gap, cellH - gap),
+                            cornerRadius = corner,
+                        )
+                    } else drawRoundRect(
                         brush = Brush.linearGradient(
                             colors = listOf(
                                 moodColor(x0, y0).copy(alpha = alpha),
@@ -281,7 +296,7 @@ private fun MoodSquare(
                     )
                     if (isActive) {
                         drawRoundRect(
-                            color = Color.White.copy(alpha = 0.9f),
+                            color = if (eInk) Color.Black else Color.White.copy(alpha = 0.9f),
                             topLeft = Offset(left + gap / 2, top + gap / 2),
                             size = Size(cellW - gap, cellH - gap),
                             cornerRadius = corner,
@@ -291,13 +306,23 @@ private fun MoodSquare(
                 }
             }
 
-            // Ztmavení, aby body vynikly
-            drawRect(Color.Black.copy(alpha = 0.18f))
+            if (!eInk) {
+                // Ztmavení, aby body vynikly
+                drawRect(Color.Black.copy(alpha = 0.18f))
+            }
 
             // 2) Zářící body – rozložení knihovny
             val glowR = with(density) { 7.dp.toPx() }
             val coreR = with(density) { 1.8.dp.toPx() }
-            for (t in tracks) {
+            if (eInk) {
+                // E-ink: černé body s bílým lemem, bez záře
+                val r = with(density) { 2.6.dp.toPx() }
+                for (t in tracks) {
+                    val c = Offset((t.moodX + 1f) / 2f * w, (1f - t.moodY) / 2f * h)
+                    drawCircle(Color.White, radius = r + with(density) { 1.2.dp.toPx() }, center = c)
+                    drawCircle(Color.Black, radius = r, center = c)
+                }
+            } else for (t in tracks) {
                 val c = Offset((t.moodX + 1f) / 2f * w, (1f - t.moodY) / 2f * h)
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -314,6 +339,12 @@ private fun MoodSquare(
             // 3) Výběr
             activePoint?.let { p ->
                 val r = with(density) { 22.dp.toPx() }
+                if (eInk) {
+                    drawCircle(Color.White, radius = r, center = p, style = Stroke(width = with(density) { 6.dp.toPx() }))
+                    drawCircle(Color.Black, radius = r, center = p, style = Stroke(width = with(density) { 3.dp.toPx() }))
+                    drawCircle(Color.Black, radius = with(density) { 5.dp.toPx() }, center = p)
+                    return@let
+                }
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(Color.White.copy(alpha = 0.35f), Color.Transparent),
@@ -338,15 +369,16 @@ private fun MoodSquare(
 
 @Composable
 private fun CornerLabel(text: String, color: Color, modifier: Modifier) {
+    val eInk = LocalEInk.current
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
-        color = Color.White,
+        color = if (eInk) Color.Black else Color.White,
         modifier = modifier
             .padding(10.dp)
             .clip(RoundedCornerShape(50))
-            .background(Color.Black.copy(alpha = 0.45f))
+            .background(if (eInk) Color.White else Color.Black.copy(alpha = 0.45f))
             .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }

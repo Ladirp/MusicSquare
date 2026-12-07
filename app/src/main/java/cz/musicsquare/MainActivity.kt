@@ -11,6 +11,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import cz.musicsquare.ui.theme.DisplayMode
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,8 +76,23 @@ import cz.musicsquare.ui.theme.MusicSquareTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        DisplayMode.init(this)
         setContent {
+            val eInk = DisplayMode.eInk
+            // Světlý e-ink motiv potřebuje tmavé ikony ve stavovém řádku
+            LaunchedEffect(eInk) {
+                if (eInk) {
+                    enableEdgeToEdge(
+                        statusBarStyle = SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.BLACK),
+                        navigationBarStyle = SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.BLACK),
+                    )
+                } else {
+                    enableEdgeToEdge(
+                        statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                        navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                    )
+                }
+            }
             MusicSquareTheme {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     AppRoot()
@@ -156,6 +185,16 @@ private fun MainScaffold() {
         }
     }
 
+    // Tablet / velký displej: navigace v postranním pruhu, obsah vystředěný
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val navigateTo: (Tab) -> Unit = { tab ->
+        nav.navigate(tab.route) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
@@ -167,30 +206,44 @@ private fun MainScaffold() {
                         onToggle = vm::togglePlay,
                         onNext = vm::next,
                     )
-                    NavigationBar {
-                        Tab.entries.forEach { tab ->
-                            NavigationBarItem(
-                                selected = route == tab.route,
-                                onClick = {
-                                    nav.navigate(tab.route) {
-                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) },
-                            )
+                    if (!wide) {
+                        NavigationBar {
+                            Tab.entries.forEach { tab ->
+                                NavigationBarItem(
+                                    selected = route == tab.route,
+                                    onClick = { navigateTo(tab) },
+                                    icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                    label = { Text(tab.label) },
+                                )
+                            }
                         }
                     }
                 }
             }
         },
     ) { padding ->
+      Row(Modifier.padding(padding).fillMaxSize()) {
+        if (wide && route != "player") {
+            NavigationRail {
+                Spacer(Modifier.height(12.dp))
+                Tab.entries.forEach { tab ->
+                    NavigationRailItem(
+                        selected = route == tab.route,
+                        onClick = { navigateTo(tab) },
+                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) },
+                    )
+                }
+            }
+        }
         NavHost(
             navController = nav,
             startDestination = Tab.Square.route,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = if (wide) 900.dp else Dp.Unspecified),
         ) {
             composable(Tab.Square.route) {
                 MusicSquareScreen(
@@ -234,5 +287,6 @@ private fun MainScaffold() {
                 )
             }
         }
+      }
     }
 }
