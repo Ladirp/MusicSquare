@@ -248,4 +248,10 @@
     <string name="volume">Hlasitost</string>
     <string name="square_custom_image">Vlastní obrázek čtverce</string>
     <string name="square_reset_colors">Vrátit barvy</string>
+    <string name="sleep_timer">Časovač vypnutí</string>
+    <string name="sleep_minutes">%1$d min</string>
+    <string name="sleep_end_of_track">Na konci skladby</string>
+    <string name="sleep_off">Vypnout časovač</string>
+    <string name="sleep_remaining">Vypne se za %1$d min</string>
+    <string name="sleep_after_track">Vypne se po této skladbě</string>
 </resources>

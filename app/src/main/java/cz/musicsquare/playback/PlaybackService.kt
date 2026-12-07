@@ -8,6 +8,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -35,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.launch
 
 /**
  * Služba pro přehrávání na pozadí.
@@ -113,7 +115,42 @@ class PlaybackService : MediaLibraryService() {
                 setSmallIcon(R.drawable.ic_notification)
             }
         )
+
+        // Pokračování tam, kde uživatel skončil: uložená fronta se připraví (bez spuštění)
+        val memory = container.playbackMemory
+        serviceScope.launch {
+            if (player.mediaItemCount == 0) {
+                memory.restore()?.let { r ->
+                    if (player.mediaItemCount == 0) {
+                        player.setMediaItems(r.items.mediaItems, r.items.startIndex, r.items.startPositionMs)
+                        player.shuffleModeEnabled = r.shuffle
+                        player.repeatMode = r.repeatMode
+                    }
+                }
+            }
+            restored = true
+        }
+        player.addListener(object : Player.Listener {
+            override fun onEvents(p: Player, events: Player.Events) {
+                if (restored && events.containsAny(
+                        Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                        Player.EVENT_REPEAT_MODE_CHANGED,
+                    )
+                ) memory.save(p)
+            }
+        })
+        // Průběžné ukládání pozice během přehrávání
+        serviceScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(10_000)
+                if (restored && player.isPlaying) memory.save(player)
+            }
+        }
     }
+
+    /** Uložená fronta je načtená (do té doby se nic nepřepisuje). */
+    private var restored = false
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
@@ -125,6 +162,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        session?.player?.let { if (restored) container.playbackMemory.save(it) }
         container.effectsManager.release()
         session?.run {
             player.release()
@@ -181,6 +219,15 @@ class PlaybackService : MediaLibraryService() {
             val from = (page * pageSize).coerceAtMost(items.size)
             val to = (from + pageSize).coerceAtMost(items.size)
             LibraryResult.ofItemList(ImmutableList.copyOf(items.subList(from, to)), params)
+        }
+
+        /** Obnovení přehrávání ze systému (např. tlačítko Play na sluchátkách po restartu). */
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = serviceScope.future {
+            container.playbackMemory.restore()?.items
+                ?: throw UnsupportedOperationException("Není co obnovit")
         }
 
         /** Převede ID z ovladače (aplikace, Auto, Bluetooth) na přehratelné položky. */

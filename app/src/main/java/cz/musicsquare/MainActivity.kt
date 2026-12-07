@@ -299,6 +299,8 @@ private fun MainScaffold() {
                     onDelete = {
                         trackIdOf(player.mediaId)?.let { id -> deleteTrack(id, player.title) }
                     },
+                    onSleepTimer = vm::setSleepTimer,
+                    onSleepAtEndOfTrack = vm::setSleepAtEndOfTrack,
                 )
             }
         }

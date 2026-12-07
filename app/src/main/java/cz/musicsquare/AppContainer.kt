@@ -28,5 +28,8 @@ class AppContainer(context: Context) {
     val scanManager: ScanManager by lazy { ScanManager(appContext) }
     val playerConnection: PlayerConnection by lazy { PlayerConnection(appContext, appScope) }
     val radioRepository: RadioRepository by lazy { RadioRepository(appContext) }
+    val playbackMemory: cz.musicsquare.playback.PlaybackMemory by lazy {
+        cz.musicsquare.playback.PlaybackMemory(appContext, trackRepository)
+    }
     val wmaTranscoder: WmaTranscoder by lazy { WmaTranscoder(appContext) }
 }

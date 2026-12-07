@@ -100,6 +100,8 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun toggleShuffle() = c.playerConnection.toggleShuffle()
     fun cycleRepeat() = c.playerConnection.cycleRepeat()
     fun clearError() = c.playerConnection.clearError()
+    fun setSleepTimer(minutes: Int) = c.playerConnection.setSleepTimer(minutes)
+    fun setSleepAtEndOfTrack() = c.playerConnection.setSleepAtEndOfTrack()
 
     /** Skladba byla smazána z úložiště: odebrat z fronty i z knihovny. */
     fun onTrackDeleted(id: Long) {

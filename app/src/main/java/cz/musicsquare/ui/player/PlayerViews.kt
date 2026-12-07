@@ -2,6 +2,11 @@ package cz.musicsquare.ui.player
 
 import cz.musicsquare.R
 import cz.musicsquare.str
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.LaunchedEffect
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -118,6 +123,8 @@ fun FullPlayerScreen(
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    onSleepTimer: ((Int) -> Unit)? = null,
+    onSleepAtEndOfTrack: (() -> Unit)? = null,
 ) {
     var dragPos by remember { mutableStateOf<Float?>(null) }
     Box(
@@ -146,6 +153,9 @@ fun FullPlayerScreen(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                 )
+                if (onSleepTimer != null && state.hasMedia) {
+                    SleepTimerButton(state, onSleepTimer, onSleepAtEndOfTrack)
+                }
                 if (onDelete != null && state.hasMedia && !state.isRadio) {
                     IconButton(onClick = onDelete) {
                         Icon(Icons.Filled.DeleteOutline, contentDescription = str(R.string.delete_track))
@@ -176,6 +186,8 @@ fun FullPlayerScreen(
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
+
+            SleepTimerInfo(state)
 
             if (state.isRadio) {
                 Text(
@@ -251,4 +263,72 @@ fun FullPlayerScreen(
             )
         }
     }
+}
+
+/** Tlačítko časovače vypnutí s nabídkou délky. */
+@Composable
+private fun SleepTimerButton(
+    state: PlayerUiState,
+    onSleepTimer: (Int) -> Unit,
+    onSleepAtEndOfTrack: (() -> Unit)?,
+) {
+    var open by remember { mutableStateOf(false) }
+    val active = state.sleepAt != null || state.sleepAtEndOfTrack
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(
+                Icons.Filled.Bedtime,
+                contentDescription = str(R.string.sleep_timer),
+                tint = if (active) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Text(
+                str(R.string.sleep_timer),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            listOf(15, 30, 45, 60, 90).forEach { m ->
+                DropdownMenuItem(
+                    text = { Text(str(R.string.sleep_minutes, m)) },
+                    onClick = { open = false; onSleepTimer(m) },
+                )
+            }
+            if (onSleepAtEndOfTrack != null && !state.isRadio) {
+                DropdownMenuItem(
+                    text = { Text(str(R.string.sleep_end_of_track)) },
+                    onClick = { open = false; onSleepAtEndOfTrack() },
+                )
+            }
+            if (active) {
+                DropdownMenuItem(
+                    text = { Text(str(R.string.sleep_off)) },
+                    onClick = { open = false; onSleepTimer(0) },
+                )
+            }
+        }
+    }
+}
+
+/** Řádek „Vypne se za N min“ pod názvem skladby. */
+@Composable
+private fun SleepTimerInfo(state: PlayerUiState) {
+    val endAt = state.sleepAt
+    if (endAt == null && !state.sleepAtEndOfTrack) return
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(endAt) {
+        while (true) {
+            now = System.currentTimeMillis()
+            kotlinx.coroutines.delay(15_000)
+        }
+    }
+    val text = if (endAt != null) {
+        val min = ((endAt - now + 59_999) / 60_000).coerceAtLeast(1)
+        str(R.string.sleep_remaining, min.toInt())
+    } else str(R.string.sleep_after_track)
+    Text(
+        "⏾ " + text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }

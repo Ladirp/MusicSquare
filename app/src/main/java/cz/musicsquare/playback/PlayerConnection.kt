@@ -41,6 +41,10 @@ data class PlayerUiState(
     val error: String? = null,
     /** Hraje internetové rádio (živé vysílání bez posuvníku a fronty). */
     val isRadio: Boolean = false,
+    /** Časovač vypnutí: čas konce (System.currentTimeMillis), null = vypnuto. */
+    val sleepAt: Long? = null,
+    /** Časovač vypnutí: zastavit na konci aktuální skladby. */
+    val sleepAtEndOfTrack: Boolean = false,
 )
 
 /**
@@ -59,7 +63,56 @@ class PlayerConnection(
     private var currentController: MediaController? = null
     private var tickerJob: Job? = null
 
+    private var sleepJob: Job? = null
+
+    /** Časovač vypnutí po [minutes] minutách (posledních 10 s se plynule ztiší). 0 = zrušit. */
+    fun setSleepTimer(minutes: Int) {
+        sleepJob?.cancel()
+        sleepJob = null
+        _state.value = _state.value.copy(sleepAt = null, sleepAtEndOfTrack = false)
+        currentController?.volume = 1f
+        if (minutes <= 0) return
+        val endAt = System.currentTimeMillis() + minutes * 60_000L
+        _state.value = _state.value.copy(sleepAt = endAt)
+        sleepJob = scope.launch {
+            val fadeMs = 10_000L
+            delay((endAt - System.currentTimeMillis() - fadeMs).coerceAtLeast(0))
+            val c = controller()
+            val steps = 20
+            for (i in steps downTo 1) {
+                c.volume = i / steps.toFloat()
+                delay(fadeMs / steps)
+            }
+            c.pause()
+            c.volume = 1f
+            _state.value = _state.value.copy(sleepAt = null)
+            sleepJob = null
+        }
+    }
+
+    /** Časovač vypnutí: zastavit po dohrání aktuální skladby. */
+    fun setSleepAtEndOfTrack() {
+        setSleepTimer(0)
+        _state.value = _state.value.copy(sleepAtEndOfTrack = true)
+    }
+
     private val listener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (_state.value.sleepAtEndOfTrack &&
+                (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
+            ) {
+                currentController?.let { it.pause(); it.seekTo(0) }
+                _state.value = _state.value.copy(sleepAtEndOfTrack = false)
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            // Poslední skladba fronty dohrála
+            if (playbackState == Player.STATE_ENDED && _state.value.sleepAtEndOfTrack) {
+                _state.value = _state.value.copy(sleepAtEndOfTrack = false)
+            }
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             refresh(player)
             if (player.isPlaying) startTicker() else stopTicker()
