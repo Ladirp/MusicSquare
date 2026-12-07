@@ -73,19 +73,10 @@ fun RadioScreen(vm: RadioViewModel) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
         )
-        OutlinedTextField(
+        cz.musicsquare.ui.components.SearchField(
             value = state.query,
             onValueChange = vm::onQueryChange,
-            placeholder = { Text(str(R.string.radio_search)) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            trailingIcon = {
-                if (state.query.isNotEmpty()) {
-                    IconButton(onClick = { vm.onQueryChange("") }) {
-                        Icon(Icons.Filled.Clear, contentDescription = str(R.string.clear_search))
-                    }
-                }
-            },
-            singleLine = true,
+            placeholder = str(R.string.radio_search),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
 

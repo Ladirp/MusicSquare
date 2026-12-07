@@ -523,21 +523,13 @@ private fun LibraryHeader(
                 }
             }
         }
-        OutlinedTextField(
+        cz.musicsquare.ui.components.SearchField(
             value = query,
             onValueChange = onQueryChange,
+            placeholder = str(R.string.search_library),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(end = 8.dp, top = 8.dp, bottom = 4.dp),
-            placeholder = { Text(str(R.string.search_library)) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = str(R.string.clear))
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
         )
     }
 }
