@@ -61,17 +61,17 @@ import cz.musicsquare.str
 
 /** Záložka NAS: nastavení připojení, procházení složek a přehrávání. */
 @Composable
-fun NasScreen(vm: NasViewModel, currentMediaId: String?, isPlaying: Boolean) {
+fun NasScreen(vm: NasViewModel, currentMediaId: String?, isPlaying: Boolean, onHelp: (String) -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
     if (state.editing || state.config == null) {
-        NasForm(state, vm)
+        NasForm(state, vm, onHelp)
     } else {
         NasBrowser(state, vm, currentMediaId, isPlaying)
     }
 }
 
 @Composable
-private fun NasForm(state: NasUiState, vm: NasViewModel) {
+private fun NasForm(state: NasUiState, vm: NasViewModel, onHelp: (String) -> Unit) {
     val cfg = state.config
     var host by rememberSaveable { mutableStateOf(cfg?.host.orEmpty()) }
     var share by rememberSaveable { mutableStateOf(cfg?.share.orEmpty()) }
@@ -95,6 +95,10 @@ private fun NasForm(state: NasUiState, vm: NasViewModel) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { onHelp("nas") }) { Text(str(R.string.help_how)) }
+            OutlinedButton(onClick = { onHelp("ha") }) { Text("Home Assistant") }
+        }
         OutlinedTextField(
             value = host, onValueChange = { host = it },
             label = { Text(str(R.string.nas_host)) },

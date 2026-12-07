@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -248,6 +249,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     /** Obsah záložky NAS (procházení sdílené složky v síti). */
     nasContent: @Composable () -> Unit = {},
+    onHelp: () -> Unit = {},
 ) {
     var tabIndex by rememberSaveable { mutableStateOf(0) }
     var sortRules by rememberSaveable { mutableStateOf("Title:A") }
@@ -299,6 +301,7 @@ fun LibraryScreen(
             query = query,
             onQueryChange = onQueryChange,
             onRescan = onRescan,
+            onHelp = onHelp,
         )
 
         ScrollableTabRow(
@@ -474,6 +477,7 @@ private fun LibraryHeader(
     query: String,
     onQueryChange: (String) -> Unit,
     onRescan: () -> Unit,
+    onHelp: () -> Unit,
 ) {
     val context = LocalContext.current
     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
@@ -510,6 +514,11 @@ private fun LibraryHeader(
                             DisplayMode.changeEInk(!DisplayMode.eInk)
                             menuOpen = false
                         },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(str(R.string.help)) },
+                        leadingIcon = { Icon(Icons.Filled.Info, contentDescription = null) },
+                        onClick = { menuOpen = false; onHelp() },
                     )
                 }
             }
