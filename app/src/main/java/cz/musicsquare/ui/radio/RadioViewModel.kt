@@ -1,5 +1,8 @@
 package cz.musicsquare.ui.radio
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cz.musicsquare.AppContainer
@@ -25,6 +28,8 @@ class RadioViewModel(private val c: AppContainer) : ViewModel() {
 
     val favorites: StateFlow<List<RadioStation>> = repo.favorites
     val player = c.playerConnection.state
+
+    val countryName: String get() = repo.countryName
 
     private val _state = MutableStateFlow(RadioUiState())
     val state: StateFlow<RadioUiState> = _state.asStateFlow()
@@ -53,14 +58,14 @@ class RadioViewModel(private val c: AppContainer) : ViewModel() {
         val trimmed = q.trim()
         _state.value = _state.value.copy(loading = true, error = null)
         val result = runCatching {
-            if (trimmed.length < 2) repo.api.topByCountry("CZ") else repo.api.search(trimmed)
+            if (trimmed.length < 2) repo.api.topByCountry(repo.countryCode) else repo.api.search(trimmed)
         }
         _state.value = result.fold(
             onSuccess = { list ->
                 _state.value.copy(loading = false, results = list.distinctBy { it.uuid }, showingTop = trimmed.length < 2)
             },
             onFailure = {
-                _state.value.copy(loading = false, error = "Katalog rádií se nepodařilo načíst. Zkontrolujte připojení k internetu.")
+                _state.value.copy(loading = false, error = str(R.string.radio_load_failed))
             },
         )
     }

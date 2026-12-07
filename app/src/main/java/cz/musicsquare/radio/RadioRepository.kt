@@ -10,10 +10,28 @@ import org.json.JSONArray
 class RadioRepository(context: Context) {
     val api = RadioBrowserApi()
 
+    private val appContext = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences("radio", Context.MODE_PRIVATE)
 
     private val _favorites = MutableStateFlow(load())
     val favorites: StateFlow<List<RadioStation>> = _favorites.asStateFlow()
+
+    /**
+     * Země uživatele pro výchozí nabídku stanic: SIM karta, pak mobilní síť, pak jazykové nastavení
+     * telefonu (cs-CZ → CZ). Tablety bez SIM tak dostanou stanice podle regionu systému.
+     */
+    val countryCode: String by lazy {
+        val tm = appContext.getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+        listOfNotNull(
+            runCatching { tm?.simCountryIso }.getOrNull(),
+            runCatching { tm?.networkCountryIso }.getOrNull(),
+            java.util.Locale.getDefault().country,
+        ).map { it.trim().uppercase() }.firstOrNull { it.length == 2 } ?: "US"
+    }
+
+    /** Název země v jazyce telefonu (např. "Česko", "Germany"). */
+    val countryName: String
+        get() = java.util.Locale("", countryCode).getDisplayCountry(java.util.Locale.getDefault()).ifBlank { countryCode }
 
     fun isFavorite(uuid: String) = _favorites.value.any { it.uuid == uuid }
 

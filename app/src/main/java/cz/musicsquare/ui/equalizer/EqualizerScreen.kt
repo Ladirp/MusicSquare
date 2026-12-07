@@ -1,5 +1,8 @@
 package cz.musicsquare.ui.equalizer
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -75,12 +78,12 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Ekvalizér", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(str(R.string.tab_equalizer), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(
                     when (status.engine) {
-                        EqEngine.DYNAMICS_PROCESSING -> "10 pásem · DynamicsProcessing s limiterem"
-                        EqEngine.SYSTEM_EQUALIZER -> "Systémový ekvalizér (pásma přepočítána)"
-                        EqEngine.NONE -> "Spusťte přehrávání pro aktivaci efektů"
+                        EqEngine.DYNAMICS_PROCESSING -> str(R.string.eq_engine_dp)
+                        EqEngine.SYSTEM_EQUALIZER -> str(R.string.eq_engine_sys)
+                        EqEngine.NONE -> str(R.string.eq_engine_none)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -90,7 +93,7 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
         }
 
         // Předvolby
-        Text("Předvolby", style = MaterialTheme.typography.titleMedium)
+        Text(str(R.string.eq_presets), style = MaterialTheme.typography.titleMedium)
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -98,7 +101,7 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
             FilterChip(
                 selected = state.presetId == BuiltInPresets.CUSTOM_ID,
                 onClick = { },
-                label = { Text("Vlastní") },
+                label = { Text(str(R.string.eq_custom)) },
                 enabled = state.enabled,
             )
             state.allPresets.forEach { preset ->
@@ -154,7 +157,7 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
             }
         }
         Text(
-            "Hodnoty v dB. Pásma: 31 Hz – 16 kHz.",
+            str(R.string.eq_values_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -166,7 +169,7 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 RotaryKnob(
-                    label = "Zvýraznění basů",
+                    label = str(R.string.eq_bass),
                     value = bass,
                     onValueChange = { vm.setBass(it) },
                     onDragEnd = { vm.endKnobDrag() },
@@ -174,7 +177,7 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
                     accent = MoodColors.Exciting,
                 )
                 RotaryKnob(
-                    label = "Prostorový zvuk",
+                    label = str(R.string.eq_virtualizer),
                     value = virt,
                     onValueChange = { vm.setVirtualizer(it) },
                     onDragEnd = { vm.endKnobDrag() },
@@ -185,11 +188,13 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
         }
         if (status.engine != EqEngine.NONE && (!status.bassBoostSupported || !status.virtualizerSupported)) {
             Text(
-                "Pozn.: Toto zařízení nemusí plně podporovat " +
+                str(
+                    R.string.eq_unsupported,
                     listOfNotNull(
-                        "zvýraznění basů".takeIf { !status.bassBoostSupported },
-                        "prostorový zvuk".takeIf { !status.virtualizerSupported },
-                    ).joinToString(" ani ") + ". Prostorový zvuk funguje nejlépe se sluchátky.",
+                        str(R.string.eq_bass_l).takeIf { !status.bassBoostSupported },
+                        str(R.string.eq_virt_l).takeIf { !status.virtualizerSupported },
+                    ).joinToString(str(R.string.eq_nor)),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -202,10 +207,10 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
         ) {
             Icon(Icons.Filled.Save, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Uložit jako vlastní předvolbu")
+            Text(str(R.string.eq_save_custom))
         }
         Text(
-            "Tip: Podržením vlastní předvolby ji můžete přejmenovat nebo smazat.",
+            str(R.string.eq_tip),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -214,18 +219,18 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
 
     if (showSaveDialog) {
         NameDialog(
-            title = "Nová předvolba",
+            title = str(R.string.eq_new),
             initial = "",
-            confirmLabel = "Uložit",
+            confirmLabel = str(R.string.save),
             onConfirm = { vm.savePreset(it); showSaveDialog = false },
             onDismiss = { showSaveDialog = false },
         )
     }
     renameTarget?.let { target ->
         NameDialog(
-            title = "Přejmenovat předvolbu",
+            title = str(R.string.eq_rename_title),
             initial = target.name,
-            confirmLabel = "Přejmenovat",
+            confirmLabel = str(R.string.rename),
             onConfirm = { vm.renamePreset(target.id, it); renameTarget = null },
             onDismiss = { renameTarget = null },
         )
@@ -253,7 +258,7 @@ private fun PresetChip(
                 {
                     Icon(
                         Icons.Filled.Edit,
-                        contentDescription = "Upravit předvolbu",
+                        contentDescription = str(R.string.eq_edit),
                         modifier = Modifier.padding(start = 2.dp),
                     )
                 }
@@ -268,12 +273,12 @@ private fun PresetChip(
             )
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Přejmenovat") },
+                    text = { Text(str(R.string.rename)) },
                     leadingIcon = { Icon(Icons.Filled.Edit, null) },
                     onClick = { menu = false; onRename() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Smazat") },
+                    text = { Text(str(R.string.delete)) },
                     leadingIcon = { Icon(Icons.Filled.Delete, null) },
                     onClick = { menu = false; onDelete() },
                 )
@@ -299,12 +304,12 @@ private fun NameDialog(
                 value = text,
                 onValueChange = { text = it.take(30) },
                 singleLine = true,
-                label = { Text("Název") },
+                label = { Text(str(R.string.name)) },
             )
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Zrušit") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
     )
 }

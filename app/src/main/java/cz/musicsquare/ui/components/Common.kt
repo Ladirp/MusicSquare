@@ -1,5 +1,8 @@
 package cz.musicsquare.ui.components
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,13 +42,13 @@ import cz.musicsquare.ui.theme.MoodColors
 @Composable
 fun ScanProgressCard(state: ScanState, analyzedCount: Int, totalCount: Int, modifier: Modifier = Modifier) {
     val (title, progress) = when (state) {
-        ScanState.Scanning -> "Prohledávám úložiště…" to null
+        ScanState.Scanning -> str(R.string.scan_scanning) to null
         is ScanState.Analyzing -> {
             val p = if (state.total > 0) state.done.toFloat() / state.total else 0f
-            "Analyzuji náladu skladeb: ${state.done} / ${state.total}" to p
+            str(R.string.scan_analyzing, state.done, state.total) to p
         }
-        ScanState.Finishing -> "Rozmisťuji skladby do čtverce…" to null
-        ScanState.Failed -> "Skenování selhalo. Zkontrolujte oprávnění." to 0f
+        ScanState.Finishing -> str(R.string.scan_finishing) to null
+        ScanState.Failed -> str(R.string.scan_failed) to 0f
         ScanState.Idle -> return
     }
     Card(
@@ -61,7 +64,7 @@ fun ScanProgressCard(state: ScanState, analyzedCount: Int, totalCount: Int, modi
             }
             if (totalCount > 0) {
                 Text(
-                    "Hotovo: $analyzedCount z $totalCount skladeb. Analýza běží na pozadí, můžete zatím poslouchat.",
+                    str(R.string.scan_done_hint, analyzedCount, totalCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -89,7 +92,7 @@ fun Artwork(model: Any?, size: Dp, modifier: Modifier = Modifier, corner: Dp = 8
         } else {
             AsyncImage(
                 model = model,
-                contentDescription = "Obal alba",
+                contentDescription = str(R.string.album_art),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
                 onError = { failed = true },

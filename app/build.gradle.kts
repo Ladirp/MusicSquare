@@ -42,6 +42,22 @@ android {
         }
     }
 
+    // Dvě varianty aplikace:
+    //  - github: APK z GitHub Releases s vlastním aktualizátorem (pozvánky přátelům)
+    //  - play:   balíček AAB pro Google Play, bez aktualizátoru a bez oprávnění instalovat aplikace
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("String", "INVITE_URL", "\"https://play.google.com/store/apps/details?id=cz.musicsquare\"")
+        }
+    }
+
     signingConfigs {
         // Vlastní klíč z GitHub Secrets (volitelné), jinak stabilní "CI debug" klíč z repozitáře.
         // Stabilní klíč je důležitý: Android dovolí nainstalovat novou verzi přes starou

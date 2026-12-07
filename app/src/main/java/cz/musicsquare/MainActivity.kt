@@ -111,11 +111,13 @@ private val audioPermission: String =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO
     else Manifest.permission.READ_EXTERNAL_STORAGE
 
-private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    Square("square", "Čtverec", Icons.Filled.GridView),
-    Library("library", "Knihovna", Icons.Filled.LibraryMusic),
-    Radio("radio", "Rádia", Icons.Filled.Radio),
-    Equalizer("equalizer", "Ekvalizér", Icons.Filled.Equalizer),
+private enum class Tab(val route: String, val labelRes: Int, val icon: ImageVector) {
+    Square("square", R.string.tab_square, Icons.Filled.GridView),
+    Library("library", R.string.tab_library, Icons.Filled.LibraryMusic),
+    Radio("radio", R.string.tab_radio, Icons.Filled.Radio),
+    Equalizer("equalizer", R.string.tab_equalizer, Icons.Filled.Equalizer);
+
+    val label: String get() = str(labelRes)
 }
 
 @Composable

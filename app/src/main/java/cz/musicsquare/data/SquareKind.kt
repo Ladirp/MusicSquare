@@ -1,5 +1,8 @@
 package cz.musicsquare.data
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import cz.musicsquare.data.db.TrackEntity
 import cz.musicsquare.data.db.hasCurrentFeatures
 
@@ -8,13 +11,18 @@ import cz.musicsquare.data.db.hasCurrentFeatures
  * liší se vodorovná osa.
  */
 enum class SquareKind(
-    val label: String,
-    val leftLabel: String,
-    val rightLabel: String,
-    val description: String,
+    private val labelRes: Int,
+    private val leftRes: Int,
+    private val rightRes: Int,
+    private val descriptionRes: Int,
 ) {
-    Mood("Nálada", "Tmavá", "Jasná", "Vzrušující, radostná, vášnivá a klidná hudba"),
-    Character("Charakter", "Jemná", "Tvrdá", "Rychlá, pomalá, jemná a tvrdá hudba");
+    Mood(R.string.sq_mood, R.string.sq_mood_left, R.string.sq_mood_right, R.string.sq_mood_desc),
+    Character(R.string.sq_char, R.string.sq_char_left, R.string.sq_char_right, R.string.sq_char_desc);
+
+    val label: String get() = str(labelRes)
+    val leftLabel: String get() = str(leftRes)
+    val rightLabel: String get() = str(rightRes)
+    val description: String get() = str(descriptionRes)
 
     /** Vodorovná souřadnice skladby v tomto čtverci (-1..1). */
     fun xOf(t: TrackEntity): Float = when (this) {

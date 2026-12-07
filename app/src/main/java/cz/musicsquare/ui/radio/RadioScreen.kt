@@ -1,5 +1,8 @@
 package cz.musicsquare.ui.radio
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +55,7 @@ fun RadioScreen(vm: RadioViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         Text(
-            "Rádia",
+            str(R.string.radio_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
@@ -60,12 +63,12 @@ fun RadioScreen(vm: RadioViewModel) {
         OutlinedTextField(
             value = state.query,
             onValueChange = vm::onQueryChange,
-            placeholder = { Text("Hledat stanici, zemi nebo styl (jazz, rock…)") },
+            placeholder = { Text(str(R.string.radio_search)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
                     IconButton(onClick = { vm.onQueryChange("") }) {
-                        Icon(Icons.Filled.Clear, contentDescription = "Smazat hledání")
+                        Icon(Icons.Filled.Clear, contentDescription = str(R.string.clear_search))
                     }
                 }
             },
@@ -78,7 +81,7 @@ fun RadioScreen(vm: RadioViewModel) {
             contentPadding = PaddingValues(bottom = 16.dp, top = 8.dp),
         ) {
             if (favorites.isNotEmpty() && state.query.isBlank()) {
-                item { SectionHeader("Oblíbené") }
+                item { SectionHeader(str(R.string.favorites)) }
                 items(favorites, key = { "f_" + it.uuid }) { st ->
                     StationRow(st, true, st.uuid == playingUuid && player.isPlaying, vm::play, vm::toggleFavorite)
                 }
@@ -86,7 +89,7 @@ fun RadioScreen(vm: RadioViewModel) {
             }
 
             item {
-                SectionHeader(if (state.showingTop) "Nejposlouchanější české stanice" else "Výsledky hledání")
+                SectionHeader(if (state.showingTop) str(R.string.radio_top, vm.countryName) else str(R.string.search_results))
             }
             when {
                 state.loading && state.results.isEmpty() -> item {
@@ -101,12 +104,12 @@ fun RadioScreen(vm: RadioViewModel) {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(state.error!!, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = vm::retry) { Text("Zkusit znovu") }
+                        OutlinedButton(onClick = vm::retry) { Text(str(R.string.retry)) }
                     }
                 }
                 state.results.isEmpty() -> item {
                     Text(
-                        "Nic jsem nenašel. Zkuste jiný název nebo styl.",
+                        str(R.string.radio_none),
                         modifier = Modifier.padding(24.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -150,7 +153,7 @@ private fun StationRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (playing) {
                     Icon(
-                        Icons.Filled.GraphicEq, contentDescription = "Hraje",
+                        Icons.Filled.GraphicEq, contentDescription = str(R.string.playing),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp),
                     )
@@ -174,7 +177,7 @@ private fun StationRow(
         IconButton(onClick = { onToggleFavorite(station) }) {
             Icon(
                 if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                contentDescription = if (favorite) "Odebrat z oblíbených" else "Přidat do oblíbených",
+                contentDescription = if (favorite) str(R.string.fav_remove) else str(R.string.fav_add),
                 tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

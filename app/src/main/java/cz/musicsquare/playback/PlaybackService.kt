@@ -1,5 +1,7 @@
 package cz.musicsquare.playback
 
+import cz.musicsquare.str
+
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.annotation.OptIn
@@ -60,7 +62,7 @@ class PlaybackService : MediaLibraryService() {
         val dataSourceFactory = ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec ->
             if (transcoder.isWma(spec.uri)) {
                 val converted = transcoder.convertBlocking(spec.uri)
-                    ?: throw IOException("Soubor WMA se nepodařilo převést")
+                    ?: throw IOException(str(R.string.wma_failed))
                 spec.withUri(converted)
             } else spec
         }
@@ -138,10 +140,10 @@ class PlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String,
         ): ListenableFuture<LibraryResult<MediaItem>> = serviceScope.future {
-            if (mediaId == RADIO_FOLDER_ID) return@future LibraryResult.ofItem(browsableFolder(RADIO_FOLDER_ID, "Oblíbená rádia"), null)
+            if (mediaId == RADIO_FOLDER_ID) return@future LibraryResult.ofItem(browsableFolder(RADIO_FOLDER_ID, str(R.string.fav_radios)), null)
             radioFromFavorites(mediaId)?.let { return@future LibraryResult.ofItem(it, null) }
             val folder = FOLDERS.firstOrNull { it.id == mediaId }
-            if (folder != null) return@future LibraryResult.ofItem(browsableFolder(folder.id, folder.title), null)
+            if (folder != null) return@future LibraryResult.ofItem(browsableFolder(folder.id, str(folder.title)), null)
             val track = trackIdOf(mediaId)?.let { container.trackRepository.getByIds(listOf(it)).firstOrNull() }
             if (track != null) LibraryResult.ofItem(track.toMediaItem(mediaId), null)
             else LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
@@ -156,8 +158,8 @@ class PlaybackService : MediaLibraryService() {
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = serviceScope.future {
             val items: List<MediaItem> = if (parentId == ROOT_ID) {
-                FOLDERS.map { browsableFolder(it.id, it.title, it.subtitle) } +
-                    browsableFolder(RADIO_FOLDER_ID, "Oblíbená rádia", "Internetová rádia")
+                FOLDERS.map { browsableFolder(it.id, str(it.title), it.subtitle?.let { s -> str(s) }) } +
+                    browsableFolder(RADIO_FOLDER_ID, str(R.string.fav_radios), str(R.string.internet_radios))
             } else if (parentId == RADIO_FOLDER_ID) {
                 container.radioRepository.favorites.value.map { it.toMediaItem() }
             } else {
@@ -227,18 +229,18 @@ class PlaybackService : MediaLibraryService() {
 
     private fun trackIdOf(mediaId: String): Long? = mediaId.substringAfterLast('|').toLongOrNull()
 
-    private data class Folder(val id: String, val title: String, val subtitle: String?, val x: Float?, val y: Float?)
+    private data class Folder(val id: String, val title: Int, val subtitle: Int?, val x: Float?, val y: Float?)
 
     companion object {
         private const val ROOT_ID = "root"
         private const val RADIO_FOLDER_ID = "radio_favorites"
         private val FOLDERS = listOf(
-            Folder("mood_tl", "Vzrušující", "Energické a rychlé", -0.8f, 0.8f),
-            Folder("mood_tr", "Radostná", "Jasné a svižné", 0.8f, 0.8f),
-            Folder("mood_center", "Vyvážená", "Střed čtverce", 0f, 0f),
-            Folder("mood_bl", "Vášnivá", "Basy a dynamika", -0.8f, -0.8f),
-            Folder("mood_br", "Klidná", "Jemné a pomalé", 0.8f, -0.8f),
-            Folder("all", "Všechny skladby", null, null, null),
+            Folder("mood_tl", R.string.mood_exciting, R.string.mood_exciting_d, -0.8f, 0.8f),
+            Folder("mood_tr", R.string.mood_joyful, R.string.mood_joyful_d, 0.8f, 0.8f),
+            Folder("mood_center", R.string.mood_balanced, R.string.mood_balanced_d, 0f, 0f),
+            Folder("mood_bl", R.string.mood_passionate, R.string.mood_passionate_d, -0.8f, -0.8f),
+            Folder("mood_br", R.string.mood_calm, R.string.mood_calm_d, 0.8f, -0.8f),
+            Folder("all", R.string.all_tracks, null, null, null),
         )
     }
 }

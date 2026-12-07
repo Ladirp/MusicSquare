@@ -1,5 +1,8 @@
 package cz.musicsquare.ui.components
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +35,8 @@ private enum class Phase { Offer, Downloading, Ready, Failed }
 /** Při otevření aplikace zkontroluje GitHub a případně nabídne instalaci novější verze. */
 @Composable
 fun UpdatePrompt() {
+    // Verze z Google Play se aktualizuje přes obchod, vlastní aktualizátor je jen ve verzi z GitHubu
+    if (!BuildConfig.SELF_UPDATE) return
     val context = LocalContext.current
     var info by remember { mutableStateOf<UpdateInfo?>(null) }
     var phase by remember { mutableStateOf(Phase.Offer) }
@@ -60,7 +65,7 @@ fun UpdatePrompt() {
                 DownloadState.Done -> {
                     phase = Phase.Ready
                     if (AppUpdater.install(context) == InstallResult.NeedsPermission) {
-                        hint = "Povolte instalaci aplikací ze SquarePlayeru, vraťte se zpět a klepněte na Nainstalovat."
+                        hint = str(R.string.upd_allow_install)
                     }
                     break
                 }
@@ -89,55 +94,54 @@ fun UpdatePrompt() {
     when (phase) {
         Phase.Offer -> AlertDialog(
             onDismissRequest = close,
-            title = { Text("Je k dispozici nová verze") },
+            title = { Text(str(R.string.upd_available)) },
             text = {
                 Text(
-                    "Na GitHubu je novější verze ${update.versionName} (máte ${BuildConfig.VERSION_NAME}). " +
-                        "Chcete ji stáhnout a nainstalovat?"
+                    str(R.string.upd_available_text, update.versionName, BuildConfig.VERSION_NAME)
                 )
             },
-            confirmButton = { TextButton(onClick = download) { Text("Aktualizovat") } },
-            dismissButton = { TextButton(onClick = close) { Text("Později") } },
+            confirmButton = { TextButton(onClick = download) { Text(str(R.string.upd_update)) } },
+            dismissButton = { TextButton(onClick = close) { Text(str(R.string.later)) } },
         )
 
         Phase.Downloading -> AlertDialog(
             onDismissRequest = {},
-            title = { Text("Stahuji aktualizaci") },
+            title = { Text(str(R.string.upd_downloading)) },
             text = {
                 Column {
-                    Text("Verze ${update.versionName}. Stahování pokračuje i po skrytí okna.")
+                    Text(str(R.string.upd_downloading_text, update.versionName))
                     Spacer(Modifier.height(16.dp))
                     val p = progress
                     if (p != null) LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
                     else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             },
-            confirmButton = { TextButton(onClick = close) { Text("Skrýt") } },
+            confirmButton = { TextButton(onClick = close) { Text(str(R.string.hide)) } },
         )
 
         Phase.Ready -> AlertDialog(
             onDismissRequest = close,
-            title = { Text("Aktualizace stažena") },
-            text = { Text(hint ?: "Verze ${update.versionName} je připravena k instalaci.") },
+            title = { Text(str(R.string.upd_downloaded)) },
+            text = { Text(hint ?: str(R.string.upd_ready, update.versionName)) },
             confirmButton = {
                 TextButton(onClick = {
                     hint = when (AppUpdater.install(context)) {
                         InstallResult.Started -> null
                         InstallResult.NeedsPermission ->
-                            "Povolte instalaci aplikací ze SquarePlayeru, vraťte se zpět a klepněte na Nainstalovat."
-                        InstallResult.Failed -> "Instalaci se nepodařilo spustit. Zkuste aktualizaci stáhnout znovu."
+                            str(R.string.upd_allow_install)
+                        InstallResult.Failed -> str(R.string.upd_install_failed)
                     }
-                }) { Text("Nainstalovat") }
+                }) { Text(str(R.string.install)) }
             },
-            dismissButton = { TextButton(onClick = close) { Text("Později") } },
+            dismissButton = { TextButton(onClick = close) { Text(str(R.string.later)) } },
         )
 
         Phase.Failed -> AlertDialog(
             onDismissRequest = close,
-            title = { Text("Aktualizace se nezdařila") },
-            text = { Text("Stažení nové verze se nepodařilo. Zkontrolujte připojení k internetu.") },
-            confirmButton = { TextButton(onClick = download) { Text("Zkusit znovu") } },
-            dismissButton = { TextButton(onClick = close) { Text("Zavřít") } },
+            title = { Text(str(R.string.upd_failed)) },
+            text = { Text(str(R.string.upd_failed_text)) },
+            confirmButton = { TextButton(onClick = download) { Text(str(R.string.retry)) } },
+            dismissButton = { TextButton(onClick = close) { Text(str(R.string.close)) } },
         )
     }
 }

@@ -1,5 +1,8 @@
 package cz.musicsquare.ui.components
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,26 +35,25 @@ fun PermissionScreen(permanentlyDenied: Boolean, onRequest: () -> Unit, onOpenSe
             tint = MaterialTheme.colorScheme.primary,
         )
         Text(
-            "Vítejte v aplikaci SquarePlayer",
+            str(R.string.perm_welcome),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
         Text(
-            "Aplikace potřebuje přístup k hudebním souborům v telefonu. Skladby analyzuje přímo v zařízení – " +
-                "nic se neodesílá na internet.",
+            str(R.string.perm_text),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (permanentlyDenied) {
             Text(
-                "Oprávnění bylo zamítnuto. Povolte prosím „Hudba a zvuk“ v nastavení aplikace.",
+                str(R.string.perm_denied),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.error,
             )
-            Button(onClick = onOpenSettings) { Text("Otevřít nastavení") }
+            Button(onClick = onOpenSettings) { Text(str(R.string.open_settings)) }
         } else {
-            Button(onClick = onRequest) { Text("Povolit přístup k hudbě") }
+            Button(onClick = onRequest) { Text(str(R.string.perm_allow)) }
         }
     }
 }

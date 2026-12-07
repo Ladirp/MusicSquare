@@ -1,5 +1,8 @@
 package cz.musicsquare.scan
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -13,13 +16,15 @@ import java.nio.channels.FileChannel
  * Hrubé žánry. Jen ty, které jdou rozpoznat nejspolehlivěji; ostatní skladby zůstanou „Neurčeno“.
  * [fromAudio] = žánr se smí odhadnout i ze zvuku (Pop jen z tagu – ze zvuku je nespolehlivý).
  */
-enum class Genre(val label: String, val fromAudio: Boolean) {
-    Rock("Rock a metal", true),
-    Electronic("Elektronická", true),
-    HipHop("Hip-hop a rap", true),
-    Classical("Klasická", true),
-    Jazz("Jazz", true),
-    Pop("Pop", false);
+enum class Genre(private val labelRes: Int, val fromAudio: Boolean) {
+    Rock(R.string.g_rock, true),
+    Electronic(R.string.g_electronic, true),
+    HipHop(R.string.g_hiphop, true),
+    Classical(R.string.g_classical, true),
+    Jazz(R.string.g_jazz, true),
+    Pop(R.string.g_pop, false);
+
+    val label: String get() = str(labelRes)
 
     companion object {
         fun of(name: String?): Genre? = entries.firstOrNull { it.name == name }
