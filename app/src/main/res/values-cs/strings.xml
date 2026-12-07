@@ -178,7 +178,10 @@
     <string name="radio_search">Hledat stanici, zemi nebo styl (jazz, rock…)</string>
     <string name="clear_search">Smazat hledání</string>
     <string name="favorites">Oblíbené</string>
-    <string name="radio_top">Nejposlouchanější · %1$s</string>
+    <string name="radio_top_listened">Nejposlouchanější teď · %1$s</string>
+    <string name="radio_top_votes">Nejoblíbenější · %1$s</string>
+    <string name="radio_sort_listened">Nejposlouchanější teď</string>
+    <string name="radio_sort_votes">Nejoblíbenější</string>
     <string name="search_results">Výsledky hledání</string>
     <string name="radio_none">Nic jsem nenašel. Zkuste jiný název nebo styl.</string>
     <string name="fav_remove">Odebrat z oblíbených</string>

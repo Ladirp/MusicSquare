@@ -179,7 +179,10 @@
     <string name="radio_search">Search station, country or style (jazz, rock…)</string>
     <string name="clear_search">Clear search</string>
     <string name="favorites">Favourites</string>
-    <string name="radio_top">Most popular · %1$s</string>
+    <string name="radio_top_listened">Most listened now · %1$s</string>
+    <string name="radio_top_votes">Most liked · %1$s</string>
+    <string name="radio_sort_listened">Most listened now</string>
+    <string name="radio_sort_votes">Most liked</string>
     <string name="search_results">Search results</string>
     <string name="radio_none">Nothing found. Try another name or style.</string>
     <string name="fav_remove">Remove from favourites</string>
