@@ -515,6 +515,15 @@ private fun LibraryHeader(
                             menuOpen = false
                         },
                     )
+                    var online by remember { mutableStateOf(cz.musicsquare.ui.art.OnlineCovers.isEnabled(context)) }
+                    DropdownMenuItem(
+                        text = { Text(str(R.string.covers_online)) },
+                        leadingIcon = { Checkbox(checked = online, onCheckedChange = null) },
+                        onClick = {
+                            online = !online
+                            cz.musicsquare.ui.art.OnlineCovers.setEnabled(context, online)
+                        },
+                    )
                     DropdownMenuItem(
                         text = { Text(str(R.string.help)) },
                         leadingIcon = { Icon(Icons.Filled.Info, contentDescription = null) },

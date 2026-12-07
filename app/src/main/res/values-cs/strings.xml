@@ -285,7 +285,7 @@
     <string name="help_square_title">Čtverce Nálada a Charakter</string>
     <string name="help_square_body">• Čtverec Nálada má v rozích hudbu vzrušující, radostnou, vášnivou a klidnou.\n• Čtverec Charakter rozlišuje hudbu rychlou a pomalou, jemnou a tvrdou.\n• Klepněte nebo táhněte prstem po čtverci: přehraje se fronta skladeb, které zvolenému místu odpovídají nejvíc.\n• Svítící body jsou vaše skladby. Když čtverec zeje prázdnotou, rozbor ještě neproběhl.\n• V nabídce ⋮ si můžete místo barev dát vlastní obrázek, tlačítkem Vrátit barvy se vrátíte zpět.</string>
     <string name="help_library_title">Knihovna</string>
-    <string name="help_library_body">• Záložky Skladby, Alba, Interpreti, Složky, Žánry, Oblasti a NAS.\n• Hledání nahoře prohledává názvy, interprety i alba.\n• U skladeb lze řazení kombinovat (např. interpret, pak album).\n• Ťuknutím na skladbu se přehraje celý seznam od ní.</string>
+    <string name="help_library_body">• Záložky Skladby, Alba, Interpreti, Složky, Žánry, Oblasti a NAS.\n• Hledání nahoře prohledává názvy, interprety i alba.\n• U skladeb lze řazení kombinovat (např. interpret, pak album).\n• Ťuknutím na skladbu se přehraje celý seznam od ní.\n• Obaly alb: aplikace použije obrázek uložený v souboru, cover.jpg nebo folder.jpg ve složce alba (po povolení přístupu k obrázkům), jinak chybějící obal dohledá na internetu (MusicBrainz). Stahování lze vypnout v menu ⋮.</string>
     <string name="help_player_title">Přehrávač</string>
     <string name="help_player_body">• Ťuknutím na lištu dole otevřete velký přehrávač.\n• Náhodné pořadí, opakování a posun v skladbě najdete pod obalem.\n• Časovač vypnutí (ikona měsíce): hudba se po 15–90 minutách nebo na konci skladby ztiší a zastaví.\n• Aplikace si pamatuje frontu a místo, kde jste skončili. Po novém spuštění stačí stisknout přehrát, funguje to i ze sluchátek nebo z auta.\n• Skladbu z telefonu lze i smazat (systém se nejprve zeptá).</string>
     <string name="help_radio_title">Rádia</string>
@@ -300,4 +300,5 @@
     <string name="help_update_body">• Když vyjde nová verze, aplikace sama nabídne aktualizaci. Android se zeptá na povolení instalace z tohoto zdroje.\n• Tlačítkem Pozvat v Knihovně pošlete přátelům odkaz ke stažení.</string>
     <string name="help_trouble_title">Když něco nefunguje</string>
     <string name="help_trouble_body">• NAS není dostupný: je telefon ve stejné síti? Zkuste IP adresu místo názvu, vypněte VPN v telefonu, ověřte zapnuté SMB 2/3 na NAS.\n• Špatné jméno nebo heslo: zkuste se stejnými údaji přihlásit z počítače. U Synology bývá potřeba uživatel s právem čtení dané složky.\n• Skladby WMA z NAS zatím nehrají, z telefonu ano.\n• Rádio nehraje: stanice může být dočasně mimo provoz, zkuste jinou.\n• Ve čtverci nejsou body: v Knihovně ťukněte na Analyzovat a nechte rozbor doběhnout.</string>
+    <string name="covers_online">Stahovat chybějící obaly alb</string>
 </resources>
