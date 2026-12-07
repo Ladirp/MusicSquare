@@ -88,6 +88,11 @@ android {
         compose = true
         buildConfig = true
     }
+    androidResources {
+        // Model musí zůstat nekomprimovaný, aby šel namapovat do paměti
+        noCompress += "tflite"
+    }
+
     packaging {
         jniLibs {
             // Komprimované nativní knihovny = výrazně menší APK (LibVLC, FFmpeg)
@@ -130,6 +135,8 @@ dependencies {
     implementation(libs.jellyfin.media3.ffmpeg.decoder)
     // LibVLC – převod WMA na WAV
     implementation(libs.libvlc.all)
+    // TensorFlow Lite – odhad žánru modelem YAMNet
+    implementation(libs.tensorflow.lite)
 
     // Databáze
     implementation(libs.androidx.room.runtime)

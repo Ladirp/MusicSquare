@@ -4,7 +4,7 @@ Nativní hudební přehrávač pro Android inspirovaný funkcí „Music Square�
 
 ## Funkce
 
-- **Tři čtverce** – Nálada, Charakter (rychlá/pomalá × jemná/tvrdá) a Složitost (rychlá/pomalá × jednoduchá/složitá); interaktivní mřížka 6×6 (Jetpack Compose Canvas) s rohy *Vzrušující*, *Radostná*, *Vášnivá*, *Klidná*, zářícími body vaší knihovny a jemnou haptickou odezvou. Klepnutí nebo tažení vytvoří frontu seřazenou podle euklidovské vzdálenosti.
+- **Dva čtverce** – Nálada a Charakter (rychlá/pomalá × jemná/tvrdá); interaktivní mřížka 6×6 (Jetpack Compose Canvas) s rohy *Vzrušující*, *Radostná*, *Vášnivá*, *Klidná*, zářícími body vaší knihovny a jemnou haptickou odezvou. Klepnutí nebo tažení vytvoří frontu seřazenou podle euklidovské vzdálenosti.
 - **Lokální DSP analýza** – z každé skladby se dekóduje 15 s PCM (MediaExtractor + MediaCodec) a spočítá se:
   - tempo (BPM) autokorelací obálky nástupů (spectral flux),
   - RMS energie a dynamika,
@@ -69,3 +69,7 @@ git push origin v1.0.1
 ```
 
 GitHub pak vytvoří vydání **v1.0.1** s přiloženým APK.
+
+## Rozpoznávání žánrů
+
+Hrubý žánr (Rock a metal, Elektronická, Hip-hop a rap, Klasická, Jazz, Pop) se bere přednostně z tagu souboru. Bez tagu ho odhadne model **YAMNet** (Google, licence Apache 2.0, `app/src/main/assets/yamnet.tflite`) přímo v telefonu; Pop se ze zvuku neodhaduje, protože je nespolehlivý. Nejisté skladby zůstanou „Neurčeno“.

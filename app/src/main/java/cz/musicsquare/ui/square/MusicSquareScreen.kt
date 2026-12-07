@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import cz.musicsquare.data.SquareKind
 import cz.musicsquare.data.db.TrackEntity
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Button
 import cz.musicsquare.scan.ScanState
 import cz.musicsquare.ui.components.ScanProgressCard
 import cz.musicsquare.ui.theme.LocalEInk
@@ -123,11 +124,12 @@ fun MusicSquareScreen(
     kind: SquareKind,
     onKindChange: (SquareKind) -> Unit,
     onPick: (Float, Float) -> Int,
+    onAnalyze: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val analyzed = remember(tracks) { tracks.filter { it.analyzed } }
     val placed = remember(tracks, kind) { tracks.filter { kind.isPlaced(it) } }
-    val waiting = analyzed.size - placed.size
+    val waiting = remember(tracks, kind) { tracks.count { it.analyzed && !it.analysisFailed && !kind.isPlaced(it) } }
     var lastQueueSize by remember { mutableStateOf<Int?>(null) }
 
     Column(
@@ -174,14 +176,18 @@ fun MusicSquareScreen(
 
         ScanProgressCard(scanState, analyzedCount = analyzed.size, totalCount = tracks.size)
 
-        if (kind != SquareKind.Mood && waiting > 0) {
-            Text(
-                "${waiting} skladeb ještě nemá analýzu pro tento čtverec. V Knihovně klepněte na Analyzovat.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        if (kind != SquareKind.Mood && waiting > 0 && scanState == ScanState.Idle) {
+            // Body se ve čtverci objeví až po doplnění analýzy – nabídneme ji přímo tady
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "${waiting} skladeb ještě nemá analýzu pro tento čtverec, proto v něm zatím nejsou body.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                Button(onClick = onAnalyze) { Text("Analyzovat") }
+            }
         }
 
         MoodSquare(

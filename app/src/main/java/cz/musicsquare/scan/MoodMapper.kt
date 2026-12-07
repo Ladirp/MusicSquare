@@ -1,6 +1,6 @@
 package cz.musicsquare.scan
 
-import cz.musicsquare.data.db.FEATURES_VERSION
+import cz.musicsquare.data.db.SQUARE_FEATURES_VERSION
 import cz.musicsquare.data.db.SquareCoords
 import cz.musicsquare.data.db.TrackEntity
 
@@ -56,7 +56,7 @@ object MoodMapper {
      */
     fun computeLibraryCoordinates(tracks: List<TrackEntity>): Map<Long, SquareCoords> {
         val ok = tracks.filter { it.analyzed && !it.analysisFailed }
-        val v2 = ok.filter { it.featuresVersion >= FEATURES_VERSION }
+        val v2 = ok.filter { it.featuresVersion >= SQUARE_FEATURES_VERSION }
         val result = HashMap<Long, SquareCoords>(tracks.size)
         fun moodRaw(t: TrackEntity) = t.brightnessRaw
         val aRank = rankOrEmpty(ok) { it.arousalRaw }
@@ -66,7 +66,7 @@ object MoodMapper {
         fun blend(rank: Map<Long, Float>, id: Long, raw: Float) =
             (rank[id]?.let { 0.65f * it + 0.35f * raw } ?: raw) * 2f - 1f
         for (t in ok) {
-            val current = t.featuresVersion >= FEATURES_VERSION
+            val current = t.featuresVersion >= SQUARE_FEATURES_VERSION
             result[t.id] = SquareCoords(
                 moodX = blend(mRank, t.id, moodRaw(t)).coerceIn(-1f, 1f),
                 y = blend(aRank, t.id, t.arousalRaw).coerceIn(-1f, 1f),

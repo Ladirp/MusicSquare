@@ -27,6 +27,7 @@ class LibraryScanWorker(
         val container = (applicationContext as MusicSquareApp).container
         val repo = container.trackRepository
         val decoder = PcmSampleDecoder(applicationContext)
+        val genreClassifier = GenreClassifier(applicationContext)
 
         setProgress(workDataOf(KEY_PHASE to PHASE_SCANNING, KEY_DONE to 0, KEY_TOTAL to 0))
         try {
@@ -42,15 +43,33 @@ class LibraryScanWorker(
         pending.forEachIndexed { index, track ->
             if (isStopped) return Result.retry()
             val updated = withContext(Dispatchers.Default) {
-                var clip = decoder.decode(track.contentUri, track.durationMs)
+                // Ukázka ve vyšší frekvenci (~22 kHz) pro model žánrů; rysy počítáme z poloviční (~11 kHz) jako dřív
+                var wide = decoder.decode(track.contentUri, track.durationMs, targetRate = 22_050)
                 // WMA neumí systémový dekodér – analyzujeme převedený WAV (LibVLC)
-                if (clip == null && container.wmaTranscoder.isWma(track.contentUri, track.mimeType)) {
-                    clip = container.wmaTranscoder.convertBlocking(track.contentUri)
-                        ?.let { decoder.decode(it, track.durationMs) }
+                if (wide == null && container.wmaTranscoder.isWma(track.contentUri, track.mimeType)) {
+                    wide = container.wmaTranscoder.convertBlocking(track.contentUri)
+                        ?.let { decoder.decode(it, track.durationMs, targetRate = 22_050) }
                 }
+                val clip = wide?.let { halveIfHighRate(it) }
                 val features = clip?.let { FeatureExtractor.extract(it.samples, it.sampleRate) }
+
+                // Žánr: přednostně z tagu, jinak odhad ze zvuku (jen jasné případy)
+                val tagGenre = GenreTags.map(GenreTags.read(applicationContext, track.contentUri))
+                val audioGenre = if (tagGenre == null && wide != null) {
+                    genreClassifier.classify(wide.samples, wide.sampleRate)?.takeIf { it.fromAudio }
+                } else null
+                val genre = tagGenre ?: audioGenre
+                val genreSource = when {
+                    tagGenre != null -> GenreSource.TAG
+                    audioGenre != null -> GenreSource.AUDIO
+                    else -> GenreSource.NONE
+                }
+
                 if (features == null) {
-                    track.copy(analyzed = true, analysisFailed = true, featuresVersion = FEATURES_VERSION)
+                    track.copy(
+                        analyzed = true, analysisFailed = true, featuresVersion = FEATURES_VERSION,
+                        genre = genre?.name, genreSource = genreSource,
+                    )
                 } else {
                     track.copy(
                         analyzed = true,
@@ -67,6 +86,8 @@ class LibraryScanWorker(
                         hardnessRaw = MoodMapper.hardness(features),
                         complexityRaw = MoodMapper.complexity(features),
                         featuresVersion = FEATURES_VERSION,
+                        genre = genre?.name,
+                        genreSource = genreSource,
                     )
                 }
             }
@@ -76,9 +97,18 @@ class LibraryScanWorker(
             if ((index + 1) % 20 == 0) repo.recomputeMoodCoordinates()
         }
 
+        genreClassifier.close()
         setProgress(workDataOf(KEY_PHASE to PHASE_FINISHING, KEY_DONE to total, KEY_TOTAL to total))
         repo.recomputeMoodCoordinates()
         return Result.success()
+    }
+
+    /** Poloviční vzorkovací frekvence (průměr dvojic) – rysy pro čtverce se počítají při ~11 kHz. */
+    private fun halveIfHighRate(c: PcmSampleDecoder.PcmClip): PcmSampleDecoder.PcmClip {
+        if (c.sampleRate < 20_000) return c
+        val n = c.samples.size / 2
+        val out = FloatArray(n) { i -> (c.samples[2 * i] + c.samples[2 * i + 1]) * 0.5f }
+        return PcmSampleDecoder.PcmClip(out, c.sampleRate / 2)
     }
 
     companion object {
