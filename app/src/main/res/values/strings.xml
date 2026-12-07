@@ -150,7 +150,7 @@
     <string name="sorted_by">"Sorted by: "</string>
     <string name="then">", then "</string>
     <string name="sort_help">Tap to add a criterion, tap again to reverse it, a third time to remove it. The order of criteria sets the sort order.</string>
-    <string name="default">Default</string>
+    <string name="sort_default">Default</string>
     <string name="albums_hint">%1$s – tap an album to see its tracks</string>
     <string name="moods_help">Tracks divided by the areas of the Mood square (Exciting, Joyful, Balanced, Passionate, Calm). Within an area they are sorted from the most typical.</string>
     <string name="moods_pending">%1$s still awaiting mood analysis.</string>

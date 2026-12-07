@@ -149,7 +149,7 @@
     <string name="sorted_by">"Řazeno: "</string>
     <string name="then">", potom "</string>
     <string name="sort_help">Klepnutím přidáte kritérium, dalším klepnutím otočíte směr, třetím ho odeberete. Pořadí kritérií určuje pořadí řazení.</string>
-    <string name="default">Výchozí</string>
+    <string name="sort_default">Výchozí</string>
     <string name="albums_hint">%1$s – klepněte na album pro zobrazení skladeb</string>
     <string name="moods_help">Skladby rozdělené podle oblastí čtverce Nálada (Vzrušující, Radostná, Vyvážená, Vášnivá, Klidná). Uvnitř oblasti jsou seřazené od nejtypičtějších.</string>
     <string name="moods_pending">%1$s ještě čeká na analýzu nálady.</string>

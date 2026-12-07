@@ -647,7 +647,7 @@ private fun TracksTab(
                         if (rules.size > 1 || rules.first() != SortRule(SortKey.Title, false)) {
                             AssistChip(
                                 onClick = { onRulesChange(listOf(SortRule(SortKey.Title, false))) },
-                                label = { Text(str(R.string.default)) },
+                                label = { Text(str(R.string.sort_default)) },
                             )
                         }
                     }
