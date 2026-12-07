@@ -41,3 +41,47 @@ fun browsableFolder(id: String, title: String, subtitle: String? = null): MediaI
                 .build()
         )
         .build()
+
+const val RADIO_PREFIX = "radio:"
+private const val EXTRA_HLS = "cz.musicsquare.HLS"
+
+fun isRadioId(mediaId: String?): Boolean = mediaId?.startsWith(RADIO_PREFIX) == true
+
+/**
+ * Stanice internetového rádia jako MediaItem. Název skladby (title) záměrně zůstává prázdný:
+ * vyplní ho ExoPlayer z metadat proudu (ICY StreamTitle), název stanice je v poli interpreta.
+ * Adresa proudu se nese i v requestMetadata, protože MediaController URI do služby nepředává.
+ */
+fun cz.musicsquare.radio.RadioStation.toMediaItem(): MediaItem {
+    val uri = android.net.Uri.parse(url)
+    val extras = Bundle().apply { putBoolean(EXTRA_HLS, hls) }
+    return MediaItem.Builder()
+        .setMediaId(RADIO_PREFIX + uuid)
+        .setUri(uri)
+        .apply { if (hls) setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8) }
+        .setRequestMetadata(
+            MediaItem.RequestMetadata.Builder().setMediaUri(uri).setExtras(extras).build()
+        )
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setArtist(name)
+                .setAlbumTitle("Internetové rádio")
+                .setArtworkUri(favicon.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse))
+                .setIsBrowsable(false)
+                .setIsPlayable(true)
+                .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
+                .build()
+        )
+        .build()
+}
+
+/** Ve službě: doplní stanici adresu proudu z requestMetadata (null, pokud nejde o rádio). */
+fun MediaItem.resolveRadio(): MediaItem? {
+    if (!isRadioId(mediaId)) return null
+    val uri = requestMetadata.mediaUri ?: localConfiguration?.uri ?: return null
+    val hls = requestMetadata.extras?.getBoolean(EXTRA_HLS) == true
+    return buildUpon()
+        .setUri(uri)
+        .apply { if (hls) setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8) }
+        .build()
+}

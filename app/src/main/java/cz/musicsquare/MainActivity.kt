@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -66,6 +67,8 @@ import cz.musicsquare.ui.components.PermissionScreen
 import cz.musicsquare.ui.components.UpdatePrompt
 import cz.musicsquare.ui.equalizer.EqualizerScreen
 import cz.musicsquare.ui.library.LibraryScreen
+import cz.musicsquare.ui.radio.RadioScreen
+import cz.musicsquare.ui.radio.RadioViewModel
 import cz.musicsquare.ui.player.FullPlayerScreen
 import cz.musicsquare.ui.player.MiniPlayer
 import cz.musicsquare.ui.player.rememberTrackDeleter
@@ -111,6 +114,7 @@ private val audioPermission: String =
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     Square("square", "Čtverec", Icons.Filled.GridView),
     Library("library", "Knihovna", Icons.Filled.LibraryMusic),
+    Radio("radio", "Rádia", Icons.Filled.Radio),
     Equalizer("equalizer", "Ekvalizér", Icons.Filled.Equalizer),
 }
 
@@ -271,6 +275,10 @@ private fun MainScaffold() {
                     onPlay = vm::playFromList,
                     onRescan = vm::rescan,
                 )
+            }
+            composable(Tab.Radio.route) {
+                val radioVm: RadioViewModel = appViewModel { RadioViewModel(it) }
+                RadioScreen(radioVm)
             }
             composable(Tab.Equalizer.route) {
                 EqualizerScreen(eqVm)

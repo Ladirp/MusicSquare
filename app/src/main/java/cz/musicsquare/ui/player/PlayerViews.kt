@@ -66,7 +66,7 @@ fun MiniPlayer(
         Column {
             val progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
             // Na e-inku bez průběžně se měnícího proužku (neustálé překreslování)
-            if (!LocalEInk.current) {
+            if (!LocalEInk.current && !state.isRadio) {
                 LinearProgressIndicator(
                     progress = { progress.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().height(2.dp),
@@ -95,7 +95,9 @@ fun MiniPlayer(
                         contentDescription = if (state.isPlaying) "Pozastavit" else "Přehrát",
                     )
                 }
-                IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, contentDescription = "Další") }
+                if (!state.isRadio) {
+                    IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, contentDescription = "Další") }
+                }
             }
         }
     }
@@ -135,12 +137,13 @@ fun FullPlayerScreen(
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Zavřít přehrávač")
                 }
                 Text(
-                    if (state.queueSize > 0) "Skladba ${state.queueIndex + 1} z ${state.queueSize}" else "Přehrávač",
+                    if (state.isRadio) "Internetové rádio"
+                    else if (state.queueSize > 0) "Skladba ${state.queueIndex + 1} z ${state.queueSize}" else "Přehrávač",
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                 )
-                if (onDelete != null && state.hasMedia) {
+                if (onDelete != null && state.hasMedia && !state.isRadio) {
                     IconButton(onClick = onDelete) {
                         Icon(Icons.Filled.DeleteOutline, contentDescription = "Smazat skladbu z telefonu")
                     }
@@ -171,7 +174,13 @@ fun FullPlayerScreen(
                 )
             }
 
-            Column(Modifier.fillMaxWidth()) {
+            if (state.isRadio) {
+                Text(
+                    if (state.isBuffering) "Načítám vysílání…" else "● Živé vysílání",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else Column(Modifier.fillMaxWidth()) {
                 val dur = state.durationMs.coerceAtLeast(1)
                 Slider(
                     value = dragPos ?: (state.positionMs.toFloat() / dur).coerceIn(0f, 1f),
@@ -198,10 +207,10 @@ fun FullPlayerScreen(
             ) {
                 val activeTint = MaterialTheme.colorScheme.primary
                 val idleTint = MaterialTheme.colorScheme.onSurfaceVariant
-                IconButton(onClick = onShuffle) {
+                if (!state.isRadio) IconButton(onClick = onShuffle) {
                     Icon(Icons.Filled.Shuffle, contentDescription = "Náhodné pořadí", tint = if (state.shuffle) activeTint else idleTint)
                 }
-                IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
+                if (!state.isRadio) IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
                     Icon(Icons.Filled.SkipPrevious, contentDescription = "Předchozí", modifier = Modifier.size(36.dp))
                 }
                 FilledIconButton(
@@ -215,10 +224,10 @@ fun FullPlayerScreen(
                         modifier = Modifier.size(44.dp),
                     )
                 }
-                IconButton(onClick = onNext, modifier = Modifier.size(56.dp)) {
+                if (!state.isRadio) IconButton(onClick = onNext, modifier = Modifier.size(56.dp)) {
                     Icon(Icons.Filled.SkipNext, contentDescription = "Další", modifier = Modifier.size(36.dp))
                 }
-                IconButton(onClick = onRepeat) {
+                if (!state.isRadio) IconButton(onClick = onRepeat) {
                     Icon(
                         if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
                         contentDescription = when (state.repeatMode) {
