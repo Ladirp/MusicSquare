@@ -467,7 +467,7 @@ private fun LibraryHeader(
                             Checkbox(checked = DisplayMode.eInk, onCheckedChange = null)
                         },
                         onClick = {
-                            DisplayMode.setEInk(!DisplayMode.eInk)
+                            DisplayMode.changeEInk(!DisplayMode.eInk)
                             menuOpen = false
                         },
                     )

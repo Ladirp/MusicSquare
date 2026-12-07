@@ -28,7 +28,7 @@ object DisplayMode {
         eInk = if (p.contains(KEY_EINK)) p.getBoolean(KEY_EINK, false) else isEInkDevice()
     }
 
-    fun setEInk(value: Boolean) {
+    fun changeEInk(value: Boolean) {
         eInk = value
         prefs?.edit()?.putBoolean(KEY_EINK, value)?.apply()
     }
