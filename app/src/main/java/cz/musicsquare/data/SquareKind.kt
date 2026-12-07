@@ -48,29 +48,37 @@ enum class SquareKind(
 }
 
 /**
- * Rozmístění žánrů ve čtverci: šest oblastí ve dvou řadách.
- * Nahoře energičtější (rock, pop, elektronická), dole klidnější (klasická, jazz, hip-hop).
- * Uvnitř oblasti se skladba posune podle vlastní energie (nahoru/dolů) a barvy zvuku (vlevo/vpravo),
- * takže i v rámci žánru jde vybrat svižnější nebo klidnější hudbu.
+ * Rozmístění žánrů v šestiúhelníku (souřadnice -1..1, osa y nahoru).
+ * Šestiúhelník má ploché hrany nahoře a dole; každý žánr má jednu výseč od středu k hraně:
+ * Pop nahoře, Elektronická vpravo nahoře, Hip-hop vpravo dole, Jazz dole, Klasická vlevo dole, Rock vlevo nahoře.
+ * U středu jsou klidnější skladby, u okraje energičtější; napříč výsečí se skladby rozprostřou podle barvy zvuku.
  */
 object GenreLayout {
-    private const val SPREAD = 0.27f
+    /** Poloměr šestiúhelníku (střed → roh). */
+    const val RADIUS = 0.86f
+    /** Vzdálenost středu od hrany. */
+    val APOTHEM = RADIUS * 0.8660254f
 
-    val anchors: List<Pair<cz.musicsquare.scan.Genre, Pair<Float, Float>>> = listOf(
-        cz.musicsquare.scan.Genre.Rock to (-0.667f to 0.5f),
-        cz.musicsquare.scan.Genre.Pop to (0f to 0.5f),
-        cz.musicsquare.scan.Genre.Electronic to (0.667f to 0.5f),
-        cz.musicsquare.scan.Genre.Classical to (-0.667f to -0.5f),
-        cz.musicsquare.scan.Genre.Jazz to (0f to -0.5f),
-        cz.musicsquare.scan.Genre.HipHop to (0.667f to -0.5f),
+    /** Žánr a úhel středu jeho výseče ve stupních (0° = vpravo, proti směru hodinových ručiček). */
+    val sectors: List<Pair<cz.musicsquare.scan.Genre, Float>> = listOf(
+        cz.musicsquare.scan.Genre.Pop to 90f,
+        cz.musicsquare.scan.Genre.Electronic to 30f,
+        cz.musicsquare.scan.Genre.HipHop to 330f,
+        cz.musicsquare.scan.Genre.Jazz to 270f,
+        cz.musicsquare.scan.Genre.Classical to 210f,
+        cz.musicsquare.scan.Genre.Rock to 150f,
     )
 
-    fun anchorOf(t: TrackEntity): Pair<Float, Float>? {
+    fun angleOf(g: cz.musicsquare.scan.Genre): Float = sectors.first { it.first == g }.second
+
+    private fun sectorOf(t: TrackEntity): Float? {
         val g = cz.musicsquare.scan.Genre.of(t.genre) ?: return null
-        return anchors.firstOrNull { it.first == g }?.second
+        return sectors.firstOrNull { it.first == g }?.second
     }
 
-    /** Odchylka uvnitř oblasti: podle analýzy, jinak stabilní „náhodná“ podle ID skladby. */
+    fun anchorOf(t: TrackEntity): Float? = sectorOf(t)
+
+    /** Odchylka uvnitř výseče: podle analýzy, jinak stabilní „náhodná“ podle ID skladby. */
     private fun offset(t: TrackEntity): Pair<Float, Float> =
         if (t.analyzed) t.moodX.coerceIn(-1f, 1f) to t.moodY.coerceIn(-1f, 1f)
         else {
@@ -78,10 +86,23 @@ object GenreLayout {
             ((h and 0xFFFF) / 32767.5f - 1f) to (((h ushr 16) and 0xFFFF) / 32767.5f - 1f)
         }
 
-    fun x(t: TrackEntity): Float = (anchorOf(t)?.first ?: 0f) + offset(t).first * SPREAD
-    fun y(t: TrackEntity): Float = (anchorOf(t)?.second ?: 0f) + offset(t).second * SPREAD
+    private fun polar(t: TrackEntity): Pair<Float, Float> {
+        val center = sectorOf(t) ?: return 0f to 0f
+        val (ox, oy) = offset(t)
+        val angle = center + ox * 22f
+        val r = APOTHEM * (0.2f + 0.72f * (oy + 1f) / 2f)
+        return angle to r
+    }
 
-    /** Žánr nejbližší bodu (pro popisek výběru). */
-    fun nearest(x: Float, y: Float): cz.musicsquare.scan.Genre =
-        anchors.minBy { (_, a) -> (a.first - x) * (a.first - x) + (a.second - y) * (a.second - y) }.first
+    fun x(t: TrackEntity): Float = polar(t).let { (a, r) -> r * kotlin.math.cos(Math.toRadians(a.toDouble())).toFloat() }
+    fun y(t: TrackEntity): Float = polar(t).let { (a, r) -> r * kotlin.math.sin(Math.toRadians(a.toDouble())).toFloat() }
+
+    /** Žánr, do jehož výseče bod padne. */
+    fun nearest(x: Float, y: Float): cz.musicsquare.scan.Genre {
+        val deg = ((Math.toDegrees(kotlin.math.atan2(y.toDouble(), x.toDouble())) + 360.0) % 360.0).toFloat()
+        return sectors.minBy { (_, c) -> val d = kotlin.math.abs(deg - c) % 360f; minOf(d, 360f - d) }.first
+    }
+
+    /** Relativní vzdálenost od středu (0 = střed, 1 = hrana). */
+    fun energyOf(x: Float, y: Float): Float = kotlin.math.sqrt(x * x + y * y) / APOTHEM
 }

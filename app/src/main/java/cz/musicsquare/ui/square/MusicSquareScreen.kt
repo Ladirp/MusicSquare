@@ -103,10 +103,10 @@ fun squareLabel(kind: SquareKind, x: Float, y: Float): String {
     if (kind == SquareKind.Mood) return moodLabel(x, y)
     if (kind == SquareKind.Genre) {
         val genre = cz.musicsquare.data.GenreLayout.nearest(x, y)
-        val anchorY = cz.musicsquare.data.GenreLayout.anchors.first { it.first == genre }.second.second
+        val e = cz.musicsquare.data.GenreLayout.energyOf(x, y)
         val energy = when {
-            y - anchorY > 0.12f -> str(R.string.en_high)
-            y - anchorY < -0.12f -> str(R.string.en_relaxed)
+            e > 0.68f -> str(R.string.en_high)
+            e < 0.4f -> str(R.string.en_relaxed)
             else -> str(R.string.en_bal)
         }
         return str(R.string.music_label, energy, genre.label.lowercase())
@@ -432,7 +432,7 @@ private fun MoodSquare(
             }
 
             // 1) Barevná mřížka s jemným přechodem uvnitř buněk
-            if (background == null) for (row in 0 until GRID) {
+            if (background == null && kind != SquareKind.Genre) for (row in 0 until GRID) {
                 for (col in 0 until GRID) {
                     val left = col * cellW
                     val top = row * cellH
@@ -480,12 +480,46 @@ private fun MoodSquare(
                 drawRect(Color.Black.copy(alpha = 0.18f))
             }
 
-            // Jemné hranice oblastí žánrů (3 sloupce × 2 řady)
+            // Šestiúhelník žánrů: šest barevných výsečí od středu k hranám
             if (kind == SquareKind.Genre) {
-                val line = if (eInk) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.22f)
-                val stroke = with(density) { 1.dp.toPx() }
-                for (i in 1..2) drawLine(line, Offset(w * i / 3f, 0f), Offset(w * i / 3f, h), stroke)
-                drawLine(line, Offset(0f, h / 2f), Offset(w, h / 2f), stroke)
+                fun px(x: Float, y: Float) = Offset((x + 1f) / 2f * w, (1f - y) / 2f * h)
+                fun corner(deg: Float): Offset {
+                    val rad = Math.toRadians(deg.toDouble())
+                    val rr = cz.musicsquare.data.GenreLayout.RADIUS
+                    return px((rr * kotlin.math.cos(rad)).toFloat(), (rr * kotlin.math.sin(rad)).toFloat())
+                }
+                if (background == null) drawRect(if (eInk) Color.White else Color(0xFF0B0A10))
+                val center = px(0f, 0f)
+                val selectedGenre = activePoint?.let {
+                    cz.musicsquare.data.GenreLayout.nearest(it.x / w * 2f - 1f, 1f - it.y / h * 2f)
+                }
+                cz.musicsquare.data.GenreLayout.sectors.forEach { (g, angle) ->
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(center.x, center.y)
+                        val a = corner(angle - 30f); lineTo(a.x, a.y)
+                        val b = corner(angle + 30f); lineTo(b.x, b.y)
+                        close()
+                    }
+                    val col = genreColor(g)
+                    val active = g == selectedGenre
+                    if (eInk) {
+                        drawPath(path, col.copy(alpha = if (active) 1f else 0.75f))
+                    } else {
+                        drawPath(
+                            path,
+                            Brush.radialGradient(
+                                listOf(col.copy(alpha = 0.25f), col.copy(alpha = if (active) 0.95f else 0.7f)),
+                                center = center,
+                                radius = w / 2f * cz.musicsquare.data.GenreLayout.RADIUS,
+                            ),
+                        )
+                    }
+                    drawPath(
+                        path,
+                        if (eInk) Color.Black else Color.White.copy(alpha = if (active) 0.9f else 0.25f),
+                        style = Stroke(width = with(density) { (if (active) 2.dp else 1.dp).toPx() }),
+                    )
+                }
             }
 
             // 2) Zářící body – rozložení knihovny
@@ -544,12 +578,13 @@ private fun MoodSquare(
             CornerLabel(str(R.string.mood_calm), MoodColors.Calm, Modifier.align(Alignment.BottomEnd))
         }
         else if (kind == SquareKind.Genre) {
-            // Názvy žánrů u horní a dolní hrany (nad/pod svou oblastí), bez bublin – nezakrývají body
-            cz.musicsquare.data.GenreLayout.anchors.forEach { (g, a) ->
-                GenreLabel(
-                    g.label,
-                    Modifier.align(BiasAlignment(a.first, if (a.second > 0f) -1f else 1f)),
-                )
+            // Názvy žánrů vně šestiúhelníku, naproti středu své výseče – nezakrývají body
+            cz.musicsquare.data.GenreLayout.sectors.forEach { (g, angle) ->
+                val rad = Math.toRadians(angle.toDouble())
+                val r = 1.0f
+                val bx = (r * kotlin.math.cos(rad)).toFloat().coerceIn(-1f, 1f)
+                val by = (r * kotlin.math.sin(rad)).toFloat().coerceIn(-1f, 1f)
+                GenreLabel(g.label, Modifier.align(BiasAlignment(bx, -by)))
             }
         }
         else {
@@ -560,6 +595,16 @@ private fun MoodSquare(
             CornerLabel(kind.rightLabel, Color.Unspecified, Modifier.align(Alignment.CenterEnd))
         }
     }
+}
+
+/** Barva výseče žánru v šestiúhelníku. */
+private fun genreColor(g: cz.musicsquare.scan.Genre): Color = when (g) {
+    cz.musicsquare.scan.Genre.Rock -> MoodColors.Exciting
+    cz.musicsquare.scan.Genre.Pop -> MoodColors.Joyful
+    cz.musicsquare.scan.Genre.Electronic -> Color(0xFF51CF66)
+    cz.musicsquare.scan.Genre.HipHop -> Color(0xFFFF922B)
+    cz.musicsquare.scan.Genre.Jazz -> MoodColors.Passionate
+    cz.musicsquare.scan.Genre.Classical -> MoodColors.Calm
 }
 
 /** Název žánru bez podkladu, jen se stínem kvůli čitelnosti. */
