@@ -178,7 +178,7 @@
     <string name="radio_search">Hledat stanici, zemi nebo styl (jazz, rock…)</string>
     <string name="clear_search">Smazat hledání</string>
     <string name="favorites">Oblíbené</string>
-    <string name="radio_top">Nejposlouchanější stanice: %1$s</string>
+    <string name="radio_top">Nejposlouchanější · %1$s</string>
     <string name="search_results">Výsledky hledání</string>
     <string name="radio_none">Nic jsem nenašel. Zkuste jiný název nebo styl.</string>
     <string name="fav_remove">Odebrat z oblíbených</string>
@@ -227,4 +227,22 @@
         <item quantity="many">%d interpreta</item>
         <item quantity="other">%d interpretů</item>
     </plurals>
+    <string name="all_countries">Všechny země</string>
+    <string name="all_genres">Vše</string>
+    <string name="choose_country">Vyberte zemi</string>
+    <string name="search_country">Hledat zemi</string>
+    <string name="rg_pop">Pop</string>
+    <string name="rg_rock">Rock</string>
+    <string name="rg_dance">Dance</string>
+    <string name="rg_electronic">Elektronická</string>
+    <string name="rg_hiphop">Hip-hop</string>
+    <string name="rg_jazz">Jazz</string>
+    <string name="rg_classical">Klasická</string>
+    <string name="rg_oldies">Oldies</string>
+    <string name="rg_country">Country</string>
+    <string name="rg_folk">Folk</string>
+    <string name="rg_metal">Metal</string>
+    <string name="rg_chillout">Chill-out</string>
+    <string name="rg_news">Zprávy</string>
+    <string name="rg_talk">Mluvené slovo</string>
 </resources>

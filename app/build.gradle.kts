@@ -59,7 +59,8 @@ android {
     }
 
     signingConfigs {
-        // Vlastní klíč z GitHub Secrets (volitelné), jinak stabilní "CI debug" klíč z repozitáře.
+        // Vlastní klíč z GitHub Secrets (SIGNING_*, zavést před veřejným vydáním), jinak stabilní
+        // "CI debug" klíč z repozitáře.
         // Stabilní klíč je důležitý: Android dovolí nainstalovat novou verzi přes starou
         // jen tehdy, když jsou obě podepsané stejným klíčem.
         create("ci") {
@@ -83,8 +84,9 @@ android {
             signingConfig = signingConfigs.getByName("ci")
         }
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // Zmenšení kódu a nepoužitých prostředků (menší APK), pravidla v proguard-rules.pro
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig = signingConfigs.getByName("ci")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

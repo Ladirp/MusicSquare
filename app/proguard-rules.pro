@@ -1,4 +1,17 @@
-# Minifikace je vypnutá (isMinifyEnabled = false). Pravidla pro případ, že ji zapnete:
--keep class androidx.media3.decoder.ffmpeg.** { *; }
+# Zmenšení kódu (R8) je zapnuté pro release. Knihovny volané z nativního kódu (JNI)
+# nebo načítané reflexí se musí zachovat celé, jinak by aplikace za běhu spadla.
+
+# FFmpeg dekodér (Media3 ho načítá reflexí, nativní kód volá zpět Javu)
+-keep class androidx.media3.decoder.** { *; }
+# LibVLC (převod WMA) – nativní knihovna volá zpět třídy org.videolan
+-keep class org.videolan.** { *; }
+-dontwarn org.videolan.**
+# TensorFlow Lite (rozpoznání žánru)
+-keep class org.tensorflow.** { *; }
+-dontwarn org.tensorflow.**
+# Databáze Room – entity a DAO
 -keep class cz.musicsquare.data.db.** { *; }
--keep class org.videolan.libvlc.** { *; }
+# WorkManager vytváří workery podle názvu třídy
+-keep class * extends androidx.work.ListenableWorker { <init>(...); }
+# Zásobníky chyb s čísly řádků
+-keepattributes SourceFile,LineNumberTable
