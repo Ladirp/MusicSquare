@@ -91,7 +91,7 @@ import java.util.Locale
 
 private enum class LibraryTab(private val labelRes: Int) {
     Tracks(R.string.lt_tracks), Albums(R.string.lt_albums), Artists(R.string.lt_artists),
-    Folders(R.string.lt_folders), Genres(R.string.lt_genres), Moods(R.string.lt_moods);
+    Folders(R.string.lt_folders), Genres(R.string.lt_genres), Moods(R.string.lt_moods), Nas(R.string.lt_nas);
 
     val label: String get() = str(labelRes)
 }
@@ -246,6 +246,8 @@ fun LibraryScreen(
     onPlay: (List<TrackEntity>, Int) -> Unit,
     onRescan: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Obsah záložky NAS (procházení sdílené složky v síti). */
+    nasContent: @Composable () -> Unit = {},
 ) {
     var tabIndex by rememberSaveable { mutableStateOf(0) }
     var sortRules by rememberSaveable { mutableStateOf("Title:A") }
@@ -313,6 +315,11 @@ fun LibraryScreen(
             }
         }
 
+        if (tab == LibraryTab.Nas) {
+            nasContent()
+            return@Column
+        }
+
         if (scanState != ScanState.Idle) {
             ScanProgressCard(
                 scanState, analyzedCount, allCount,
@@ -353,6 +360,7 @@ fun LibraryScreen(
             LibraryTab.Moods -> MoodList(moods, analyzedCount, allCount) {
                 openGroupId = "${LibraryTab.Moods.name}|${it.key}"
             }
+            LibraryTab.Nas -> Unit
         }
     }
 }

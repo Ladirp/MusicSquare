@@ -252,4 +252,25 @@
     <string name="sleep_off">Turn off timer</string>
     <string name="sleep_remaining">Stops in %1$d min</string>
     <string name="sleep_after_track">Stops after this track</string>
+    <string name="lt_nas">NAS</string>
+    <string name="back">Back</string>
+    <string name="play_all">Play all</string>
+    <string name="nas_title">Music from a NAS</string>
+    <string name="nas_intro">Play music straight from a shared folder on your home network: a NAS (Synology, QNAP…), a router with a disk or a Windows PC. Using Home Assistant? Turn on its Samba share add-on and enter the folder media.</string>
+    <string name="nas_host">NAS address</string>
+    <string name="nas_share">Shared folder</string>
+    <string name="nas_share_hint">Name of the shared folder, e.g. music or media</string>
+    <string name="nas_user">User name</string>
+    <string name="nas_user_hint">Leave empty for guest access</string>
+    <string name="nas_password">Password</string>
+    <string name="nas_password_hint">Stored encrypted on this phone only</string>
+    <string name="nas_connect">Connect</string>
+    <string name="nas_disconnect">Disconnect and forget NAS</string>
+    <string name="nas_settings">NAS settings</string>
+    <string name="nas_empty">No folders or music here.</string>
+    <string name="nas_fill_in">Fill in the address and the shared folder.</string>
+    <string name="nas_err_login">Wrong user name or password.</string>
+    <string name="nas_err_share">Shared folder not found. Check its name.</string>
+    <string name="nas_err_unreachable">Cannot reach the NAS. Check the address and that the phone is on the same network.</string>
+    <string name="nas_err_other">Connection failed: %1$s</string>
 </resources>

@@ -69,6 +69,8 @@ import cz.musicsquare.ui.equalizer.EqualizerScreen
 import cz.musicsquare.ui.library.LibraryScreen
 import cz.musicsquare.ui.radio.RadioScreen
 import cz.musicsquare.ui.radio.RadioViewModel
+import cz.musicsquare.ui.nas.NasScreen
+import cz.musicsquare.ui.nas.NasViewModel
 import cz.musicsquare.ui.player.FullPlayerScreen
 import cz.musicsquare.ui.player.MiniPlayer
 import cz.musicsquare.ui.player.rememberTrackDeleter
@@ -276,6 +278,10 @@ private fun MainScaffold() {
                     isPlaying = player.isPlaying,
                     onPlay = vm::playFromList,
                     onRescan = vm::rescan,
+                    nasContent = {
+                        val nasVm: NasViewModel = appViewModel { NasViewModel(it) }
+                        NasScreen(nasVm, currentMediaId = player.mediaId, isPlaying = player.isPlaying)
+                    },
                 )
             }
             composable(Tab.Radio.route) {

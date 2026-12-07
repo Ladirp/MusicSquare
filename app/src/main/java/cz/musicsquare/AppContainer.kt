@@ -28,6 +28,8 @@ class AppContainer(context: Context) {
     val scanManager: ScanManager by lazy { ScanManager(appContext) }
     val playerConnection: PlayerConnection by lazy { PlayerConnection(appContext, appScope) }
     val radioRepository: RadioRepository by lazy { RadioRepository(appContext) }
+    val nasSettings: cz.musicsquare.nas.NasSettings by lazy { cz.musicsquare.nas.NasSettings(appContext) }
+    val nasClient: cz.musicsquare.nas.NasClient by lazy { cz.musicsquare.nas.NasClient(nasSettings) }
     val playbackMemory: cz.musicsquare.playback.PlaybackMemory by lazy {
         cz.musicsquare.playback.PlaybackMemory(appContext, trackRepository)
     }

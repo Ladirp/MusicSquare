@@ -15,3 +15,13 @@
 -keep class * extends androidx.work.ListenableWorker { <init>(...); }
 # Zásobníky chyb s čísly řádků
 -keepattributes SourceFile,LineNumberTable
+# NAS (smbj + Bouncy Castle): zprávy a události se zpracovávají reflexí
+-keep class com.hierynomus.** { *; }
+-dontwarn com.hierynomus.**
+-keep class net.engio.mbassy.** { *; }
+-dontwarn net.engio.mbassy.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.slf4j.**
+-dontwarn javax.el.**
+-dontwarn org.ietf.jgss.**
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod

@@ -257,4 +257,25 @@
     <string name="sleep_off">Vypnout časovač</string>
     <string name="sleep_remaining">Vypne se za %1$d min</string>
     <string name="sleep_after_track">Vypne se po této skladbě</string>
+    <string name="lt_nas">NAS</string>
+    <string name="back">Zpět</string>
+    <string name="play_all">Přehrát vše</string>
+    <string name="nas_title">Hudba z NAS</string>
+    <string name="nas_intro">Přehrávejte hudbu přímo ze sdílené složky v domácí síti: z NAS (Synology, QNAP…), routeru s diskem nebo počítače s Windows. Máte Home Assistant? Zapněte v něm doplněk Samba share a zadejte složku media.</string>
+    <string name="nas_host">Adresa NAS</string>
+    <string name="nas_share">Sdílená složka</string>
+    <string name="nas_share_hint">Název sdílené složky, např. music nebo media</string>
+    <string name="nas_user">Uživatelské jméno</string>
+    <string name="nas_user_hint">Prázdné = přístup jako host</string>
+    <string name="nas_password">Heslo</string>
+    <string name="nas_password_hint">Uloží se zašifrovaně jen v tomto telefonu</string>
+    <string name="nas_connect">Připojit</string>
+    <string name="nas_disconnect">Odpojit a zapomenout NAS</string>
+    <string name="nas_settings">Nastavení NAS</string>
+    <string name="nas_empty">Tady nejsou žádné složky ani hudba.</string>
+    <string name="nas_fill_in">Vyplňte adresu a sdílenou složku.</string>
+    <string name="nas_err_login">Špatné uživatelské jméno nebo heslo.</string>
+    <string name="nas_err_share">Sdílená složka nenalezena. Zkontrolujte její název.</string>
+    <string name="nas_err_unreachable">NAS není dostupný. Zkontrolujte adresu a že je telefon ve stejné síti.</string>
+    <string name="nas_err_other">Připojení selhalo: %1$s</string>
 </resources>

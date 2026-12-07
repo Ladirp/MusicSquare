@@ -41,6 +41,8 @@ data class PlayerUiState(
     val error: String? = null,
     /** Hraje internetové rádio (živé vysílání bez posuvníku a fronty). */
     val isRadio: Boolean = false,
+    /** Skladba ze sdílené složky na NAS. */
+    val isNas: Boolean = false,
     /** Časovač vypnutí: čas konce (System.currentTimeMillis), null = vypnuto. */
     val sleepAt: Long? = null,
     /** Časovač vypnutí: zastavit na konci aktuální skladby. */
@@ -166,6 +168,17 @@ class PlayerConnection(
     }
 
     /** Spustí stanici internetového rádia (nahradí frontu). */
+    /** Přehraje skladby z NAS (např. celou složku) od zvolené. */
+    fun playNas(items: List<MediaItem>, startIndex: Int) {
+        if (items.isEmpty()) return
+        withController { c ->
+            c.setMediaItems(items, startIndex.coerceIn(0, items.lastIndex), 0L)
+            c.prepare()
+            c.play()
+            _state.value = _state.value.copy(error = null)
+        }
+    }
+
     fun playRadio(station: cz.musicsquare.radio.RadioStation) {
         withController { c ->
             c.setMediaItem(station.toMediaItem())
@@ -217,7 +230,8 @@ class PlayerConnection(
             hasMedia = item != null,
             mediaId = item?.mediaId,
             isRadio = radio,
-            title = if (radio) streamTitle.ifBlank { station } else md.title?.toString() ?: "",
+            isNas = isNasId(item?.mediaId),
+            title = if (radio) streamTitle.ifBlank { station } else (md.title ?: md.displayTitle)?.toString() ?: "",
             artist = if (radio) (if (streamTitle.isBlank()) str(R.string.live) else station) else md.artist?.toString() ?: "",
             album = md.albumTitle?.toString() ?: "",
             artworkUri = md.artworkUri,

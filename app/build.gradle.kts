@@ -118,6 +118,8 @@ android {
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // Bouncy Castle (pro SMB) nese vlastní manifesty pro novější Javu
+            excludes += "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         }
     }
     lint {
@@ -154,6 +156,8 @@ dependencies {
     implementation(libs.jellyfin.media3.ffmpeg.decoder)
     // LibVLC – převod WMA na WAV
     implementation(libs.libvlc.all)
+    // NAS: sdílené složky v síti (SMB 2/3)
+    implementation(libs.smbj)
     // TensorFlow Lite – odhad žánru modelem YAMNet
     implementation(libs.tensorflow.lite)
 

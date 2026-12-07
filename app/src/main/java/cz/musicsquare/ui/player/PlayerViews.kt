@@ -156,7 +156,7 @@ fun FullPlayerScreen(
                 if (onSleepTimer != null && state.hasMedia) {
                     SleepTimerButton(state, onSleepTimer, onSleepAtEndOfTrack)
                 }
-                if (onDelete != null && state.hasMedia && !state.isRadio) {
+                if (onDelete != null && state.hasMedia && !state.isRadio && !state.isNas) {
                     IconButton(onClick = onDelete) {
                         Icon(Icons.Filled.DeleteOutline, contentDescription = str(R.string.delete_track))
                     }

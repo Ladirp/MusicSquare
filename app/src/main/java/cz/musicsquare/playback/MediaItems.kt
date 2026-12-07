@@ -88,3 +88,43 @@ fun MediaItem.resolveRadio(): MediaItem? {
         .apply { if (hls) setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8) }
         .build()
 }
+
+const val NAS_PREFIX = "nas:"
+
+fun isNasId(mediaId: String?): Boolean = mediaId?.startsWith(NAS_PREFIX) == true
+
+/**
+ * Skladba ze sdílené složky na NAS. ID nese celou adresu (nas:smb://host/share/cesta),
+ * takže ji služba umí přehrát i bez dalších údajů (Android Auto, obnovení fronty).
+ * Název je zatím jméno souboru; ExoPlayer doplní interpreta a další údaje ze štítků souboru.
+ */
+fun nasMediaItem(uri: android.net.Uri, title: String? = null, album: String? = null): MediaItem {
+    val name = title ?: uri.lastPathSegment.orEmpty().substringBeforeLast('.')
+    val folder = album ?: uri.pathSegments.dropLast(1).lastOrNull().orEmpty()
+    return MediaItem.Builder()
+        .setMediaId(NAS_PREFIX + uri)
+        .setUri(uri)
+        .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setDisplayTitle(name)
+                .setAlbumTitle(folder)
+                .setIsBrowsable(false)
+                .setIsPlayable(true)
+                .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                .build()
+        )
+        .build()
+}
+
+/** Ve službě: doplní skladbě z NAS adresu souboru (null, pokud nejde o NAS). */
+fun MediaItem.resolveNas(): MediaItem? {
+    if (!isNasId(mediaId)) return null
+    val uri = requestMetadata.mediaUri ?: localConfiguration?.uri
+        ?: android.net.Uri.parse(mediaId.removePrefix(NAS_PREFIX))
+    return if (localConfiguration?.uri == uri) this
+    else buildUpon().setUri(uri).build().let {
+        // Položka z ovladače nemá metadata – doplníme alespoň název souboru
+        if (it.mediaMetadata.displayTitle == null && it.mediaMetadata.title == null) nasMediaItem(uri) else it
+    }
+}
