@@ -245,4 +245,5 @@
     <string name="rg_chillout">Chill-out</string>
     <string name="rg_news">Zprávy</string>
     <string name="rg_talk">Mluvené slovo</string>
+    <string name="volume">Hlasitost</string>
 </resources>

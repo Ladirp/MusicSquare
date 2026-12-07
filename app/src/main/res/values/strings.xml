@@ -240,4 +240,5 @@
     <string name="rg_chillout">Chill-out</string>
     <string name="rg_news">News</string>
     <string name="rg_talk">Talk</string>
+    <string name="volume">Volume</string>
 </resources>
