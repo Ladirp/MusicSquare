@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -42,6 +43,9 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -74,6 +78,7 @@ import cz.musicsquare.ui.components.ScanProgressCard
 import cz.musicsquare.ui.components.formatTime
 import cz.musicsquare.ui.components.shareInvite
 import cz.musicsquare.ui.square.moodColor
+import cz.musicsquare.ui.theme.DisplayMode
 import cz.musicsquare.ui.theme.MoodColors
 import java.text.Collator
 import java.util.Locale
@@ -449,6 +454,24 @@ private fun LibraryHeader(
             }
             IconButton(onClick = onRescan) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Znovu prohledat")
+            }
+            var menuOpen by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "Další volby")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Režim pro e-ink displej") },
+                        leadingIcon = {
+                            Checkbox(checked = DisplayMode.eInk, onCheckedChange = null)
+                        },
+                        onClick = {
+                            DisplayMode.changeEInk(!DisplayMode.eInk)
+                            menuOpen = false
+                        },
+                    )
+                }
             }
         }
         OutlinedTextField(

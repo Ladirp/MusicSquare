@@ -26,11 +26,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import cz.musicsquare.scan.ScanState
+import cz.musicsquare.ui.theme.LocalEInk
 import cz.musicsquare.ui.theme.MoodColors
 
 /** Karta s průběhem skenování / analýzy (česky). */
@@ -77,7 +79,8 @@ fun Artwork(model: Any?, size: Dp, modifier: Modifier = Modifier, corner: Dp = 8
             .size(size)
             .clip(RoundedCornerShape(corner))
             .background(
-                Brush.linearGradient(listOf(MoodColors.Passionate.copy(alpha = 0.6f), MoodColors.Calm.copy(alpha = 0.6f)))
+                if (LocalEInk.current) Brush.linearGradient(listOf(Color(0xFFE6E6E6), Color(0xFFE6E6E6)))
+                else Brush.linearGradient(listOf(MoodColors.Passionate.copy(alpha = 0.6f), MoodColors.Calm.copy(alpha = 0.6f)))
             ),
         contentAlignment = Alignment.Center,
     ) {

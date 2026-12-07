@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import cz.musicsquare.playback.PlayerUiState
+import cz.musicsquare.ui.theme.LocalEInk
 import cz.musicsquare.ui.components.Artwork
 import cz.musicsquare.ui.components.formatTime
 
@@ -64,10 +65,13 @@ fun MiniPlayer(
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Column {
             val progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(2.dp),
-            )
+            // Na e-inku bez průběžně se měnícího proužku (neustálé překreslování)
+            if (!LocalEInk.current) {
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(2.dp),
+                )
+            }
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -115,7 +119,8 @@ fun FullPlayerScreen(
         Modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(
+                if (LocalEInk.current) Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))
+                else Brush.verticalGradient(
                     listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), MaterialTheme.colorScheme.background)
                 )
             )
