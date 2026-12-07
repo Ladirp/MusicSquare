@@ -59,6 +59,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -100,6 +101,16 @@ fun moodColor(x: Float, y: Float): Color {
 /** Slovní popis vybraného bodu ve zvoleném čtverci. */
 fun squareLabel(kind: SquareKind, x: Float, y: Float): String {
     if (kind == SquareKind.Mood) return moodLabel(x, y)
+    if (kind == SquareKind.Genre) {
+        val genre = cz.musicsquare.data.GenreLayout.nearest(x, y)
+        val anchorY = cz.musicsquare.data.GenreLayout.anchors.first { it.first == genre }.second.second
+        val energy = when {
+            y - anchorY > 0.12f -> str(R.string.en_high)
+            y - anchorY < -0.12f -> str(R.string.en_relaxed)
+            else -> str(R.string.en_bal)
+        }
+        return str(R.string.music_label, energy, genre.label.lowercase())
+    }
     val speed = when {
         y > 0.5f -> str(R.string.spd_vfast)
         y > 0.1f -> str(R.string.spd_faster)
@@ -237,7 +248,20 @@ fun MusicSquareScreen(
 
         ScanProgressCard(scanState, analyzedCount = analyzed.size, totalCount = tracks.size)
 
-        if (kind != SquareKind.Mood && waiting > 0 && scanState == ScanState.Idle) {
+        if (kind == SquareKind.Genre) {
+            val noGenre = tracks.size - placed.size
+            if (noGenre > 0) {
+                Text(
+                    str(R.string.sq_genre_missing, plural(R.plurals.tracks, noGenre)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        if (kind == SquareKind.Character && waiting > 0 && scanState == ScanState.Idle) {
             // Body se ve čtverci objeví až po doplnění analýzy – nabídneme ji přímo tady
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -463,12 +487,12 @@ private fun MoodSquare(
                 // E-ink: černé body s bílým lemem, bez záře
                 val r = with(density) { 2.6.dp.toPx() }
                 for (t in tracks) {
-                    val c = Offset((kind.xOf(t) + 1f) / 2f * w, (1f - t.moodY) / 2f * h)
+                    val c = Offset((kind.xOf(t) + 1f) / 2f * w, (1f - kind.yOf(t)) / 2f * h)
                     drawCircle(Color.White, radius = r + with(density) { 1.2.dp.toPx() }, center = c)
                     drawCircle(Color.Black, radius = r, center = c)
                 }
             } else for (t in tracks) {
-                val c = Offset((kind.xOf(t) + 1f) / 2f * w, (1f - t.moodY) / 2f * h)
+                val c = Offset((kind.xOf(t) + 1f) / 2f * w, (1f - kind.yOf(t)) / 2f * h)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color.White.copy(alpha = 0.45f * pulse), Color.Transparent),
@@ -510,6 +534,15 @@ private fun MoodSquare(
             CornerLabel(str(R.string.mood_joyful), MoodColors.Joyful, Modifier.align(Alignment.TopEnd))
             CornerLabel(str(R.string.mood_passionate), MoodColors.Passionate, Modifier.align(Alignment.BottomStart))
             CornerLabel(str(R.string.mood_calm), MoodColors.Calm, Modifier.align(Alignment.BottomEnd))
+        }
+        else if (kind == SquareKind.Genre) {
+            // Názvy žánrů uprostřed jejich oblastí
+            cz.musicsquare.data.GenreLayout.anchors.forEach { (g, a) ->
+                CornerLabel(
+                    g.label, Color.Unspecified,
+                    Modifier.align(BiasAlignment(a.first, -a.second)),
+                )
+            }
         }
         else {
             // Popisky os: nahoře rychlá, dole pomalá, vlevo/vpravo podle druhu čtverce

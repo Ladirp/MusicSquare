@@ -13,6 +13,9 @@
     <string name="sq_char_left">Soft</string>
     <string name="sq_char_right">Hard</string>
     <string name="sq_char_desc">Fast, slow, soft and hard music</string>
+    <string name="sq_genre">Genres</string>
+    <string name="sq_genre_missing">%1$s without a known genre are not shown here.</string>
+    <string name="sq_genre_desc">Rock, pop, electronic, classical, jazz and hip-hop; energetic at the top of each area, calmer at the bottom</string>
     <string name="eq_flat">Normal</string>
     <string name="eq_rock">Rock</string>
     <string name="eq_pop">Pop</string>
@@ -278,7 +281,7 @@
     <string name="help_start_title">Getting started</string>
     <string name="help_start_body">SquarePlayer plays music stored on your phone, music from a NAS on your home network, and internet radio.\n• On first start, allow access to your music. The app then finds the tracks on your phone.\n• After that the sound is analysed (tempo, energy, timbre) to place tracks in the squares. For a large library this can take tens of minutes; it runs in the background and can be paused.\n• Analysis does not run on every start. After adding new music, tap ↻ (Rescan) in the Library.</string>
     <string name="help_square_title">Mood and Character squares</string>
-    <string name="help_square_body">• The Mood square has exciting, joyful, passionate and calm music in its corners.\n• The Character square separates fast and slow, soft and hard music.\n• Tap or drag your finger across the square to play the tracks that match that spot best.\n• Glowing dots are your tracks. An empty square means the analysis has not run yet.\n• In the ⋮ menu you can use your own picture instead of the colours; Reset colours brings them back.</string>
+    <string name="help_square_body">• The Mood square has exciting, joyful, passionate and calm music in its corners.\n• The Character square separates fast and slow, soft and hard music.\n• The Genres square has areas for rock, pop, electronic, classical, jazz and hip-hop. Within each area the more energetic tracks are at the top and calmer ones at the bottom. The genre comes from the file tag, otherwise it is estimated from the sound.\n• Tap or drag your finger across the square to play the tracks that match that spot best.\n• Glowing dots are your tracks. An empty square means the analysis has not run yet.\n• In the ⋮ menu you can use your own picture instead of the colours; Reset colours brings them back.</string>
     <string name="help_library_title">Library</string>
     <string name="help_library_body">• Tabs Tracks, Albums, Artists, Folders, Genres, Areas and NAS.\n• The search at the top looks through titles, artists and albums.\n• Track sorting can be combined (e.g. artist, then album).\n• Tap a track to play the whole list from it.</string>
     <string name="help_player_title">Player</string>

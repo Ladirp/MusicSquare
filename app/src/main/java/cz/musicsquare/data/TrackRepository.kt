@@ -75,7 +75,7 @@ class TrackRepository(
                 .filter { kind.isPlaced(it) }
                 .sortedBy { t ->
                     val dx = kind.xOf(t) - x
-                    val dy = t.moodY - y
+                    val dy = kind.yOf(t) - y
                     dx * dx + dy * dy
                 }
                 .take(limit)
