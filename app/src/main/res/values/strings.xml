@@ -241,4 +241,6 @@
     <string name="rg_news">News</string>
     <string name="rg_talk">Talk</string>
     <string name="volume">Volume</string>
+    <string name="square_custom_image">Custom square image</string>
+    <string name="square_reset_colors">Restore colours</string>
 </resources>
