@@ -38,6 +38,9 @@ class AudioEffectsManager(
     private val settings: AudioSettingsStore,
     private val scope: CoroutineScope,
 ) {
+    /** Vlastní rozšíření sterea v řetězci přehrávače (náhrada nespolehlivého systémového Virtualizeru). */
+    val stereoWidener = StereoWidener()
+
     private var dynamics: DynamicsProcessing? = null
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
@@ -56,8 +59,11 @@ class AudioEffectsManager(
             equalizer = runCatching { Equalizer(0, audioSessionId) }
                 .onFailure { Log.w(TAG, "Equalizer nedostupný", it) }.getOrNull()
         }
-        bassBoost = runCatching { BassBoost(0, audioSessionId) }.getOrNull()
-        virtualizer = runCatching { Virtualizer(0, audioSessionId) }.getOrNull()
+        // Systémové BassBoost/Virtualizer na mnoha telefonech nic nedělají. Basy proto zesilujeme
+        // vlastním EQ a prostor vlastním procesorem; systémový BassBoost jen když EQ není k dispozici.
+        if (dynamics == null && equalizer == null) {
+            bassBoost = runCatching { BassBoost(0, audioSessionId) }.getOrNull()
+        }
 
         _status.value = EffectsStatus(
             engine = when {
@@ -65,8 +71,8 @@ class AudioEffectsManager(
                 equalizer != null -> EqEngine.SYSTEM_EQUALIZER
                 else -> EqEngine.NONE
             },
-            bassBoostSupported = bassBoost?.strengthSupported == true,
-            virtualizerSupported = virtualizer?.strengthSupported == true,
+            bassBoostSupported = dynamics != null || equalizer != null || bassBoost?.strengthSupported == true,
+            virtualizerSupported = true,
         )
 
         collectJob = scope.launch {
@@ -112,7 +118,10 @@ class AudioEffectsManager(
         else sqrt(EQ_BAND_FREQUENCIES[i] * EQ_BAND_FREQUENCIES[i + 1])
 
     @Synchronized
-    private fun apply(s: AudioEffectsState) {
+    private fun apply(state: AudioEffectsState) {
+        stereoWidener.strength = if (state.enabled) state.virtualizer else 0
+        // Zvýraznění basů = zesílení nejnižších pásem EQ (až +10 dB na 31 Hz, plynule dolů ke 250 Hz)
+        val s = state.copy(gains = withBass(state.gains, if (state.enabled) state.bassBoost else 0))
         dynamics?.let { dp ->
             runCatching {
                 s.gains.forEachIndexed { i, g ->
@@ -144,16 +153,19 @@ class AudioEffectsManager(
                 bb.enabled = s.enabled && s.bassBoost > 0
             }
         }
-        virtualizer?.let { v ->
-            runCatching {
-                if (v.strengthSupported) v.setStrength(s.virtualizer.toShort())
-                v.enabled = s.enabled && s.virtualizer > 0
-            }
-        }
     }
 
     companion object {
         private const val TAG = "AudioEffects"
+
+        /** Přídavek basů v dB pro pásma 31, 62, 125 a 250 Hz při plné síle. */
+        private val BASS_CURVE = floatArrayOf(10f, 8f, 5f, 2f)
+
+        fun withBass(gains: List<Float>, strength: Int): List<Float> {
+            if (strength <= 0) return gains
+            val f = strength.coerceIn(0, 1000) / 1000f
+            return gains.mapIndexed { i, g -> g + (BASS_CURVE.getOrNull(i) ?: 0f) * f }
+        }
 
         /** Lineární interpolace zisku v logaritmické frekvenční ose. */
         fun interpolateGain(gains: List<Float>, hz: Float): Float {

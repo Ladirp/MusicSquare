@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -175,6 +176,7 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
                     onDragEnd = { vm.endKnobDrag() },
                     enabled = state.enabled,
                     accent = MoodColors.Exciting,
+                    knobSize = 96.dp,
                 )
                 RotaryKnob(
                     label = str(R.string.eq_virtualizer),
@@ -183,7 +185,9 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
                     onDragEnd = { vm.endKnobDrag() },
                     enabled = state.enabled,
                     accent = MoodColors.Calm,
+                    knobSize = 96.dp,
                 )
+                VolumeKnob()
             }
         }
         if (status.engine != EqEngine.NONE && (!status.bassBoostSupported || !status.virtualizerSupported)) {
@@ -311,5 +315,39 @@ private fun NameDialog(
             TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
+    )
+}
+
+/** Knoflík hlasitosti médií (stejná hlasitost jako tlačítka telefonu). */
+@Composable
+private fun VolumeKnob() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val am = remember { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
+    val max = remember { am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    fun read() = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 1000 / max
+    var value by remember { mutableStateOf(read()) }
+    var dragging by remember { mutableStateOf(false) }
+    // Změny tlačítky telefonu se promítnou do knoflíku
+    LaunchedEffect(Unit) {
+        while (true) {
+            if (!dragging) value = read()
+            kotlinx.coroutines.delay(400)
+        }
+    }
+    RotaryKnob(
+        label = str(R.string.volume),
+        value = value,
+        onValueChange = { v ->
+            dragging = true
+            value = v
+            val index = Math.round(v / 1000f * max)
+            if (index != am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)) {
+                am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, index, 0)
+            }
+        },
+        onDragEnd = { dragging = false },
+        enabled = true,
+        accent = MoodColors.Joyful,
+        knobSize = 96.dp,
     )
 }
