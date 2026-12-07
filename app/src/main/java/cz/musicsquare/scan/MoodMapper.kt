@@ -1,5 +1,7 @@
 package cz.musicsquare.scan
 
+import cz.musicsquare.data.db.FEATURES_VERSION
+import cz.musicsquare.data.db.SquareCoords
 import cz.musicsquare.data.db.TrackEntity
 
 /**
@@ -33,30 +35,58 @@ object MoodMapper {
         return (score + 0.075f).coerceIn(0f, 1f)
     }
 
+    /** Tvrdá (1) / jemná (0): hlasitost, ostré výšky, šumovost, zhuštěná dynamika. */
+    fun hardness(f: AudioFeatures): Float =
+        (0.30f * norm(f.rmsDb, -30f, -8f) +
+            0.20f * norm(f.highFreqRatio, 0.01f, 0.20f) +
+            0.20f * norm(f.spectralFlatness, 0.05f, 0.40f) +
+            0.20f * (1f - norm(f.dynamics, 3f, 12f)) +
+            0.10f * norm(f.zeroCrossingRate, 0.02f, 0.16f)).coerceIn(0f, 1f)
+
+    /** Složitá (1) / jednoduchá (0): pestrost harmonie, proměnlivost zvuku, nepravidelný rytmus. */
+    fun complexity(f: AudioFeatures): Float =
+        (0.35f * norm(f.chromaEntropy, 0.75f, 0.98f) +
+            0.25f * norm(f.fluxVariability, 0.5f, 1.6f) +
+            0.20f * (1f - f.pulseClarity) +
+            0.20f * norm(f.onsetRate, 0.5f, 6f)).coerceIn(0f, 1f)
+
     /**
      * Přepočítá souřadnice pro celou knihovnu. Kombinuje absolutní skóre s pořadím (percentilem)
      * v rámci knihovny, takže body pokryjí celý čtverec i u žánrově jednotné sbírky.
      */
-    fun computeLibraryCoordinates(tracks: List<TrackEntity>): Map<Long, Pair<Float, Float>> {
+    fun computeLibraryCoordinates(tracks: List<TrackEntity>): Map<Long, SquareCoords> {
         val ok = tracks.filter { it.analyzed && !it.analysisFailed }
-        val result = HashMap<Long, Pair<Float, Float>>(tracks.size)
-        val useRank = ok.size >= 8
-        val aRank = if (useRank) percentiles(ok.map { it.id to it.arousalRaw }) else emptyMap()
-        val bRank = if (useRank) percentiles(ok.map { it.id to it.brightnessRaw }) else emptyMap()
+        val v2 = ok.filter { it.featuresVersion >= FEATURES_VERSION }
+        val result = HashMap<Long, SquareCoords>(tracks.size)
+        fun moodRaw(t: TrackEntity) = t.brightnessRaw
+        val aRank = rankOrEmpty(ok) { it.arousalRaw }
+        val mRank = rankOrEmpty(ok) { moodRaw(it) }
+        val hRank = rankOrEmpty(v2) { it.hardnessRaw }
+        val cRank = rankOrEmpty(v2) { it.complexityRaw }
+        fun blend(rank: Map<Long, Float>, id: Long, raw: Float) =
+            (rank[id]?.let { 0.65f * it + 0.35f * raw } ?: raw) * 2f - 1f
         for (t in ok) {
-            val a = if (useRank) 0.65f * aRank.getValue(t.id) + 0.35f * t.arousalRaw else t.arousalRaw
-            val b = if (useRank) 0.65f * bRank.getValue(t.id) + 0.35f * t.brightnessRaw else t.brightnessRaw
-            result[t.id] = (b * 2f - 1f).coerceIn(-1f, 1f) to (a * 2f - 1f).coerceIn(-1f, 1f)
+            val current = t.featuresVersion >= FEATURES_VERSION
+            result[t.id] = SquareCoords(
+                moodX = blend(mRank, t.id, moodRaw(t)).coerceIn(-1f, 1f),
+                y = blend(aRank, t.id, t.arousalRaw).coerceIn(-1f, 1f),
+                characterX = if (current) blend(hRank, t.id, t.hardnessRaw).coerceIn(-1f, 1f) else 0f,
+                complexityX = if (current) blend(cRank, t.id, t.complexityRaw).coerceIn(-1f, 1f) else 0f,
+            )
         }
         // Neanalyzovatelné skladby (nepodporovaný kodek) – mírně rozptýlené kolem středu
         tracks.filter { it.analysisFailed }.forEach { t ->
             val h = (t.id * 2654435761L).toInt()
             val jx = ((h and 0xFF) / 255f - 0.5f) * 0.3f
             val jy = (((h shr 8) and 0xFF) / 255f - 0.5f) * 0.3f
-            result[t.id] = jx to jy
+            result[t.id] = SquareCoords(jx, jy, jx, jx)
         }
         return result
     }
+
+    /** Percentily v rámci knihovny (při málo skladbách prázdné – použije se absolutní skóre). */
+    private fun rankOrEmpty(list: List<TrackEntity>, value: (TrackEntity) -> Float): Map<Long, Float> =
+        if (list.size >= 8) percentiles(list.map { it.id to value(it) }) else emptyMap()
 
     private fun percentiles(values: List<Pair<Long, Float>>): Map<Long, Float> {
         val sorted = values.sortedBy { it.second }

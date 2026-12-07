@@ -1,10 +1,10 @@
-# Hudební čtverec (MusicSquare)
+# SquarePlayer (dříve Hudební čtverec)
 
 Nativní hudební přehrávač pro Android inspirovaný funkcí „Music Square“ – skladby se rozmístí do barevného čtverce podle nálady a jedním dotykem pustíte hudbu, která se k ní hodí.
 
 ## Funkce
 
-- **Hudební čtverec** – interaktivní mřížka 6×6 (Jetpack Compose Canvas) s rohy *Vzrušující*, *Radostná*, *Vášnivá*, *Klidná*, zářícími body vaší knihovny a jemnou haptickou odezvou. Klepnutí nebo tažení vytvoří frontu seřazenou podle euklidovské vzdálenosti.
+- **Tři čtverce** – Nálada, Charakter (rychlá/pomalá × jemná/tvrdá) a Složitost (rychlá/pomalá × jednoduchá/složitá); interaktivní mřížka 6×6 (Jetpack Compose Canvas) s rohy *Vzrušující*, *Radostná*, *Vášnivá*, *Klidná*, zářícími body vaší knihovny a jemnou haptickou odezvou. Klepnutí nebo tažení vytvoří frontu seřazenou podle euklidovské vzdálenosti.
 - **Lokální DSP analýza** – z každé skladby se dekóduje 15 s PCM (MediaExtractor + MediaCodec) a spočítá se:
   - tempo (BPM) autokorelací obálky nástupů (spectral flux),
   - RMS energie a dynamika,
@@ -18,7 +18,7 @@ Nativní hudební přehrávač pro Android inspirovaný funkcí „Music Square�
 
 Tlačítko **Pozvat** (na obrazovce čtverce a v knihovně) otevře systémové sdílení se zprávou a odkazem na stránku vydání `Latest&Greatest`. Odkaz se při sestavení v GitHub Actions odvodí z názvu repozitáře. Aby fungoval i ostatním, musí být repozitář **veřejný**.
 
-**Automatické aktualizace:** při otevření aplikace se zkontroluje vydání `Latest&Greatest` na GitHubu. Je-li tam novější sestavení (vyšší `versionCode` uvedený v poznámkách k vydání), aplikace nabídne stažení a instalaci. Při první instalaci aktualizace je potřeba povolit „Instalovat neznámé aplikace“ pro Hudební čtverec.
+**Automatické aktualizace:** při otevření aplikace se zkontroluje vydání `Latest&Greatest` na GitHubu. Je-li tam novější sestavení (vyšší `versionCode` uvedený v poznámkách k vydání), aplikace nabídne stažení a instalaci. Při první instalaci aktualizace je potřeba povolit „Instalovat neznámé aplikace“ pro SquarePlayer.
 
 ## Podporované formáty
 

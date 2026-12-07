@@ -103,7 +103,7 @@ object AppUpdater {
     fun startDownload(context: Context, info: UpdateInfo): Long {
         apkFile(context).delete()
         val request = DownloadManager.Request(Uri.parse(info.apkUrl))
-            .setTitle("Hudební čtverec ${info.versionName}")
+            .setTitle("SquarePlayer ${info.versionName}")
             .setDescription("Stahování aktualizace")
             .setMimeType(APK_MIME)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)

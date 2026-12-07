@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import cz.musicsquare.MusicSquareApp
+import cz.musicsquare.data.db.FEATURES_VERSION
 import cz.musicsquare.data.db.contentUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,7 +50,7 @@ class LibraryScanWorker(
                 }
                 val features = clip?.let { FeatureExtractor.extract(it.samples, it.sampleRate) }
                 if (features == null) {
-                    track.copy(analyzed = true, analysisFailed = true)
+                    track.copy(analyzed = true, analysisFailed = true, featuresVersion = FEATURES_VERSION)
                 } else {
                     track.copy(
                         analyzed = true,
@@ -63,6 +64,9 @@ class LibraryScanWorker(
                         onsetRate = features.onsetRate,
                         arousalRaw = MoodMapper.arousal(features),
                         brightnessRaw = MoodMapper.brightness(features),
+                        hardnessRaw = MoodMapper.hardness(features),
+                        complexityRaw = MoodMapper.complexity(features),
+                        featuresVersion = FEATURES_VERSION,
                     )
                 }
             }

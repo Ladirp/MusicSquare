@@ -58,7 +58,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import cz.musicsquare.data.SquareKind
 import cz.musicsquare.data.db.TrackEntity
+import androidx.compose.material3.FilterChip
 import cz.musicsquare.scan.ScanState
 import cz.musicsquare.ui.components.ScanProgressCard
 import cz.musicsquare.ui.theme.LocalEInk
@@ -74,6 +76,26 @@ fun moodColor(x: Float, y: Float): Color {
     val top = lerp(MoodColors.Exciting, MoodColors.Joyful, u)
     val bottom = lerp(MoodColors.Passionate, MoodColors.Calm, u)
     return lerp(top, bottom, v)
+}
+
+/** Slovní popis vybraného bodu ve zvoleném čtverci. */
+fun squareLabel(kind: SquareKind, x: Float, y: Float): String {
+    if (kind == SquareKind.Mood) return moodLabel(x, y)
+    val speed = when {
+        y > 0.5f -> "velmi rychlá"
+        y > 0.1f -> "rychlejší"
+        y > -0.1f -> "středně rychlá"
+        y > -0.5f -> "pomalejší"
+        else -> "velmi pomalá"
+    }
+    val side = when {
+        x > 0.5f -> "výrazně " + kind.rightLabel.lowercase()
+        x > 0.1f -> kind.rightLabel.lowercase()
+        x > -0.1f -> "něco mezi"
+        x > -0.5f -> kind.leftLabel.lowercase()
+        else -> "výrazně " + kind.leftLabel.lowercase()
+    }
+    return "Hudba: $speed · $side"
 }
 
 /** Slovní popis nálady pro vybraný bod. */
@@ -98,10 +120,14 @@ fun MusicSquareScreen(
     tracks: List<TrackEntity>,
     scanState: ScanState,
     selected: Pair<Float, Float>?,
+    kind: SquareKind,
+    onKindChange: (SquareKind) -> Unit,
     onPick: (Float, Float) -> Int,
     modifier: Modifier = Modifier,
 ) {
     val analyzed = remember(tracks) { tracks.filter { it.analyzed } }
+    val placed = remember(tracks, kind) { tracks.filter { kind.isPlaced(it) } }
+    val waiting = analyzed.size - placed.size
     var lastQueueSize by remember { mutableStateOf<Int?>(null) }
 
     Column(
@@ -115,7 +141,7 @@ fun MusicSquareScreen(
         val context = LocalContext.current
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Hudební čtverec",
+                "SquarePlayer",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
@@ -126,8 +152,21 @@ fun MusicSquareScreen(
                 Text("Pozvat")
             }
         }
+        // Přepínač čtverců
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            SquareKind.entries.forEach { k ->
+                FilterChip(
+                    selected = k == kind,
+                    onClick = { onKindChange(k) },
+                    label = { Text(k.label) },
+                )
+            }
+        }
         Text(
-            "Klepněte nebo táhněte prstem po čtverci – přehraje se hudba, která odpovídá zvolené náladě.",
+            "${kind.description}. Klepněte nebo táhněte prstem po čtverci – přehraje se hudba, která odpovídá zvolenému místu.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
@@ -135,8 +174,19 @@ fun MusicSquareScreen(
 
         ScanProgressCard(scanState, analyzedCount = analyzed.size, totalCount = tracks.size)
 
+        if (kind != SquareKind.Mood && waiting > 0) {
+            Text(
+                "${waiting} skladeb ještě nemá analýzu pro tento čtverec. V Knihovně klepněte na Analyzovat.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
         MoodSquare(
-            tracks = analyzed,
+            tracks = placed,
+            kind = kind,
             selected = selected,
             onPick = { x, y -> lastQueueSize = onPick(x, y) },
             modifier = Modifier
@@ -146,9 +196,9 @@ fun MusicSquareScreen(
         )
 
         val info = selected?.let { (x, y) ->
-            moodLabel(x, y) + (lastQueueSize?.let { "\nVe frontě: $it skladeb" } ?: "")
-        } ?: if (analyzed.isEmpty()) "Zatím nejsou analyzované žádné skladby." else
-            "V knihovně je ${analyzed.size} analyzovaných skladeb."
+            squareLabel(kind, x, y) + (lastQueueSize?.let { "\nVe frontě: $it skladeb" } ?: "")
+        } ?: if (placed.isEmpty()) "Zatím tu nejsou žádné analyzované skladby." else
+            "Ve čtverci je ${placed.size} skladeb."
         Text(
             info,
             style = MaterialTheme.typography.bodyLarge,
@@ -162,6 +212,7 @@ fun MusicSquareScreen(
 @Composable
 private fun MoodSquare(
     tracks: List<TrackEntity>,
+    kind: SquareKind,
     selected: Pair<Float, Float>?,
     onPick: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -318,12 +369,12 @@ private fun MoodSquare(
                 // E-ink: černé body s bílým lemem, bez záře
                 val r = with(density) { 2.6.dp.toPx() }
                 for (t in tracks) {
-                    val c = Offset((t.moodX + 1f) / 2f * w, (1f - t.moodY) / 2f * h)
+                    val c = Offset((kind.xOf(t) + 1f) / 2f * w, (1f - t.moodY) / 2f * h)
                     drawCircle(Color.White, radius = r + with(density) { 1.2.dp.toPx() }, center = c)
                     drawCircle(Color.Black, radius = r, center = c)
                 }
             } else for (t in tracks) {
-                val c = Offset((t.moodX + 1f) / 2f * w, (1f - t.moodY) / 2f * h)
+                val c = Offset((kind.xOf(t) + 1f) / 2f * w, (1f - t.moodY) / 2f * h)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color.White.copy(alpha = 0.45f * pulse), Color.Transparent),
@@ -360,10 +411,19 @@ private fun MoodSquare(
             }
         }
 
-        CornerLabel("Vzrušující", MoodColors.Exciting, Modifier.align(Alignment.TopStart))
-        CornerLabel("Radostná", MoodColors.Joyful, Modifier.align(Alignment.TopEnd))
-        CornerLabel("Vášnivá", MoodColors.Passionate, Modifier.align(Alignment.BottomStart))
-        CornerLabel("Klidná", MoodColors.Calm, Modifier.align(Alignment.BottomEnd))
+        if (kind == SquareKind.Mood) {
+            CornerLabel("Vzrušující", MoodColors.Exciting, Modifier.align(Alignment.TopStart))
+            CornerLabel("Radostná", MoodColors.Joyful, Modifier.align(Alignment.TopEnd))
+            CornerLabel("Vášnivá", MoodColors.Passionate, Modifier.align(Alignment.BottomStart))
+            CornerLabel("Klidná", MoodColors.Calm, Modifier.align(Alignment.BottomEnd))
+        }
+        else {
+            // Popisky os: nahoře rychlá, dole pomalá, vlevo/vpravo podle druhu čtverce
+            CornerLabel("Rychlá", Color.Unspecified, Modifier.align(Alignment.TopCenter))
+            CornerLabel("Pomalá", Color.Unspecified, Modifier.align(Alignment.BottomCenter))
+            CornerLabel(kind.leftLabel, Color.Unspecified, Modifier.align(Alignment.CenterStart))
+            CornerLabel(kind.rightLabel, Color.Unspecified, Modifier.align(Alignment.CenterEnd))
+        }
     }
 }
 

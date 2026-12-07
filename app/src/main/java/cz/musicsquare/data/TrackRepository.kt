@@ -59,16 +59,22 @@ class TrackRepository(
     suspend fun recomputeMoodCoordinates() = withContext(Dispatchers.Default) {
         val all = dao.getAll()
         val coords = MoodMapper.computeLibraryCoordinates(all)
-        dao.updateMoods(coords)
+        dao.updateAllCoords(coords)
     }
 
     companion object {
-        /** Seřadí skladby podle euklidovské vzdálenosti od bodu (x, y) ve čtverci. */
-        fun nearestTo(tracks: List<TrackEntity>, x: Float, y: Float, limit: Int = 100): List<TrackEntity> =
+        /** Seřadí skladby podle euklidovské vzdálenosti od bodu (x, y) ve zvoleném čtverci. */
+        fun nearestTo(
+            tracks: List<TrackEntity>,
+            x: Float,
+            y: Float,
+            limit: Int = 100,
+            kind: SquareKind = SquareKind.Mood,
+        ): List<TrackEntity> =
             tracks.asSequence()
-                .filter { it.analyzed }
+                .filter { kind.isPlaced(it) }
                 .sortedBy { t ->
-                    val dx = t.moodX - x
+                    val dx = kind.xOf(t) - x
                     val dy = t.moodY - y
                     dx * dx + dy * dy
                 }

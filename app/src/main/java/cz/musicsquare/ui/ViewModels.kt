@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cz.musicsquare.AppContainer
 import cz.musicsquare.MusicSquareApp
+import cz.musicsquare.data.SquareKind
 import cz.musicsquare.data.TrackRepository
 import cz.musicsquare.data.db.TrackEntity
 import cz.musicsquare.data.settings.AudioEffectsState
@@ -61,6 +62,16 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     /** Vybraný bod ve čtverci (x, y v rozsahu -1..1), null = nic nevybráno. */
     val selectedPoint = MutableStateFlow<Pair<Float, Float>?>(null)
 
+    /** Zobrazený čtverec (Nálada / Charakter / Složitost). */
+    val squareKind = MutableStateFlow(SquareKind.Mood)
+
+    fun selectSquare(kind: SquareKind) {
+        if (squareKind.value != kind) {
+            squareKind.value = kind
+            selectedPoint.value = null
+        }
+    }
+
     fun onPermissionGranted() {
         c.playerConnection.connect()
         // Výsledky analýzy jsou uložené v databázi. Automaticky se knihovna prohledá jen
@@ -77,7 +88,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     /** Vygeneruje frontu seřazenou podle vzdálenosti od bodu a spustí ji. Vrací počet skladeb. */
     fun playMood(x: Float, y: Float): Int {
         selectedPoint.value = x to y
-        val queue = TrackRepository.nearestTo(tracks.value, x, y, limit = 100)
+        val queue = TrackRepository.nearestTo(tracks.value, x, y, limit = 100, kind = squareKind.value)
         c.playerConnection.playTracks(queue)
         return queue.size
     }

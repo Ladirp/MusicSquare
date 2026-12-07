@@ -88,7 +88,7 @@ import java.util.Locale
 // ---------------------------------------------------------------------------
 
 private enum class LibraryTab(val label: String) {
-    Tracks("Skladby"), Albums("Alba"), Artists("Interpreti"), Folders("Složky"), Moods("Nálady")
+    Tracks("Skladby"), Albums("Alba"), Artists("Interpreti"), Folders("Složky"), Moods("Oblasti")
 }
 
 /** Kritéria řazení skladeb. Lze jich kombinovat několik za sebou. */
@@ -502,7 +502,7 @@ private fun PendingAnalysisCard(pending: Int, onAnalyze: () -> Unit) {
     ) {
         Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${skladeb(pending)} čeká na analýzu nálady",
+                "${skladeb(pending)} čeká na analýzu zvuku",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.weight(1f),
@@ -761,7 +761,7 @@ private fun MoodList(moods: List<TrackGroup>, analyzedCount: Int, allCount: Int,
     ) {
         item {
             Text(
-                "Skladby rozdělené podle oblasti v Hudebním čtverci. Uvnitř nálady jsou seřazené od nejtypičtějších.",
+                "Skladby rozdělené podle oblastí čtverce Nálada (Vzrušující, Radostná, Vyvážená, Vášnivá, Klidná). Uvnitř oblasti jsou seřazené od nejtypičtějších.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),

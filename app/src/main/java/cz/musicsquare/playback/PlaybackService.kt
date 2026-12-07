@@ -131,7 +131,7 @@ class PlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<MediaItem>> =
-            Futures.immediateFuture(LibraryResult.ofItem(browsableFolder(ROOT_ID, "Hudební čtverec"), params))
+            Futures.immediateFuture(LibraryResult.ofItem(browsableFolder(ROOT_ID, "SquarePlayer"), params))
 
         override fun onGetItem(
             session: MediaLibrarySession,

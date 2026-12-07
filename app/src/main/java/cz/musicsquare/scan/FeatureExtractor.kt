@@ -18,6 +18,14 @@ data class AudioFeatures(
     val bassRatio: Float,
     val onsetRate: Float,
     val pulseClarity: Float,
+    /** Podíl energie nad 4 kHz (ostrost, činely, zkreslení). */
+    val highFreqRatio: Float = 0f,
+    /** Spektrální plochost 0..1 (0 = tónové, 1 = šumové / zkreslené). */
+    val spectralFlatness: Float = 0f,
+    /** Proměnlivost spektrálního toku (kolik se ve zvuku děje). */
+    val fluxVariability: Float = 0f,
+    /** Entropie chromagramu 0..1 (pestrost tónů / harmonie). */
+    val chromaEntropy: Float = 0f,
 )
 
 /**
@@ -51,6 +59,19 @@ object FeatureExtractor {
         var totalEnergySum = 0.0
         var zcrSum = 0.0
         var rmsSum = 0.0
+        var hfSum = 0.0
+        var flatSum = 0.0
+        var flatWeight = 0.0
+        val chroma = DoubleArray(12)
+        val hfBin = (4000f / binHz).toInt()
+        val chromaLo = (200f / binHz).toInt().coerceAtLeast(1)
+        val chromaHi = (5000f / binHz).toInt().coerceAtMost(FRAME / 2)
+        val pitchClassOf = IntArray(FRAME / 2 + 1) { k ->
+            if (k < chromaLo || k > chromaHi) -1 else {
+                val midi = Math.round(12.0 * log2(k * binHz / 440.0)).toInt() + 69
+                ((midi % 12) + 12) % 12
+            }
+        }
 
         for (f in 0 until frameCount) {
             val off = f * HOP
@@ -74,6 +95,8 @@ object FeatureExtractor {
             var bass = 0.0
             var total = 0.0
             var fl = 0f
+            var logSum = 0.0
+            var hf = 0.0
             for (k in 1 until mag.size) {
                 val m = mag[k]
                 num += k * binHz * m
@@ -81,6 +104,10 @@ object FeatureExtractor {
                 val p = m * m
                 total += p
                 if (k <= bassBin) bass += p
+                if (k >= hfBin) hf += p
+                logSum += ln(m + 1e-9)
+                val pc = pitchClassOf[k]
+                if (pc >= 0) chroma[pc] += m * rms
                 val lm = ln(1f + 100f * m)
                 val d = lm - prevLogMag[k]
                 if (d > 0) fl += d
@@ -94,6 +121,14 @@ object FeatureExtractor {
             }
             bassSum += bass
             totalEnergySum += total
+            hfSum += hf
+            val bins = mag.size - 1
+            if (den > 1e-6) {
+                val geo = exp(logSum / bins)
+                val arith = den / bins
+                flatSum += (geo / arith).coerceIn(0.0, 1.0) * rms
+                flatWeight += rms
+            }
         }
 
         val meanRms = rmsSum / frameCount
@@ -113,7 +148,24 @@ object FeatureExtractor {
         val (bpm, clarity) = estimateTempo(onsetEnv, frameRate)
         val onsetRate = countOnsets(onsetEnv) / (frameCount / frameRate)
 
+        val highFreqRatio = if (totalEnergySum > 0) (hfSum / totalEnergySum).toFloat() else 0f
+        val flatness = if (flatWeight > 0) (flatSum / flatWeight).toFloat() else 0f
+        val fluxMean = flux.average()
+        val fluxVar = if (fluxMean > 1e-9) {
+            (sqrt(flux.sumOf { (it - fluxMean) * (it - fluxMean) } / flux.size) / fluxMean).toFloat()
+        } else 0f
+        val chromaSum = chroma.sum()
+        val chromaEntropy = if (chromaSum > 1e-9) {
+            var h = 0.0
+            for (c in chroma) { val p = c / chromaSum; if (p > 1e-12) h -= p * ln(p) }
+            (h / ln(12.0)).toFloat()
+        } else 0f
+
         return AudioFeatures(
+            highFreqRatio = highFreqRatio,
+            spectralFlatness = flatness,
+            fluxVariability = fluxVar,
+            chromaEntropy = chromaEntropy,
             bpm = bpm,
             rmsDb = rmsDb,
             dynamics = dynamics,
