@@ -3,6 +3,19 @@ package cz.musicsquare.ui.square
 import cz.musicsquare.R
 import cz.musicsquare.str
 import cz.musicsquare.plural
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.launch
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -145,6 +158,17 @@ fun MusicSquareScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        // Vlastní obrázek čtverce: verze se zvýší po změně, aby se obrázek načetl znovu
+        var bgVersion by remember { mutableIntStateOf(0) }
+        var background by remember { mutableStateOf<ImageBitmap?>(null) }
+        LaunchedEffect(kind, bgVersion) { background = SquareBackground.load(context, kind) }
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) scope.launch {
+                if (SquareBackground.save(context, kind, uri)) bgVersion++
+            }
+        }
+        var menuOpen by remember { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "SquarePlayer",
@@ -156,6 +180,32 @@ fun MusicSquareScreen(
                 Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(str(R.string.invite))
+            }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = str(R.string.more_options))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(str(R.string.square_custom_image)) },
+                        leadingIcon = { Icon(Icons.Filled.Image, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                    )
+                    if (background != null) {
+                        DropdownMenuItem(
+                            text = { Text(str(R.string.square_reset_colors)) },
+                            leadingIcon = { Icon(Icons.Filled.Palette, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                SquareBackground.reset(context, kind)
+                                bgVersion++
+                            },
+                        )
+                    }
+                }
             }
         }
         // Přepínač čtverců
@@ -190,13 +240,14 @@ fun MusicSquareScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(6.dp))
-                Button(onClick = onAnalyze) { Text("Analyzovat") }
+                Button(onClick = onAnalyze) { Text(str(R.string.analyze)) }
             }
         }
 
         MoodSquare(
             tracks = placed,
             kind = kind,
+            background = background,
             selected = selected,
             onPick = { x, y -> lastQueueSize = onPick(x, y) },
             modifier = Modifier
@@ -223,6 +274,7 @@ fun MusicSquareScreen(
 private fun MoodSquare(
     tracks: List<TrackEntity>,
     kind: SquareKind,
+    background: ImageBitmap?,
     selected: Pair<Float, Float>?,
     onPick: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -323,8 +375,33 @@ private fun MoodSquare(
                 cy * GRID + cx
             } ?: -1
 
+            // 1a) Vlastní obrázek místo barev: obrázek + jemná mřížka pro orientaci
+            if (background != null) {
+                drawImage(
+                    background,
+                    dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()),
+                )
+                drawRect(Color.Black.copy(alpha = if (eInk) 0.08f else 0.22f))
+                val line = if (eInk) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.22f)
+                for (i in 1 until GRID) {
+                    drawLine(line, Offset(i * cellW, 0f), Offset(i * cellW, h), strokeWidth = with(density) { 1.dp.toPx() })
+                    drawLine(line, Offset(0f, i * cellH), Offset(w, i * cellH), strokeWidth = with(density) { 1.dp.toPx() })
+                }
+                if (activeCell >= 0) {
+                    val col = activeCell % GRID
+                    val row = activeCell / GRID
+                    drawRoundRect(
+                        color = if (eInk) Color.Black else Color.White.copy(alpha = 0.9f),
+                        topLeft = Offset(col * cellW + gap / 2, row * cellH + gap / 2),
+                        size = Size(cellW - gap, cellH - gap),
+                        cornerRadius = corner,
+                        style = Stroke(width = with(density) { 2.dp.toPx() }),
+                    )
+                }
+            }
+
             // 1) Barevná mřížka s jemným přechodem uvnitř buněk
-            for (row in 0 until GRID) {
+            if (background == null) for (row in 0 until GRID) {
                 for (col in 0 until GRID) {
                     val left = col * cellW
                     val top = row * cellH
@@ -367,7 +444,7 @@ private fun MoodSquare(
                 }
             }
 
-            if (!eInk) {
+            if (!eInk && background == null) {
                 // Ztmavení, aby body vynikly
                 drawRect(Color.Black.copy(alpha = 0.18f))
             }

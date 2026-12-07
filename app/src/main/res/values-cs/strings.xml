@@ -246,4 +246,6 @@
     <string name="rg_news">Zprávy</string>
     <string name="rg_talk">Mluvené slovo</string>
     <string name="volume">Hlasitost</string>
+    <string name="square_custom_image">Vlastní obrázek čtverce</string>
+    <string name="square_reset_colors">Vrátit barvy</string>
 </resources>
