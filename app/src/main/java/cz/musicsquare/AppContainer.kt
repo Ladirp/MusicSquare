@@ -7,6 +7,7 @@ import cz.musicsquare.data.TrackRepository
 import cz.musicsquare.data.db.AppDatabase
 import cz.musicsquare.data.settings.AudioSettingsStore
 import cz.musicsquare.playback.PlayerConnection
+import cz.musicsquare.radio.RadioRepository
 import cz.musicsquare.scan.MediaStoreScanner
 import cz.musicsquare.scan.ScanManager
 import kotlinx.coroutines.CoroutineScope
@@ -26,5 +27,6 @@ class AppContainer(context: Context) {
     val effectsManager: AudioEffectsManager by lazy { AudioEffectsManager(audioSettings, appScope) }
     val scanManager: ScanManager by lazy { ScanManager(appContext) }
     val playerConnection: PlayerConnection by lazy { PlayerConnection(appContext, appScope) }
+    val radioRepository: RadioRepository by lazy { RadioRepository(appContext) }
     val wmaTranscoder: WmaTranscoder by lazy { WmaTranscoder(appContext) }
 }

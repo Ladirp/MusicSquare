@@ -138,6 +138,8 @@ class PlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String,
         ): ListenableFuture<LibraryResult<MediaItem>> = serviceScope.future {
+            if (mediaId == RADIO_FOLDER_ID) return@future LibraryResult.ofItem(browsableFolder(RADIO_FOLDER_ID, "Oblíbená rádia"), null)
+            radioFromFavorites(mediaId)?.let { return@future LibraryResult.ofItem(it, null) }
             val folder = FOLDERS.firstOrNull { it.id == mediaId }
             if (folder != null) return@future LibraryResult.ofItem(browsableFolder(folder.id, folder.title), null)
             val track = trackIdOf(mediaId)?.let { container.trackRepository.getByIds(listOf(it)).firstOrNull() }
@@ -154,7 +156,10 @@ class PlaybackService : MediaLibraryService() {
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = serviceScope.future {
             val items: List<MediaItem> = if (parentId == ROOT_ID) {
-                FOLDERS.map { browsableFolder(it.id, it.title, it.subtitle) }
+                FOLDERS.map { browsableFolder(it.id, it.title, it.subtitle) } +
+                    browsableFolder(RADIO_FOLDER_ID, "Oblíbená rádia", "Internetová rádia")
+            } else if (parentId == RADIO_FOLDER_ID) {
+                container.radioRepository.favorites.value.map { it.toMediaItem() }
             } else {
                 childrenOf(parentId).map { it.toMediaItem("$parentId|${it.id}") }
             }
@@ -169,6 +174,8 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> = serviceScope.future {
+            val radios = mediaItems.mapNotNull { it.resolveRadio() ?: radioFromFavorites(it.mediaId) }
+            if (radios.isNotEmpty()) return@future radios.toMutableList()
             val ids = mediaItems.mapNotNull { trackIdOf(it.mediaId) }
             container.trackRepository.getByIds(ids).map { it.toMediaItem() }.toMutableList()
         }
@@ -182,7 +189,10 @@ class PlaybackService : MediaLibraryService() {
             startPositionMs: Long,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = serviceScope.future {
             val single = mediaItems.singleOrNull()?.mediaId
-            if (single != null && single.contains('|')) {
+            val radios = mediaItems.mapNotNull { it.resolveRadio() ?: radioFromFavorites(it.mediaId) }
+            if (radios.isNotEmpty()) {
+                MediaSession.MediaItemsWithStartPosition(radios, startIndex.coerceIn(0, radios.lastIndex), C.TIME_UNSET)
+            } else if (single != null && single.contains('|')) {
                 val parent = single.substringBefore('|')
                 val trackId = single.substringAfter('|').toLongOrNull()
                 val list = childrenOf(parent)
@@ -210,12 +220,18 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Stanice vybraná v Android Auto (bez adresy proudu) se dohledá mezi oblíbenými. */
+    private fun radioFromFavorites(mediaId: String): MediaItem? =
+        if (isRadioId(mediaId)) container.radioRepository.byUuid(mediaId.removePrefix(RADIO_PREFIX))?.toMediaItem()
+        else null
+
     private fun trackIdOf(mediaId: String): Long? = mediaId.substringAfterLast('|').toLongOrNull()
 
     private data class Folder(val id: String, val title: String, val subtitle: String?, val x: Float?, val y: Float?)
 
     companion object {
         private const val ROOT_ID = "root"
+        private const val RADIO_FOLDER_ID = "radio_favorites"
         private val FOLDERS = listOf(
             Folder("mood_tl", "Vzrušující", "Energické a rychlé", -0.8f, 0.8f),
             Folder("mood_tr", "Radostná", "Jasné a svižné", 0.8f, 0.8f),

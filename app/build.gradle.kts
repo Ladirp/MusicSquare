@@ -130,6 +130,7 @@ dependencies {
 
     // Přehrávání: Media3 ExoPlayer + MediaSession + FFmpeg dekodér (FLAC, ALAC, OPUS, ...)
     implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.common)
     implementation(libs.jellyfin.media3.ffmpeg.decoder)

@@ -36,6 +36,8 @@ data class PlayerUiState(
     val queueIndex: Int = 0,
     val queueSize: Int = 0,
     val error: String? = null,
+    /** Hraje internetové rádio (živé vysílání bez posuvníku a fronty). */
+    val isRadio: Boolean = false,
 )
 
 /**
@@ -61,7 +63,8 @@ class PlayerConnection(
         }
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-            _state.value = _state.value.copy(error = "Skladbu nelze přehrát (${error.errorCodeName})")
+            val what = if (isRadioId(currentController?.currentMediaItem?.mediaId)) "Stanici" else "Skladbu"
+            _state.value = _state.value.copy(error = "$what nelze přehrát (${error.errorCodeName})")
             // Přeskočíme nepřehratelnou skladbu
             currentController?.let { c ->
                 if (c.hasNextMediaItem()) { c.seekToNextMediaItem(); c.prepare(); c.play() }
@@ -106,6 +109,18 @@ class PlayerConnection(
         }
     }
 
+    /** Spustí stanici internetového rádia (nahradí frontu). */
+    fun playRadio(station: cz.musicsquare.radio.RadioStation) {
+        withController { c ->
+            c.setMediaItem(station.toMediaItem())
+            c.repeatMode = Player.REPEAT_MODE_OFF
+            c.shuffleModeEnabled = false
+            c.prepare()
+            c.play()
+            _state.value = _state.value.copy(error = null)
+        }
+    }
+
     fun togglePlayPause() = withController { c ->
         if (c.isPlaying) c.pause() else {
             if (c.playbackState == Player.STATE_IDLE) c.prepare()
@@ -137,12 +152,17 @@ class PlayerConnection(
     private fun refresh(player: Player) {
         val item: MediaItem? = player.currentMediaItem
         val md = player.mediaMetadata
+        val radio = isRadioId(item?.mediaId)
+        // U rádia: title = právě hraná skladba z proudu (ICY), artist = název stanice
+        val streamTitle = md.title?.toString()?.trim().orEmpty()
+        val station = md.artist?.toString().orEmpty()
         _state.value = _state.value.copy(
             connected = true,
             hasMedia = item != null,
             mediaId = item?.mediaId,
-            title = md.title?.toString() ?: "",
-            artist = md.artist?.toString() ?: "",
+            isRadio = radio,
+            title = if (radio) streamTitle.ifBlank { station } else md.title?.toString() ?: "",
+            artist = if (radio) (if (streamTitle.isBlank()) "Živé vysílání" else station) else md.artist?.toString() ?: "",
             album = md.albumTitle?.toString() ?: "",
             artworkUri = md.artworkUri,
             isPlaying = player.isPlaying,
