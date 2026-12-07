@@ -42,11 +42,15 @@ class RadioBrowserApi {
 
     /**
      * Hledání s filtry: země (ISO kód, null = celý svět), žánr (tag, null = vše) a text v názvu.
+     * [order]: "clickcount" = nejvíc poslechů za posledních 24 h, "votes" = nejvíc hlasů (dlouhodobá obliba).
      * Když text v názvu nic nenajde a žánr není zvolený, zkusí se text jako styl (tag).
      */
-    suspend fun search(query: String?, countryCode: String?, tag: String?, limit: Int = 100): List<RadioStation> {
+    suspend fun search(
+        query: String?, countryCode: String?, tag: String?,
+        order: String = "votes", limit: Int = 100,
+    ): List<RadioStation> {
         val params = buildMap {
-            put("order", "votes"); put("reverse", "true"); put("hidebroken", "true"); put("limit", limit.toString())
+            put("order", order); put("reverse", "true"); put("hidebroken", "true"); put("limit", limit.toString())
             countryCode?.let { put("countrycode", it) }
             tag?.let { put("tag", it) }
         }

@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Favorite
@@ -117,6 +119,19 @@ fun RadioScreen(vm: RadioViewModel) {
                 )
             }
         }
+        // Řazení: nejposlouchanější teď / nejoblíbenější
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            RadioSort.entries.forEach { so ->
+                FilterChip(
+                    selected = state.sort == so,
+                    onClick = { vm.selectSort(so) },
+                    label = { Text(so.label) },
+                )
+            }
+        }
         if (showCountries) {
             CountryDialog(
                 countries = vm.countries.collectAsStateWithLifecycle().value,
@@ -145,7 +160,7 @@ fun RadioScreen(vm: RadioViewModel) {
                     state.genre?.label,
                 ).joinToString(" · ")
                 SectionHeader(
-                    if (state.query.trim().length < 2) str(R.string.radio_top, filters)
+                    if (state.query.trim().length < 2) str(state.sort.headerRes, filters)
                     else str(R.string.search_results) + " · " + filters
                 )
             }
@@ -172,8 +187,10 @@ fun RadioScreen(vm: RadioViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                else -> items(state.results, key = { "r_" + it.uuid }) { st ->
-                    StationRow(st, st.uuid in favIds, st.uuid == playingUuid && player.isPlaying, vm::play, vm::toggleFavorite)
+                else -> itemsIndexed(state.results, key = { _, st -> "r_" + st.uuid }) { i, st ->
+                    // Prvních 10 stanic (bez hledaného textu) je očíslovaných jako žebříček.
+                    val rank = if (state.query.trim().length < 2 && i < RADIO_TOP_N) i + 1 else null
+                    StationRow(st, st.uuid in favIds, st.uuid == playingUuid && player.isPlaying, vm::play, vm::toggleFavorite, rank)
                 }
             }
         }
@@ -197,6 +214,7 @@ private fun StationRow(
     playing: Boolean,
     onPlay: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
+    rank: Int? = null,
 ) {
     Row(
         Modifier
@@ -205,6 +223,17 @@ private fun StationRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (rank != null) {
+            Text(
+                rank.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (rank <= 3) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.width(28.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+        }
         Artwork(station.favicon.ifBlank { null }, 48.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

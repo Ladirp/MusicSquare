@@ -35,6 +35,19 @@ enum class RadioGenre(val tag: String, private val labelRes: Int) {
     val label: String get() = str(labelRes)
 }
 
+/** Řazení stanic. [order] = parametr katalogu Radio Browser. */
+enum class RadioSort(val order: String, private val labelRes: Int, val headerRes: Int) {
+    /** Nejvíc poslechů za posledních 24 hodin – nejblíž „kolik lidí to teď poslouchá“. */
+    Listened("clickcount", R.string.radio_sort_listened, R.string.radio_top_listened),
+    /** Nejvíc hlasů – dlouhodobě nejoblíbenější. */
+    Votes("votes", R.string.radio_sort_votes, R.string.radio_top_votes);
+
+    val label: String get() = str(labelRes)
+}
+
+/** Kolik prvních stanic se očísluje jako žebříček. */
+const val RADIO_TOP_N = 10
+
 data class RadioCountry(val code: String, val stations: Int) {
     val name: String get() = countryName(code)
 }
@@ -48,6 +61,7 @@ data class RadioUiState(
     val country: String? = null,
     /** Zvolený žánr, null = všechny. */
     val genre: RadioGenre? = null,
+    val sort: RadioSort = RadioSort.Listened,
     val loading: Boolean = false,
     val results: List<RadioStation> = emptyList(),
     val error: String? = null,
@@ -90,6 +104,12 @@ class RadioViewModel(private val c: AppContainer) : ViewModel() {
         reload()
     }
 
+    fun selectSort(sort: RadioSort) {
+        if (_state.value.sort == sort) return
+        _state.value = _state.value.copy(sort = sort)
+        reload()
+    }
+
     fun loadCountries() {
         if (_countries.value.isNotEmpty()) return
         viewModelScope.launch {
@@ -113,7 +133,7 @@ class RadioViewModel(private val c: AppContainer) : ViewModel() {
         val s = _state.value
         val q = s.query.trim().takeIf { it.length >= 2 }
         _state.value = s.copy(loading = true, error = null)
-        val result = runCatching { repo.api.search(q, s.country, s.genre?.tag) }
+        val result = runCatching { repo.api.search(q, s.country, s.genre?.tag, s.sort.order) }
         _state.value = result.fold(
             onSuccess = { list -> _state.value.copy(loading = false, results = list.distinctBy { it.uuid }) },
             onFailure = { _state.value.copy(loading = false, error = str(R.string.radio_load_failed)) },
