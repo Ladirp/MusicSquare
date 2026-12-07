@@ -62,8 +62,9 @@ app/src/main/java/cz/musicsquare/
 ├── compat/       WmaTranscoder (WMA → WAV přes LibVLC)
 ├── data/         Room (TrackEntity, TrackDao, AppDatabase), TrackRepository, DataStore předvolby
 ├── playback/     PlaybackService (MediaLibraryService), PlayerConnection (MediaController)
+├── radio/        RadioBrowserApi (katalog radio-browser.info), RadioRepository (oblíbené stanice)
 ├── scan/         MediaStore skener, PCM dekodér, FFT, extrakce rysů, MoodMapper, WorkManager worker
-└── ui/           Compose obrazovky: čtverec, knihovna, ekvalizér, přehrávač
+└── ui/           Compose obrazovky: čtverec, knihovna, rádia, ekvalizér, přehrávač
 ```
 
 ## Sestavení
