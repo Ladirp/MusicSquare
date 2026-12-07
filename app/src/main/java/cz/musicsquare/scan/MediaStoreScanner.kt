@@ -1,5 +1,8 @@
 package cz.musicsquare.scan
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import android.content.Context
 import android.provider.MediaStore
 import cz.musicsquare.data.db.TrackEntity
@@ -49,9 +52,9 @@ class MediaStoreScanner(private val context: Context) {
                 result += TrackEntity(
                     id = c.getLong(idCol),
                     title = rawTitle?.takeIf { it.isNotBlank() }
-                        ?: c.getString(nameCol)?.substringBeforeLast('.') ?: "Neznámá skladba",
-                    artist = rawArtist?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Neznámý interpret",
-                    album = c.getString(albumCol)?.takeIf { it.isNotBlank() } ?: "Neznámé album",
+                        ?: c.getString(nameCol)?.substringBeforeLast('.') ?: str(R.string.unknown_title),
+                    artist = rawArtist?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: str(R.string.unknown_artist),
+                    album = c.getString(albumCol)?.takeIf { it.isNotBlank() } ?: str(R.string.unknown_album),
                     albumId = c.getLong(albumIdCol),
                     durationMs = c.getLong(durCol),
                     mimeType = c.getString(mimeCol) ?: "",

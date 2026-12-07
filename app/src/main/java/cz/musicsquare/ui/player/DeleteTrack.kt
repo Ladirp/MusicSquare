@@ -1,5 +1,8 @@
 package cz.musicsquare.ui.player
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import android.app.Activity
 import android.app.RecoverableSecurityException
 import android.content.ContentUris
@@ -72,15 +75,15 @@ fun rememberTrackDeleter(onDeleted: (Long) -> Unit): (Long, String) -> Unit {
     confirm?.let { (id, title) ->
         AlertDialog(
             onDismissRequest = { confirm = null },
-            title = { Text("Smazat skladbu?") },
-            text = { Text("„$title“ bude trvale smazána z úložiště telefonu.") },
+            title = { Text(str(R.string.del_title)) },
+            text = { Text(str(R.string.del_text, title)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirm = null
                     deleteNow(id)
-                }) { Text("Smazat") }
+                }) { Text(str(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Zrušit") } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(str(R.string.cancel)) } },
         )
     }
 
@@ -95,8 +98,8 @@ private fun uriOf(id: Long) = ContentUris.withAppendedId(MediaStore.Audio.Media.
 private fun finish(context: Context, id: Long, ok: Boolean, onDeleted: (Long) -> Unit) {
     if (ok) {
         onDeleted(id)
-        Toast.makeText(context, "Skladba byla smazána", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, str(R.string.del_done), Toast.LENGTH_SHORT).show()
     } else {
-        Toast.makeText(context, "Skladbu se nepodařilo smazat", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, str(R.string.del_failed), Toast.LENGTH_SHORT).show()
     }
 }

@@ -1,5 +1,8 @@
 package cz.musicsquare.update
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -104,7 +107,7 @@ object AppUpdater {
         apkFile(context).delete()
         val request = DownloadManager.Request(Uri.parse(info.apkUrl))
             .setTitle("SquarePlayer ${info.versionName}")
-            .setDescription("Stahování aktualizace")
+            .setDescription(str(R.string.upd_notif_desc))
             .setMimeType(APK_MIME)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, FILE_NAME)

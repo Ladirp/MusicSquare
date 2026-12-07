@@ -1,5 +1,8 @@
 package cz.musicsquare.data.settings
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 /** 10 pásem grafického ekvalizéru (Hz). */
 val EQ_BAND_FREQUENCIES = floatArrayOf(31f, 62f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f)
 const val EQ_MAX_DB = 12f
@@ -22,16 +25,16 @@ object BuiltInPresets {
     const val CUSTOM_ID = "custom"
     const val FLAT_ID = "flat"
 
-    val all: List<EqPreset> = listOf(
-        EqPreset(FLAT_ID, "Normální", listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f), true),
-        EqPreset("rock", "Rock", listOf(5f, 4f, 3f, 1f, -1f, -1f, 1f, 3f, 4f, 5f), true),
-        EqPreset("pop", "Pop", listOf(-1f, 0f, 2f, 4f, 5f, 4f, 2f, 0f, -1f, -1f), true),
-        EqPreset("jazz", "Jazz", listOf(3f, 2f, 1f, 2f, -1f, -1f, 0f, 1f, 2f, 3f), true),
-        EqPreset("classical", "Klasika", listOf(4f, 3f, 2f, 1f, -1f, -1f, 0f, 2f, 3f, 4f), true),
-        EqPreset("electronic", "Elektronická / Dance", listOf(6f, 5f, 2f, 0f, -2f, 1f, 0f, 2f, 4f, 5f), true),
-        EqPreset("hiphop", "Hip-Hop", listOf(6f, 5f, 3f, 1f, -1f, -1f, 1f, 0f, 2f, 3f), true),
-        EqPreset("acoustic", "Akustická", listOf(3f, 3f, 2f, 1f, 1f, 1f, 2f, 3f, 2f, 1f), true),
-        EqPreset("vocal", "Vokály", listOf(-2f, -3f, -2f, 1f, 3f, 4f, 4f, 3f, 1f, 0f), true),
+    val all: List<EqPreset> get() = listOf(
+        EqPreset(FLAT_ID, str(R.string.eq_flat), listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f), true),
+        EqPreset("rock", str(R.string.eq_rock), listOf(5f, 4f, 3f, 1f, -1f, -1f, 1f, 3f, 4f, 5f), true),
+        EqPreset("pop", str(R.string.eq_pop), listOf(-1f, 0f, 2f, 4f, 5f, 4f, 2f, 0f, -1f, -1f), true),
+        EqPreset("jazz", str(R.string.eq_jazz), listOf(3f, 2f, 1f, 2f, -1f, -1f, 0f, 1f, 2f, 3f), true),
+        EqPreset("classical", str(R.string.eq_classical), listOf(4f, 3f, 2f, 1f, -1f, -1f, 0f, 2f, 3f, 4f), true),
+        EqPreset("electronic", str(R.string.eq_electronic), listOf(6f, 5f, 2f, 0f, -2f, 1f, 0f, 2f, 4f, 5f), true),
+        EqPreset("hiphop", str(R.string.eq_hiphop), listOf(6f, 5f, 3f, 1f, -1f, -1f, 1f, 0f, 2f, 3f), true),
+        EqPreset("acoustic", str(R.string.eq_acoustic), listOf(3f, 3f, 2f, 1f, 1f, 1f, 2f, 3f, 2f, 1f), true),
+        EqPreset("vocal", str(R.string.eq_vocal), listOf(-2f, -3f, -2f, 1f, 3f, 4f, 4f, 3f, 1f, 0f), true),
     )
 }
 

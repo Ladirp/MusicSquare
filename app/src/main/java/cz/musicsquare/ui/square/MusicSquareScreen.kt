@@ -1,5 +1,9 @@
 package cz.musicsquare.ui.square
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+import cz.musicsquare.plural
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -83,37 +87,37 @@ fun moodColor(x: Float, y: Float): Color {
 fun squareLabel(kind: SquareKind, x: Float, y: Float): String {
     if (kind == SquareKind.Mood) return moodLabel(x, y)
     val speed = when {
-        y > 0.5f -> "velmi rychlá"
-        y > 0.1f -> "rychlejší"
-        y > -0.1f -> "středně rychlá"
-        y > -0.5f -> "pomalejší"
-        else -> "velmi pomalá"
+        y > 0.5f -> str(R.string.spd_vfast)
+        y > 0.1f -> str(R.string.spd_faster)
+        y > -0.1f -> str(R.string.spd_mid)
+        y > -0.5f -> str(R.string.spd_slower)
+        else -> str(R.string.spd_vslow)
     }
     val side = when {
-        x > 0.5f -> "výrazně " + kind.rightLabel.lowercase()
+        x > 0.5f -> str(R.string.strongly, kind.rightLabel.lowercase())
         x > 0.1f -> kind.rightLabel.lowercase()
-        x > -0.1f -> "něco mezi"
+        x > -0.1f -> str(R.string.in_between)
         x > -0.5f -> kind.leftLabel.lowercase()
-        else -> "výrazně " + kind.leftLabel.lowercase()
+        else -> str(R.string.strongly, kind.leftLabel.lowercase())
     }
-    return "Hudba: $speed · $side"
+    return str(R.string.music_label, speed, side)
 }
 
 /** Slovní popis nálady pro vybraný bod. */
 fun moodLabel(x: Float, y: Float): String {
     val energy = when {
-        y > 0.5f -> "velmi energická"
-        y > 0.1f -> "energická"
-        y > -0.1f -> "vyvážená"
-        y > -0.5f -> "pohodová"
-        else -> "velmi klidná"
+        y > 0.5f -> str(R.string.en_vhigh)
+        y > 0.1f -> str(R.string.en_high)
+        y > -0.1f -> str(R.string.en_bal)
+        y > -0.5f -> str(R.string.en_relaxed)
+        else -> str(R.string.en_vcalm)
     }
     val tone = when {
-        x > 0.4f -> "jasný, lehký zvuk"
-        x > -0.4f -> "neutrální barva zvuku"
-        else -> "tmavý, basový zvuk"
+        x > 0.4f -> str(R.string.tone_bright)
+        x > -0.4f -> str(R.string.tone_neutral)
+        else -> str(R.string.tone_dark)
     }
-    return "Hudba: $energy · $tone"
+    return str(R.string.music_label, energy, tone)
 }
 
 @Composable
@@ -151,7 +155,7 @@ fun MusicSquareScreen(
             FilledTonalButton(onClick = { shareInvite(context) }) {
                 Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Pozvat")
+                Text(str(R.string.invite))
             }
         }
         // Přepínač čtverců
@@ -168,7 +172,7 @@ fun MusicSquareScreen(
             }
         }
         Text(
-            "${kind.description}. Klepněte nebo táhněte prstem po čtverci – přehraje se hudba, která odpovídá zvolenému místu.",
+            str(R.string.square_help, kind.description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
@@ -180,7 +184,7 @@ fun MusicSquareScreen(
             // Body se ve čtverci objeví až po doplnění analýzy – nabídneme ji přímo tady
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "${waiting} skladeb ještě nemá analýzu pro tento čtverec, proto v něm zatím nejsou body.",
+                    str(R.string.square_waiting, plural(R.plurals.tracks, waiting)),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
@@ -202,9 +206,9 @@ fun MusicSquareScreen(
         )
 
         val info = selected?.let { (x, y) ->
-            squareLabel(kind, x, y) + (lastQueueSize?.let { "\nVe frontě: $it skladeb" } ?: "")
-        } ?: if (placed.isEmpty()) "Zatím tu nejsou žádné analyzované skladby." else
-            "Ve čtverci je ${placed.size} skladeb."
+            squareLabel(kind, x, y) + (lastQueueSize?.let { str(R.string.in_queue, plural(R.plurals.tracks, it)) } ?: "")
+        } ?: if (placed.isEmpty()) str(R.string.square_empty) else
+            str(R.string.square_count, plural(R.plurals.tracks, placed.size))
         Text(
             info,
             style = MaterialTheme.typography.bodyLarge,
@@ -418,15 +422,15 @@ private fun MoodSquare(
         }
 
         if (kind == SquareKind.Mood) {
-            CornerLabel("Vzrušující", MoodColors.Exciting, Modifier.align(Alignment.TopStart))
-            CornerLabel("Radostná", MoodColors.Joyful, Modifier.align(Alignment.TopEnd))
-            CornerLabel("Vášnivá", MoodColors.Passionate, Modifier.align(Alignment.BottomStart))
-            CornerLabel("Klidná", MoodColors.Calm, Modifier.align(Alignment.BottomEnd))
+            CornerLabel(str(R.string.mood_exciting), MoodColors.Exciting, Modifier.align(Alignment.TopStart))
+            CornerLabel(str(R.string.mood_joyful), MoodColors.Joyful, Modifier.align(Alignment.TopEnd))
+            CornerLabel(str(R.string.mood_passionate), MoodColors.Passionate, Modifier.align(Alignment.BottomStart))
+            CornerLabel(str(R.string.mood_calm), MoodColors.Calm, Modifier.align(Alignment.BottomEnd))
         }
         else {
             // Popisky os: nahoře rychlá, dole pomalá, vlevo/vpravo podle druhu čtverce
-            CornerLabel("Rychlá", Color.Unspecified, Modifier.align(Alignment.TopCenter))
-            CornerLabel("Pomalá", Color.Unspecified, Modifier.align(Alignment.BottomCenter))
+            CornerLabel(str(R.string.axis_fast), Color.Unspecified, Modifier.align(Alignment.TopCenter))
+            CornerLabel(str(R.string.axis_slow), Color.Unspecified, Modifier.align(Alignment.BottomCenter))
             CornerLabel(kind.leftLabel, Color.Unspecified, Modifier.align(Alignment.CenterStart))
             CornerLabel(kind.rightLabel, Color.Unspecified, Modifier.align(Alignment.CenterEnd))
         }

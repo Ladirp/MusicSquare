@@ -1,5 +1,8 @@
 package cz.musicsquare.radio
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import cz.musicsquare.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -77,7 +80,7 @@ class RadioBrowserApi {
                 servers = servers?.let { it.filter { h -> h != host } + host }
             }
         }
-        throw last ?: java.io.IOException("Katalog rádií je nedostupný")
+        throw last ?: java.io.IOException(str(R.string.radio_catalog_down))
     }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")

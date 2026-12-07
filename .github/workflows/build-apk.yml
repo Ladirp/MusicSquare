@@ -77,14 +77,14 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon assembleGithubRelease bundlePlayRelease
 
       - name: Přejmenování APK
         id: apk
         shell: bash
         run: |
           mkdir -p dist
-          SRC=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          SRC=$(ls app/build/outputs/apk/github/release/*.apk | head -n 1)
           OUT="dist/SquarePlayer-${{ steps.ver.outputs.name }}.apk"
           cp "$SRC" "$OUT"
           echo "path=${OUT}" >> "$GITHUB_OUTPUT"
@@ -95,6 +95,14 @@ jobs:
         with:
           name: SquarePlayer-${{ steps.ver.outputs.name }}
           path: ${{ steps.apk.outputs.path }}
+          retention-days: 30
+
+      # Balíček pro Google Play (nahrává se ručně v Play Console)
+      - name: Uložení balíčku pro Google Play jako artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquarePlayer-${{ steps.ver.outputs.name }}-google-play
+          path: app/build/outputs/bundle/playRelease/*.aab
           retention-days: 30
 
       # Tag v* => trvalé vydání (Release) s APK

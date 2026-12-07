@@ -8,6 +8,7 @@ class MusicSquareApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        L10n.context = this
         container = AppContainer(this)
     }
 }

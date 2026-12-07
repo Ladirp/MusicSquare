@@ -1,5 +1,8 @@
 package cz.musicsquare.radio
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -47,7 +50,7 @@ data class RadioStation(
             if (uuid.isBlank() || url.isBlank()) return null
             return RadioStation(
                 uuid = uuid,
-                name = o.optString("name").trim().ifBlank { "Bez názvu" },
+                name = o.optString("name").trim().ifBlank { str(R.string.untitled) },
                 url = url,
                 favicon = o.optString("favicon"),
                 country = o.optString("country"),

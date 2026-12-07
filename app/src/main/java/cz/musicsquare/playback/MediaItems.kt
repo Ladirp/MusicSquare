@@ -1,5 +1,8 @@
 package cz.musicsquare.playback
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -65,7 +68,7 @@ fun cz.musicsquare.radio.RadioStation.toMediaItem(): MediaItem {
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setArtist(name)
-                .setAlbumTitle("Internetové rádio")
+                .setAlbumTitle(str(R.string.internet_radio))
                 .setArtworkUri(favicon.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse))
                 .setIsBrowsable(false)
                 .setIsPlayable(true)

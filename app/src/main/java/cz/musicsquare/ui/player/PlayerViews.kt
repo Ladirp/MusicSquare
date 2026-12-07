@@ -1,5 +1,8 @@
 package cz.musicsquare.ui.player
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,11 +95,11 @@ fun MiniPlayer(
                 IconButton(onClick = onToggle) {
                     Icon(
                         if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (state.isPlaying) "Pozastavit" else "Přehrát",
+                        contentDescription = if (state.isPlaying) str(R.string.pause) else str(R.string.play),
                     )
                 }
                 if (!state.isRadio) {
-                    IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, contentDescription = "Další") }
+                    IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, contentDescription = str(R.string.next)) }
                 }
             }
         }
@@ -134,18 +137,18 @@ fun FullPlayerScreen(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Zavřít přehrávač")
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = str(R.string.close_player))
                 }
                 Text(
-                    if (state.isRadio) "Internetové rádio"
-                    else if (state.queueSize > 0) "Skladba ${state.queueIndex + 1} z ${state.queueSize}" else "Přehrávač",
+                    if (state.isRadio) str(R.string.internet_radio)
+                    else if (state.queueSize > 0) str(R.string.track_n_of, state.queueIndex + 1, state.queueSize) else str(R.string.player),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                 )
                 if (onDelete != null && state.hasMedia && !state.isRadio) {
                     IconButton(onClick = onDelete) {
-                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Smazat skladbu z telefonu")
+                        Icon(Icons.Filled.DeleteOutline, contentDescription = str(R.string.delete_track))
                     }
                 } else {
                     Spacer(Modifier.width(48.dp))
@@ -161,7 +164,7 @@ fun FullPlayerScreen(
 
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    state.title.ifBlank { "Nic nehraje" },
+                    state.title.ifBlank { str(R.string.nothing_playing) },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
@@ -176,7 +179,7 @@ fun FullPlayerScreen(
 
             if (state.isRadio) {
                 Text(
-                    if (state.isBuffering) "Načítám vysílání…" else "● Živé vysílání",
+                    if (state.isBuffering) str(R.string.loading_stream) else str(R.string.live_dot),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -208,10 +211,10 @@ fun FullPlayerScreen(
                 val activeTint = MaterialTheme.colorScheme.primary
                 val idleTint = MaterialTheme.colorScheme.onSurfaceVariant
                 if (!state.isRadio) IconButton(onClick = onShuffle) {
-                    Icon(Icons.Filled.Shuffle, contentDescription = "Náhodné pořadí", tint = if (state.shuffle) activeTint else idleTint)
+                    Icon(Icons.Filled.Shuffle, contentDescription = str(R.string.shuffle), tint = if (state.shuffle) activeTint else idleTint)
                 }
                 if (!state.isRadio) IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Filled.SkipPrevious, contentDescription = "Předchozí", modifier = Modifier.size(36.dp))
+                    Icon(Icons.Filled.SkipPrevious, contentDescription = str(R.string.previous), modifier = Modifier.size(36.dp))
                 }
                 FilledIconButton(
                     onClick = onToggle,
@@ -220,20 +223,20 @@ fun FullPlayerScreen(
                 ) {
                     Icon(
                         if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (state.isPlaying) "Pozastavit" else "Přehrát",
+                        contentDescription = if (state.isPlaying) str(R.string.pause) else str(R.string.play),
                         modifier = Modifier.size(44.dp),
                     )
                 }
                 if (!state.isRadio) IconButton(onClick = onNext, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Filled.SkipNext, contentDescription = "Další", modifier = Modifier.size(36.dp))
+                    Icon(Icons.Filled.SkipNext, contentDescription = str(R.string.next), modifier = Modifier.size(36.dp))
                 }
                 if (!state.isRadio) IconButton(onClick = onRepeat) {
                     Icon(
                         if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
                         contentDescription = when (state.repeatMode) {
-                            Player.REPEAT_MODE_ONE -> "Opakovat skladbu"
-                            Player.REPEAT_MODE_ALL -> "Opakovat vše"
-                            else -> "Neopakovat"
+                            Player.REPEAT_MODE_ONE -> str(R.string.repeat_one)
+                            Player.REPEAT_MODE_ALL -> str(R.string.repeat_all)
+                            else -> str(R.string.repeat_off)
                         },
                         tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) activeTint else idleTint,
                     )
@@ -241,7 +244,7 @@ fun FullPlayerScreen(
             }
             Spacer(Modifier.weight(1f))
             Text(
-                "Tip: Přehrávání pokračuje i se zhasnutou obrazovkou a lze jej ovládat ze zamčené obrazovky.",
+                str(R.string.player_tip),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.5f),
                 textAlign = TextAlign.Center,

@@ -1,5 +1,8 @@
 package cz.musicsquare.playback
 
+import cz.musicsquare.R
+import cz.musicsquare.str
+
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
@@ -63,8 +66,8 @@ class PlayerConnection(
         }
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-            val what = if (isRadioId(currentController?.currentMediaItem?.mediaId)) "Stanici" else "Skladbu"
-            _state.value = _state.value.copy(error = "$what nelze přehrát (${error.errorCodeName})")
+            val msg = if (isRadioId(currentController?.currentMediaItem?.mediaId)) R.string.err_station else R.string.err_track
+            _state.value = _state.value.copy(error = str(msg, error.errorCodeName))
             // Přeskočíme nepřehratelnou skladbu
             currentController?.let { c ->
                 if (c.hasNextMediaItem()) { c.seekToNextMediaItem(); c.prepare(); c.play() }
@@ -162,7 +165,7 @@ class PlayerConnection(
             mediaId = item?.mediaId,
             isRadio = radio,
             title = if (radio) streamTitle.ifBlank { station } else md.title?.toString() ?: "",
-            artist = if (radio) (if (streamTitle.isBlank()) "Živé vysílání" else station) else md.artist?.toString() ?: "",
+            artist = if (radio) (if (streamTitle.isBlank()) str(R.string.live) else station) else md.artist?.toString() ?: "",
             album = md.albumTitle?.toString() ?: "",
             artworkUri = md.artworkUri,
             isPlaying = player.isPlaying,
