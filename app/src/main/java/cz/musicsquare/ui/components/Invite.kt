@@ -7,7 +7,7 @@ import cz.musicsquare.BuildConfig
 /** Otevře systémovou nabídku sdílení s pozvánkou a odkazem na nejnovější APK. */
 fun shareInvite(context: Context) {
     val text = buildString {
-        appendLine("Ahoj! Zkus aplikaci SquarePlayer – stačí ťuknout do barevného čtverce podle nálady, charakteru nebo složitosti a pustí se ti hudba, která k ní sedí. 🎵")
+        appendLine("Ahoj! Zkus aplikaci SquarePlayer – stačí ťuknout do barevného čtverce podle nálady nebo charakteru a pustí se ti hudba, která k ní sedí. 🎵")
         appendLine()
         appendLine("Stáhni si ji tady (Android):")
         appendLine(BuildConfig.INVITE_URL)

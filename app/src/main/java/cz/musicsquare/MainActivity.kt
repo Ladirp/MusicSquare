@@ -70,7 +70,7 @@ import cz.musicsquare.ui.player.FullPlayerScreen
 import cz.musicsquare.ui.player.MiniPlayer
 import cz.musicsquare.ui.player.rememberTrackDeleter
 import cz.musicsquare.playback.trackIdOf
-import cz.musicsquare.data.db.hasCurrentFeatures
+import cz.musicsquare.data.db.isFullyAnalyzed
 import cz.musicsquare.ui.square.MusicSquareScreen
 import cz.musicsquare.ui.theme.MusicSquareTheme
 
@@ -255,12 +255,13 @@ private fun MainScaffold() {
                     kind = kind,
                     onKindChange = vm::selectSquare,
                     onPick = vm::playMood,
+                    onAnalyze = vm::rescan,
                 )
             }
             composable(Tab.Library.route) {
                 LibraryScreen(
                     allCount = tracks.size,
-                    analyzedCount = tracks.count { it.hasCurrentFeatures },
+                    analyzedCount = tracks.count { it.isFullyAnalyzed },
                     tracks = filtered,
                     query = query,
                     onQueryChange = { vm.query.value = it },

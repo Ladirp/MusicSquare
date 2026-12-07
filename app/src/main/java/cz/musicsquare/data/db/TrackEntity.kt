@@ -51,14 +51,27 @@ data class TrackEntity(
     @ColumnInfo(defaultValue = "0") val characterX: Float = 0f,
     /** X v čtverci Složitost: -1 = jednoduchá, +1 = složitá. */
     @ColumnInfo(defaultValue = "0") val complexityX: Float = 0f,
+
+    // --- Verze 3: hrubý žánr (viz scan/Genre.kt) ---
+    /** Název hodnoty [cz.musicsquare.scan.Genre], null = neurčeno. */
+    val genre: String? = null,
+    /** 0 = neurčeno, 1 = z tagu souboru, 2 = odhad ze zvuku. */
+    @ColumnInfo(defaultValue = "0") val genreSource: Int = 0,
 )
 
-/** Aktuální verze analýzy zvuku. */
-const val FEATURES_VERSION = 2
+/** Aktuální verze analýzy zvuku (3 = přidán žánr). */
+const val FEATURES_VERSION = 3
 
-/** Skladba má výsledky aktuální verze analýzy (pro čtverce Charakter a Složitost). */
-val TrackEntity.hasCurrentFeatures: Boolean
+/** Od této verze má skladba souřadnice pro čtverec Charakter. */
+const val SQUARE_FEATURES_VERSION = 2
+
+/** Skladba má kompletní aktuální analýzu (včetně žánru). */
+val TrackEntity.isFullyAnalyzed: Boolean
     get() = analyzed && featuresVersion >= FEATURES_VERSION
+
+/** Skladba má výsledky analýzy pro čtverec Charakter. */
+val TrackEntity.hasCurrentFeatures: Boolean
+    get() = analyzed && featuresVersion >= SQUARE_FEATURES_VERSION
 
 /** URI skladby v MediaStore (pro přehrávání a dekódování). */
 val TrackEntity.contentUri: Uri

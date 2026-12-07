@@ -72,6 +72,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.musicsquare.data.db.TrackEntity
 import cz.musicsquare.data.db.artworkUri
+import cz.musicsquare.scan.Genre
+import cz.musicsquare.scan.GenreSource
 import cz.musicsquare.scan.ScanState
 import cz.musicsquare.ui.components.Artwork
 import cz.musicsquare.ui.components.ScanProgressCard
@@ -88,7 +90,7 @@ import java.util.Locale
 // ---------------------------------------------------------------------------
 
 private enum class LibraryTab(val label: String) {
-    Tracks("Skladby"), Albums("Alba"), Artists("Interpreti"), Folders("Složky"), Moods("Oblasti")
+    Tracks("Skladby"), Albums("Alba"), Artists("Interpreti"), Folders("Složky"), Genres("Žánry"), Moods("Oblasti")
 }
 
 /** Kritéria řazení skladeb. Lze jich kombinovat několik za sebou. */
@@ -257,6 +259,7 @@ fun LibraryScreen(
     val artists = remember(tracks) { groupArtists(tracks) }
     val folders = remember(tracks) { groupFolders(tracks) }
     val moods = remember(tracks) { groupMoods(tracks) }
+    val genres = remember(tracks) { groupGenres(tracks) }
 
     val openGroup: TrackGroup? = openGroupId?.let { id ->
         val kind = id.substringBefore('|')
@@ -266,6 +269,7 @@ fun LibraryScreen(
             LibraryTab.Artists.name -> artists.firstOrNull { it.key == key }
             LibraryTab.Folders.name -> folders.firstOrNull { it.key == key }
             LibraryTab.Moods.name -> moods.firstOrNull { it.key == key }
+            LibraryTab.Genres.name -> genres.firstOrNull { it.key == key }
             else -> null
         }
     }
@@ -341,6 +345,9 @@ fun LibraryScreen(
             LibraryTab.Folders -> GroupList(folders, icon = true) {
                 openGroupId = "${LibraryTab.Folders.name}|${it.key}"
             }
+            LibraryTab.Genres -> GroupList(genres, showAvatar = true) {
+                openGroupId = "${LibraryTab.Genres.name}|${it.key}"
+            }
             LibraryTab.Moods -> MoodList(moods, analyzedCount, allCount) {
                 openGroupId = "${LibraryTab.Moods.name}|${it.key}"
             }
@@ -398,6 +405,29 @@ private fun groupFolders(tracks: List<TrackEntity>): List<TrackGroup> =
             )
         }
         .sortedWith { a, b -> czechCollator.compare(a.title, b.title) }
+
+private fun groupGenres(tracks: List<TrackEntity>): List<TrackGroup> {
+    val byGenre = tracks.groupBy { Genre.of(it.genre) }
+    val known = Genre.entries.mapNotNull { g ->
+        val list = byGenre[g] ?: return@mapNotNull null
+        val fromAudio = list.count { it.genreSource == GenreSource.AUDIO }
+        TrackGroup(
+            key = g.name,
+            title = g.label,
+            subtitle = skladeb(list.size) + if (fromAudio > 0) " · $fromAudio odhadem ze zvuku" else "",
+            tracks = sortedByTitle(list),
+        )
+    }.sortedByDescending { it.tracks.size }
+    val unknown = byGenre[null]?.let { list ->
+        TrackGroup(
+            key = "unknown",
+            title = "Neurčeno",
+            subtitle = "${skladeb(list.size)} · žánr nejde spolehlivě určit nebo čeká na analýzu",
+            tracks = sortedByTitle(list),
+        )
+    }
+    return known + listOfNotNull(unknown)
+}
 
 private fun groupMoods(tracks: List<TrackEntity>): List<TrackGroup> {
     val byMood = tracks.groupBy { moodOf(it) }
