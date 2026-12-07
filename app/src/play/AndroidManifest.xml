@@ -5,4 +5,8 @@
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:node="remove" />
+    <!-- Google Play povoluje přístup ke všem obrázkům jen galeriím; obaly se tam dohledají z internetu -->
+    <uses-permission
+        android:name="android.permission.READ_MEDIA_IMAGES"
+        tools:node="remove" />
 </manifest>

@@ -165,6 +165,24 @@ private fun AppRoot() {
         return
     }
 
+    // Jednou požádáme o přístup k obrázkům kvůli obalům alb ve složkách (cover.jpg). Odmítnutí nevadí.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val imagesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+        LaunchedEffect(Unit) {
+            val prefs = context.getSharedPreferences("covers", android.content.Context.MODE_PRIVATE)
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) ==
+                PackageManager.PERMISSION_GRANTED
+            val declared = runCatching {
+                context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+                    .requestedPermissions?.contains(Manifest.permission.READ_MEDIA_IMAGES) == true
+            }.getOrDefault(false)
+            if (!granted && declared && !prefs.getBoolean("asked_images", false)) {
+                prefs.edit().putBoolean("asked_images", true).apply()
+                imagesLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
+            }
+        }
+    }
+
     MainScaffold()
 }
 

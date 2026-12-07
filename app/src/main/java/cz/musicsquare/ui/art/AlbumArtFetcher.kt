@@ -28,7 +28,8 @@ import java.io.IOException
  * 1. systémová miniatura alba (ContentResolver.loadThumbnail),
  * 2. miniatura první skladby alba,
  * 3. obrázek vložený přímo v souboru (MediaMetadataRetriever),
- * 4. obrázek ve složce alba (cover.jpg, folder.jpg…), pokud k němu má aplikace přístup.
+ * 4. obrázek ve složce alba (cover.jpg, folder.jpg…), pokud k němu má aplikace přístup,
+ * 5. obal dohledaný na internetu (lze vypnout v Knihovně), uložený pak v telefonu.
  */
 class AlbumArtFetcher(
     private val albumId: Long,
@@ -55,7 +56,7 @@ class AlbumArtFetcher(
         return maxOf(w, h).takeIf { it > 0 }?.coerceAtMost(1024) ?: 512
     }
 
-    private fun load(ctx: Context, px: Int): Bitmap? {
+    private suspend fun load(ctx: Context, px: Int): Bitmap? {
         val cr = ctx.contentResolver
         val size = Size(px, px)
         // 1) miniatura alba
@@ -77,9 +78,26 @@ class AlbumArtFetcher(
                 mmr.release()
             }
         }.getOrNull()?.let { return it }
-        // 4) obrázek ve složce alba
-        return track.second?.let { folderImage(ctx, it, px) }
+        // 4) obrázek ve složce alba (cover.jpg…), pokud má aplikace přístup k obrázkům
+        track.second?.let { folderImage(ctx, it, px) }?.let { return it }
+        // 5) dohledání na internetu (MusicBrainz + Cover Art Archive), výsledek se uloží do telefonu
+        val (album, artist) = albumInfo(ctx) ?: return null
+        return OnlineCovers.get(ctx, albumId, artist, album, px)
     }
+
+    /** Název alba a interpret z MediaStore. */
+    private fun albumInfo(ctx: Context): Pair<String, String>? = runCatching {
+        ctx.contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ARTIST, MediaStore.Audio.Media.ARTIST),
+            "${MediaStore.Audio.Media.ALBUM_ID} = ?",
+            arrayOf(albumId.toString()),
+            null,
+        )?.use { c ->
+            if (!c.moveToFirst()) null
+            else (c.getString(0).orEmpty()) to (c.getString(1)?.takeIf { it.isNotBlank() } ?: c.getString(2).orEmpty())
+        }
+    }.getOrNull()
 
     /** ID a relativní cesta (složka) první skladby alba. */
     private fun firstTrack(ctx: Context): Pair<Long, String?>? = runCatching {
