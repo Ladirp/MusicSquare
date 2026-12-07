@@ -243,4 +243,10 @@
     <string name="volume">Volume</string>
     <string name="square_custom_image">Custom square image</string>
     <string name="square_reset_colors">Restore colours</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_minutes">%1$d min</string>
+    <string name="sleep_end_of_track">At the end of the track</string>
+    <string name="sleep_off">Turn off timer</string>
+    <string name="sleep_remaining">Stops in %1$d min</string>
+    <string name="sleep_after_track">Stops after this track</string>
 </resources>
