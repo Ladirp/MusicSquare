@@ -40,6 +40,38 @@ class RadioBrowserApi {
             "limit" to limit.toString(),
         ))
 
+    /**
+     * Hledání s filtry: země (ISO kód, null = celý svět), žánr (tag, null = vše) a text v názvu.
+     * Když text v názvu nic nenajde a žánr není zvolený, zkusí se text jako styl (tag).
+     */
+    suspend fun search(query: String?, countryCode: String?, tag: String?, limit: Int = 100): List<RadioStation> {
+        val params = buildMap {
+            put("order", "votes"); put("reverse", "true"); put("hidebroken", "true"); put("limit", limit.toString())
+            countryCode?.let { put("countrycode", it) }
+            tag?.let { put("tag", it) }
+        }
+        val q = query?.trim().orEmpty()
+        if (q.isEmpty()) return get("/json/stations/search", params)
+        val byName = get("/json/stations/search", params + ("name" to q))
+        if (byName.isNotEmpty() || tag != null) return byName
+        return get("/json/stations/search", params + ("tag" to q.lowercase()))
+    }
+
+    /** Země v katalogu seřazené podle počtu stanic (ISO kód → počet). */
+    suspend fun countries(): List<Pair<String, Int>> {
+        val body = request("/json/countries?order=stationcount&reverse=true&hidebroken=true")
+        return withContext(Dispatchers.Default) {
+            val arr = org.json.JSONArray(body)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val code = o.optString("iso_3166_1").uppercase()
+                val count = o.optInt("stationcount", 0)
+                if (code.length == 2 && count > 0) code to count else null
+            }.groupBy({ it.first }, { it.second }).map { (k, v) -> k to v.sum() }
+                .sortedByDescending { it.second }
+        }
+    }
+
     /** Hledání podle názvu; když název nic nenajde, zkusí se styl (tag). */
     suspend fun search(query: String, limit: Int = 100): List<RadioStation> {
         val common = mapOf("order" to "votes", "reverse" to "true", "hidebroken" to "true", "limit" to limit.toString())

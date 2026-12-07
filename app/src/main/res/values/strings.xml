@@ -179,7 +179,7 @@
     <string name="radio_search">Search station, country or style (jazz, rock…)</string>
     <string name="clear_search">Clear search</string>
     <string name="favorites">Favourites</string>
-    <string name="radio_top">Most popular stations: %1$s</string>
+    <string name="radio_top">Most popular · %1$s</string>
     <string name="search_results">Search results</string>
     <string name="radio_none">Nothing found. Try another name or style.</string>
     <string name="fav_remove">Remove from favourites</string>
@@ -222,4 +222,22 @@
         <item quantity="one">%d artist</item>
         <item quantity="other">%d artists</item>
     </plurals>
+    <string name="all_countries">All countries</string>
+    <string name="all_genres">All</string>
+    <string name="choose_country">Choose country</string>
+    <string name="search_country">Search country</string>
+    <string name="rg_pop">Pop</string>
+    <string name="rg_rock">Rock</string>
+    <string name="rg_dance">Dance</string>
+    <string name="rg_electronic">Electronic</string>
+    <string name="rg_hiphop">Hip-hop</string>
+    <string name="rg_jazz">Jazz</string>
+    <string name="rg_classical">Classical</string>
+    <string name="rg_oldies">Oldies</string>
+    <string name="rg_country">Country</string>
+    <string name="rg_folk">Folk</string>
+    <string name="rg_metal">Metal</string>
+    <string name="rg_chillout">Chill-out</string>
+    <string name="rg_news">News</string>
+    <string name="rg_talk">Talk</string>
 </resources>

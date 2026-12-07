@@ -13,14 +13,44 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Locale
+
+/** Hrubé žánry pro filtr. [tag] = štítek v katalogu Radio Browser. */
+enum class RadioGenre(val tag: String, private val labelRes: Int) {
+    Pop("pop", R.string.rg_pop),
+    Rock("rock", R.string.rg_rock),
+    Dance("dance", R.string.rg_dance),
+    Electronic("electronic", R.string.rg_electronic),
+    HipHop("hip", R.string.rg_hiphop),
+    Jazz("jazz", R.string.rg_jazz),
+    Classical("classical", R.string.rg_classical),
+    Oldies("oldies", R.string.rg_oldies),
+    Country("country", R.string.rg_country),
+    Folk("folk", R.string.rg_folk),
+    Metal("metal", R.string.rg_metal),
+    Chillout("chill", R.string.rg_chillout),
+    News("news", R.string.rg_news),
+    Talk("talk", R.string.rg_talk);
+
+    val label: String get() = str(labelRes)
+}
+
+data class RadioCountry(val code: String, val stations: Int) {
+    val name: String get() = countryName(code)
+}
+
+fun countryName(code: String): String =
+    Locale("", code).getDisplayCountry(Locale.getDefault()).ifBlank { code }
 
 data class RadioUiState(
     val query: String = "",
+    /** Zvolená země (ISO kód), null = všechny země. */
+    val country: String? = null,
+    /** Zvolený žánr, null = všechny. */
+    val genre: RadioGenre? = null,
     val loading: Boolean = false,
     val results: List<RadioStation> = emptyList(),
     val error: String? = null,
-    /** Výsledky = nejoblíbenější české stanice (bez hledaného výrazu). */
-    val showingTop: Boolean = true,
 )
 
 class RadioViewModel(private val c: AppContainer) : ViewModel() {
@@ -29,44 +59,64 @@ class RadioViewModel(private val c: AppContainer) : ViewModel() {
     val favorites: StateFlow<List<RadioStation>> = repo.favorites
     val player = c.playerConnection.state
 
-    val countryName: String get() = repo.countryName
+    /** Země telefonu (nabízí se jako první). */
+    val homeCountry: String get() = repo.countryCode
 
-    private val _state = MutableStateFlow(RadioUiState())
+    private val _state = MutableStateFlow(RadioUiState(country = repo.countryCode))
     val state: StateFlow<RadioUiState> = _state.asStateFlow()
+
+    private val _countries = MutableStateFlow<List<RadioCountry>>(emptyList())
+    /** Země z katalogu podle počtu stanic; načtou se při prvním otevření výběru. */
+    val countries: StateFlow<List<RadioCountry>> = _countries.asStateFlow()
 
     private var searchJob: Job? = null
 
-    init { load("") }
+    init { reload() }
 
     fun onQueryChange(q: String) {
         _state.value = _state.value.copy(query = q)
+        reload(debounce = true)
+    }
+
+    fun selectCountry(code: String?) {
+        if (_state.value.country == code) return
+        _state.value = _state.value.copy(country = code)
+        reload()
+    }
+
+    fun selectGenre(genre: RadioGenre?) {
+        if (_state.value.genre == genre) return
+        _state.value = _state.value.copy(genre = genre)
+        reload()
+    }
+
+    fun loadCountries() {
+        if (_countries.value.isNotEmpty()) return
+        viewModelScope.launch {
+            runCatching { repo.api.countries() }.onSuccess { list ->
+                _countries.value = list.map { RadioCountry(it.first, it.second) }
+            }
+        }
+    }
+
+    fun retry() = reload()
+
+    private fun reload(debounce: Boolean = false) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            delay(450) // počkáme, až uživatel dopíše
-            fetch(q)
+            if (debounce) delay(450) // počkáme, až uživatel dopíše
+            fetch()
         }
     }
 
-    fun retry() = load(_state.value.query)
-
-    private fun load(q: String) {
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch { fetch(q) }
-    }
-
-    private suspend fun fetch(q: String) {
-        val trimmed = q.trim()
-        _state.value = _state.value.copy(loading = true, error = null)
-        val result = runCatching {
-            if (trimmed.length < 2) repo.api.topByCountry(repo.countryCode) else repo.api.search(trimmed)
-        }
+    private suspend fun fetch() {
+        val s = _state.value
+        val q = s.query.trim().takeIf { it.length >= 2 }
+        _state.value = s.copy(loading = true, error = null)
+        val result = runCatching { repo.api.search(q, s.country, s.genre?.tag) }
         _state.value = result.fold(
-            onSuccess = { list ->
-                _state.value.copy(loading = false, results = list.distinctBy { it.uuid }, showingTop = trimmed.length < 2)
-            },
-            onFailure = {
-                _state.value.copy(loading = false, error = str(R.string.radio_load_failed))
-            },
+            onSuccess = { list -> _state.value.copy(loading = false, results = list.distinctBy { it.uuid }) },
+            onFailure = { _state.value.copy(loading = false, error = str(R.string.radio_load_failed)) },
         )
     }
 

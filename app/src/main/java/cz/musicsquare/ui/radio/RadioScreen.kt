@@ -4,6 +4,17 @@ import cz.musicsquare.R
 import cz.musicsquare.str
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +87,46 @@ fun RadioScreen(vm: RadioViewModel) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
 
+        // Filtry: země (výběr ze seznamu) a žánr (řada čipů)
+        var showCountries by remember { mutableStateOf(false) }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            item {
+                AssistChip(
+                    onClick = { vm.loadCountries(); showCountries = true },
+                    label = { Text(state.country?.let(::countryName) ?: str(R.string.all_countries)) },
+                    leadingIcon = { Icon(Icons.Filled.Public, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
+                )
+            }
+            item {
+                FilterChip(
+                    selected = state.genre == null,
+                    onClick = { vm.selectGenre(null) },
+                    label = { Text(str(R.string.all_genres)) },
+                )
+            }
+            items(RadioGenre.entries) { g ->
+                FilterChip(
+                    selected = state.genre == g,
+                    onClick = { vm.selectGenre(if (state.genre == g) null else g) },
+                    label = { Text(g.label) },
+                )
+            }
+        }
+        if (showCountries) {
+            CountryDialog(
+                countries = vm.countries.collectAsStateWithLifecycle().value,
+                home = vm.homeCountry,
+                selected = state.country,
+                onSelect = { vm.selectCountry(it); showCountries = false },
+                onDismiss = { showCountries = false },
+            )
+        }
+
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 16.dp, top = 8.dp),
@@ -89,7 +140,14 @@ fun RadioScreen(vm: RadioViewModel) {
             }
 
             item {
-                SectionHeader(if (state.showingTop) str(R.string.radio_top, vm.countryName) else str(R.string.search_results))
+                val filters = listOfNotNull(
+                    state.country?.let(::countryName) ?: str(R.string.all_countries),
+                    state.genre?.label,
+                ).joinToString(" · ")
+                SectionHeader(
+                    if (state.query.trim().length < 2) str(R.string.radio_top, filters)
+                    else str(R.string.search_results) + " · " + filters
+                )
             }
             when {
                 state.loading && state.results.isEmpty() -> item {
@@ -179,6 +237,77 @@ private fun StationRow(
                 if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 contentDescription = if (favorite) str(R.string.fav_remove) else str(R.string.fav_add),
                 tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Výběr země: země telefonu a „všechny země“ nahoře, pak země podle počtu stanic. */
+@Composable
+private fun CountryDialog(
+    countries: List<RadioCountry>,
+    home: String,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var filter by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.close)) } },
+        title = { Text(str(R.string.choose_country)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = filter,
+                    onValueChange = { filter = it },
+                    placeholder = { Text(str(R.string.search_country)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                val needle = filter.trim().lowercase()
+                val shown = countries.filter { needle.isEmpty() || it.name.lowercase().contains(needle) || it.code.lowercase() == needle }
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    if (needle.isEmpty()) {
+                        item { CountryRow(countryName(home), null, selected == home) { onSelect(home) } }
+                        item { CountryRow(str(R.string.all_countries), null, selected == null) { onSelect(null) } }
+                        item { HorizontalDivider(Modifier.padding(vertical = 4.dp)) }
+                    }
+                    if (countries.isEmpty()) {
+                        item {
+                            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                    }
+                    items(shown, key = { it.code }) { c ->
+                        CountryRow(c.name, c.stations, selected == c.code) { onSelect(c.code) }
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun CountryRow(name: String, stations: Int?, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            name,
+            modifier = Modifier.weight(1f),
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        )
+        if (stations != null) {
+            Text(
+                stations.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
