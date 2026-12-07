@@ -55,8 +55,8 @@ jobs:
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
           echo "Verze aplikace: ${NAME} (versionCode ${GITHUB_RUN_NUMBER})"
 
-      # Podpisový klíč uložený v GitHub Secrets. Vydání (main, tagy) bez něj neproběhne,
-      # zkušební sestavení pull requestů se podepíšou veřejným klíčem app/ci-debug.keystore.
+      # Volitelné: vlastní podpisový klíč uložený v GitHub Secrets (zavést před veřejným vydáním).
+      # Bez nich se použije stabilní klíč app/ci-debug.keystore z repozitáře.
       - name: Načtení podpisového klíče (pokud je nastaven)
         shell: bash
         env:
@@ -66,11 +66,8 @@ jobs:
             echo "${SIGNING_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
             echo "SIGNING_KEYSTORE_PATH=${RUNNER_TEMP}/release.keystore" >> "$GITHUB_ENV"
             echo "Používám vlastní podpisový klíč z GitHub Secrets."
-          elif [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
-            echo "Zkušební sestavení: používám veřejný CI klíč z repozitáře."
           else
-            echo "::error::Chybí podpisový klíč (secret SIGNING_KEYSTORE_BASE64). Vydání podepsané veřejným klíčem se nevytvoří."
-            exit 1
+            echo "Používám výchozí CI klíč z repozitáře."
           fi
 
       - name: Sestavení APK

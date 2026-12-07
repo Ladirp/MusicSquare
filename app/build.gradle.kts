@@ -59,8 +59,8 @@ android {
     }
 
     signingConfigs {
-        // Vydání se podepisují vlastním klíčem z GitHub Secrets (SIGNING_*). Veřejný "CI debug" klíč
-        // z repozitáře slouží jen pro zkušební sestavení pull requestů – workflow ho pro vydání nepustí.
+        // Vlastní klíč z GitHub Secrets (SIGNING_*, zavést před veřejným vydáním), jinak stabilní
+        // "CI debug" klíč z repozitáře.
         // Stabilní klíč je důležitý: Android dovolí nainstalovat novou verzi přes starou
         // jen tehdy, když jsou obě podepsané stejným klíčem.
         create("ci") {
