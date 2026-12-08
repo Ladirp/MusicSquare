@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Equalizer
@@ -80,6 +81,7 @@ import cz.musicsquare.ui.components.Artwork
 import cz.musicsquare.ui.components.ScanProgressCard
 import cz.musicsquare.ui.components.formatTime
 import cz.musicsquare.ui.components.shareInvite
+import cz.musicsquare.ui.components.shareTracks
 import cz.musicsquare.ui.square.moodColor
 import cz.musicsquare.ui.theme.DisplayMode
 import cz.musicsquare.ui.theme.MoodColors
@@ -798,7 +800,13 @@ private fun GroupDetail(
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.back_to_library))
                 }
-                Text(str(R.string.library), style = MaterialTheme.typography.labelLarge)
+                Text(str(R.string.library), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                if (isAlbum) {
+                    val context = LocalContext.current
+                    IconButton(onClick = { shareTracks(context, group.tracks.map { it.id }, group.title) }) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = str(R.string.send_album))
+                    }
+                }
             }
         }
         item {

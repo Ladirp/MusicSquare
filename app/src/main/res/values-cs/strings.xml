@@ -295,7 +295,7 @@
     <string name="help_library_title">Knihovna</string>
     <string name="help_library_body">• Záložky Skladby, Alba, Interpreti, Složky, Žánry, Oblasti a NAS.\n• Hledání nahoře prohledává názvy, interprety i alba.\n• U skladeb lze řazení kombinovat (např. interpret, pak album).\n• Ťuknutím na skladbu se přehraje celý seznam od ní.</string>
     <string name="help_player_title">Přehrávač</string>
-    <string name="help_player_body">• Ťuknutím na lištu dole otevřete velký přehrávač.\n• Náhodné pořadí, opakování a posun v skladbě najdete pod obalem.\n• Časovač vypnutí (ikona měsíce): hudba se po 15–90 minutách nebo na konci skladby ztiší a zastaví.\n• Aplikace si pamatuje frontu a místo, kde jste skončili. Po novém spuštění stačí stisknout přehrát, funguje to i ze sluchátek nebo z auta.\n• Skladbu z telefonu lze i smazat (systém se nejprve zeptá).</string>
+    <string name="help_player_body">• Ťuknutím na lištu dole otevřete velký přehrávač.\n• Náhodné pořadí, opakování a posun v skladbě najdete pod obalem.\n• Časovač vypnutí (ikona měsíce): hudba se po 15–90 minutách nebo na konci skladby ztiší a zastaví.\n• Aplikace si pamatuje frontu a místo, kde jste skončili. Po novém spuštění stačí stisknout přehrát, funguje to i ze sluchátek nebo z auta.\n• Skladbu z telefonu lze i smazat (systém se nejprve zeptá).\n• Poslat (ikona šipky): skladbu z velkého přehrávače nebo celé album z jeho stránky pošlete jinému telefonu, nejrychleji přes Quick Share (Rychlé sdílení). Druhý telefon ji uloží a SquarePlayer ji najde po ťuknutí na ↻.</string>
     <string name="help_radio_title">Rádia</string>
     <string name="help_radio_body">• Na začátku se nabídnou stanice vaší země. Zemi i žánr změníte čipy nad seznamem.\n• Řazení Nejposlouchanější teď ukazuje, co lidé poslouchají za posledních 24 hodin, Nejoblíbenější podle hlasů posluchačů. Prvních deset je očíslovaných jako Top 10.\n• Srdíčkem si stanici uložíte mezi oblíbené, ty jsou nahoře a i v Android Auto.\n• Katalog stanic je komunitní (radio-browser.info), občas nějaká stanice nehraje.</string>
     <string name="help_eq_title">Ekvalizér a zvuk</string>
@@ -308,4 +308,8 @@
     <string name="help_update_body">• Když vyjde nová verze, aplikace sama nabídne aktualizaci. Android se zeptá na povolení instalace z tohoto zdroje.\n• Tlačítkem Pozvat v Knihovně pošlete přátelům odkaz ke stažení.</string>
     <string name="help_trouble_title">Když něco nefunguje</string>
     <string name="help_trouble_body">• NAS není dostupný: je telefon ve stejné síti? Zkuste IP adresu místo názvu, vypněte VPN v telefonu, ověřte zapnuté SMB 2/3 na NAS.\n• Špatné jméno nebo heslo: zkuste se stejnými údaji přihlásit z počítače. U Synology bývá potřeba uživatel s právem čtení dané složky.\n• Skladby WMA z NAS zatím nehrají, z telefonu ano.\n• Rádio nehraje: stanice může být dočasně mimo provoz, zkuste jinou.\n• Ve čtverci nejsou body: v Knihovně ťukněte na Analyzovat a nechte rozbor doběhnout.</string>
+    <string name="send_music">Poslat hudbu</string>
+    <string name="send_track">Poslat skladbu</string>
+    <string name="send_album">Poslat album</string>
+    <string name="send_music_failed">Sdílení se nepodařilo spustit</string>
 </resources>
