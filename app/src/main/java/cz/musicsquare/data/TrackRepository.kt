@@ -12,22 +12,29 @@ class TrackRepository(
     private val dao: TrackDao,
     private val scanner: MediaStoreScanner,
     private val hidden: cz.musicsquare.data.settings.HiddenStore,
+    private val placement: cz.musicsquare.data.settings.PlacementStore,
 ) {
+    private fun visible(all: List<TrackEntity>): List<TrackEntity> {
+        val h = hidden.state.value
+        val p = placement.state.value
+        val shown = if (h.isEmpty) all else all.filterNot { h.isHidden(it) }
+        return if (p.isEmpty()) shown else shown.map { cz.musicsquare.data.settings.PlacementStore.apply(it, p[it.id]) }
+    }
+
     /** Skladby bez skrytých (ikona oka) – to vidí celá aplikace. */
     val tracks: Flow<List<TrackEntity>> =
-        kotlinx.coroutines.flow.combine(dao.observeAll(), hidden.state) { all, h ->
-            if (h.isEmpty) all else all.filterNot { h.isHidden(it) }
-        }
+        kotlinx.coroutines.flow.combine(dao.observeAll(), hidden.state, placement.state) { all, _, _ -> visible(all) }
 
     suspend fun getByIds(ids: List<Long>): List<TrackEntity> {
         if (ids.isEmpty()) return emptyList()
-        val byId = ids.chunked(500).flatMap { dao.getByIds(it) }.associateBy { it.id }
+        val p = placement.state.value
+        val byId = ids.chunked(500).flatMap { dao.getByIds(it) }
+            .map { cz.musicsquare.data.settings.PlacementStore.apply(it, p[it.id]) }
+            .associateBy { it.id }
         return ids.mapNotNull { byId[it] }
     }
 
-    suspend fun getAll(): List<TrackEntity> = hidden.state.value.let { h ->
-        dao.getAll().let { all -> if (h.isEmpty) all else all.filterNot { h.isHidden(it) } }
-    }
+    suspend fun getAll(): List<TrackEntity> = visible(dao.getAll())
 
     /**
      * Porovná databázi s MediaStore: přidá nové skladby, odstraní smazané a změněné
