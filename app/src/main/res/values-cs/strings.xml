@@ -14,7 +14,7 @@
     <string name="sq_char_desc">Rychlá, pomalá, jemná a tvrdá hudba</string>
     <string name="sq_genre">Žánry</string>
     <string name="sq_genre_missing">%1$s bez určeného žánru tu nejsou.</string>
-    <string name="sq_genre_desc">Šestiúhelník: rock, pop, elektronická, hip-hop, jazz a klasická; u středu klidnější, u okraje energičtější skladby</string>
+    <string name="sq_genre_desc">Žánry podle hran čtverce, jen ty, které máte v knihovně; u středu klidnější, u okraje energičtější skladby</string>
     <string name="eq_flat">Normální</string>
     <string name="eq_rock">Rock</string>
     <string name="eq_pop">Pop</string>
@@ -291,7 +291,7 @@
     <string name="help_start_title">Začínáme</string>
     <string name="help_start_body">SquarePlayer přehrává hudbu uloženou v telefonu, hudbu z NAS v domácí síti a internetová rádia.\n• Při prvním spuštění povolte přístup k hudbě. Aplikace pak sama najde skladby v telefonu.\n• Poté proběhne rozbor zvuku, podle kterého se skladby rozmístí ve čtvercích. U velké knihovny to trvá i desítky minut, běží to na pozadí a dá se přerušit.\n• Rozbor se nespouští sám při každém startu. Po přidání nové hudby ťukněte v Knihovně na ↻ (Znovu prohledat).</string>
     <string name="help_square_title">Čtverce Nálada a Charakter</string>
-    <string name="help_square_body">• Čtverec Nálada má v rozích hudbu vzrušující, radostnou, vášnivou a klidnou.\n• Čtverec Charakter rozlišuje hudbu rychlou a pomalou, jemnou a tvrdou.\n• Žánry jsou šestiúhelník se šesti výsečemi: rock, pop, elektronická, hip-hop, jazz a klasická. U středu jsou klidnější, u okraje energičtější skladby. Žánr se bere ze štítku souboru, jinak se odhadne ze zvuku.\n• Klepněte nebo táhněte prstem po čtverci: přehraje se fronta skladeb, které zvolenému místu odpovídají nejvíc.\n• Svítící body jsou vaše skladby. Když čtverec zeje prázdnotou, rozbor ještě neproběhl.\n• V nabídce ⋮ si můžete místo barev dát vlastní obrázek, tlačítkem Vrátit barvy se vrátíte zpět.</string>
+    <string name="help_square_body">• Čtverec Nálada má v rozích hudbu vzrušující, radostnou, vášnivou a klidnou.\n• Čtverec Charakter rozlišuje hudbu rychlou a pomalou, jemnou a tvrdou.\n• Žánry jsou čtverec, kde každý žánr (rock, pop, elektronická, hip-hop, jazz, klasická) má svou barevnou hranu a výseč. Žánry, ve kterých nemáte žádnou skladbu, se nezobrazí. U středu jsou klidnější, u okraje energičtější skladby. Žánr se bere ze štítku souboru, jinak se odhadne ze zvuku.\n• Klepněte nebo táhněte prstem po čtverci: přehraje se fronta skladeb, které zvolenému místu odpovídají nejvíc.\n• Svítící body jsou vaše skladby. Když čtverec zeje prázdnotou, rozbor ještě neproběhl.\n• V nabídce ⋮ si můžete místo barev dát vlastní obrázek, tlačítkem Vrátit barvy se vrátíte zpět.</string>
     <string name="help_library_title">Knihovna</string>
     <string name="help_library_body">• Záložky Skladby, Alba, Interpreti, Složky, Žánry, Oblasti a NAS.\n• Hledání nahoře prohledává názvy, interprety i alba.\n• U skladeb lze řazení kombinovat (např. interpret, pak album).\n• Ťuknutím na skladbu se přehraje celý seznam od ní.</string>
     <string name="help_player_title">Přehrávač</string>
