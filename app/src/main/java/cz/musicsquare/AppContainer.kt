@@ -21,12 +21,15 @@ class AppContainer(context: Context) {
 
     val database: AppDatabase by lazy { AppDatabase.create(appContext) }
     val trackRepository: TrackRepository by lazy {
-        TrackRepository(database.trackDao(), MediaStoreScanner(appContext), hiddenStore)
+        TrackRepository(database.trackDao(), MediaStoreScanner(appContext), hiddenStore, placementStore)
     }
     val hiddenStore: cz.musicsquare.data.settings.HiddenStore by lazy {
         cz.musicsquare.data.settings.HiddenStore(appContext)
     }
     val alarmStore: cz.musicsquare.alarm.AlarmStore by lazy { cz.musicsquare.alarm.AlarmStore(appContext) }
+    val placementStore: cz.musicsquare.data.settings.PlacementStore by lazy {
+        cz.musicsquare.data.settings.PlacementStore(appContext)
+    }
     val audioSettings: AudioSettingsStore by lazy { AudioSettingsStore(appContext) }
     val effectsManager: AudioEffectsManager by lazy { AudioEffectsManager(audioSettings, appScope) }
     val scanManager: ScanManager by lazy { ScanManager(appContext) }

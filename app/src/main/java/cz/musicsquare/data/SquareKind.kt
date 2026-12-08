@@ -48,28 +48,57 @@ enum class SquareKind(
 }
 
 /**
- * Rozmístění žánrů v šestiúhelníku (souřadnice -1..1, osa y nahoru).
- * Šestiúhelník má ploché hrany nahoře a dole; každý žánr má jednu výseč od středu k hraně:
- * Pop nahoře, Elektronická vpravo nahoře, Hip-hop vpravo dole, Jazz dole, Klasická vlevo dole, Rock vlevo nahoře.
- * U středu jsou klidnější skladby, u okraje energičtější; napříč výsečí se skladby rozprostřou podle barvy zvuku.
+ * Rozmístění žánrů ve čtverci (souřadnice -1..1, osa y nahoru).
+ * Každý žánr, který má v knihovně aspoň jednu skladbu, dostane výseč od středu k okraji čtverce
+ * a „svůj“ úsek hrany (při čtyřech žánrech přesně jednu stranu). Žánry bez skladeb se nezobrazují,
+ * takže nevzniká prázdné místo. U středu jsou klidnější skladby, u okraje energičtější;
+ * napříč výsečí se skladby rozprostřou podle barvy zvuku.
  */
 object GenreLayout {
-    /** Poloměr šestiúhelníku (střed → roh). */
-    const val RADIUS = 0.86f
-    /** Vzdálenost středu od hrany. */
-    val APOTHEM = RADIUS * 0.8660254f
-
-    /** Žánr a úhel středu jeho výseče ve stupních (0° = vpravo, proti směru hodinových ručiček). */
-    val sectors: List<Pair<cz.musicsquare.scan.Genre, Float>> = listOf(
-        cz.musicsquare.scan.Genre.Pop to 90f,
-        cz.musicsquare.scan.Genre.Electronic to 30f,
-        cz.musicsquare.scan.Genre.HipHop to 330f,
-        cz.musicsquare.scan.Genre.Jazz to 270f,
-        cz.musicsquare.scan.Genre.Classical to 210f,
-        cz.musicsquare.scan.Genre.Rock to 150f,
+    /** Pořadí žánrů po směru hodinových ručiček, první nahoře. */
+    private val ORDER = listOf(
+        cz.musicsquare.scan.Genre.Pop,
+        cz.musicsquare.scan.Genre.Electronic,
+        cz.musicsquare.scan.Genre.HipHop,
+        cz.musicsquare.scan.Genre.Jazz,
+        cz.musicsquare.scan.Genre.Classical,
+        cz.musicsquare.scan.Genre.Rock,
     )
 
-    fun angleOf(g: cz.musicsquare.scan.Genre): Float = sectors.first { it.first == g }.second
+    /** Body končí kousek před okrajem, aby na kraji zbylo místo pro názvy žánrů. */
+    const val MAX_R = 0.84f
+    private const val MIN_R = 0.16f
+
+    /** Žánr a úhel středu jeho výseče ve stupních (0° = vpravo, proti směru hodinových ručiček). */
+    @Volatile var sectors: List<Pair<cz.musicsquare.scan.Genre, Float>> = layout(ORDER)
+        private set
+
+    /** Šířka jedné výseče ve stupních. */
+    val width: Float get() = 360f / sectors.size.coerceAtLeast(1)
+
+    private fun layout(list: List<cz.musicsquare.scan.Genre>): List<Pair<cz.musicsquare.scan.Genre, Float>> {
+        val step = 360f / list.size
+        return list.mapIndexed { i, g -> g to (((90f - i * step) % 360f) + 360f) % 360f }
+    }
+
+    /** Nastaví žánry, které mají aspoň jednu skladbu (volá obrazovka čtverce při změně knihovny). */
+    fun setPresent(present: Set<cz.musicsquare.scan.Genre>) {
+        val list = ORDER.filter { it in present }.ifEmpty { ORDER }
+        if (list != sectors.map { it.first }) sectors = layout(list)
+    }
+
+    /** Měřítko, kterým paprsek pod úhlem [deg] dosáhne okraje čtverce. */
+    fun edgeScale(deg: Float): Float {
+        val rad = Math.toRadians(deg.toDouble())
+        return (1.0 / maxOf(kotlin.math.abs(kotlin.math.cos(rad)), kotlin.math.abs(kotlin.math.sin(rad)))).toFloat()
+    }
+
+    /** Bod na okraji čtverce pod úhlem [deg], vynásobený [r] (1 = přímo na hraně). */
+    fun edgePoint(deg: Float, r: Float = 1f): Pair<Float, Float> {
+        val rad = Math.toRadians(deg.toDouble())
+        val s = edgeScale(deg) * r
+        return (kotlin.math.cos(rad) * s).toFloat() to (kotlin.math.sin(rad) * s).toFloat()
+    }
 
     private fun sectorOf(t: TrackEntity): Float? {
         val g = cz.musicsquare.scan.Genre.of(t.genre) ?: return null
@@ -86,16 +115,16 @@ object GenreLayout {
             ((h and 0xFFFF) / 32767.5f - 1f) to (((h ushr 16) and 0xFFFF) / 32767.5f - 1f)
         }
 
-    private fun polar(t: TrackEntity): Pair<Float, Float> {
+    private fun point(t: TrackEntity): Pair<Float, Float> {
         val center = sectorOf(t) ?: return 0f to 0f
         val (ox, oy) = offset(t)
-        val angle = center + ox * 22f
-        val r = APOTHEM * (0.2f + 0.72f * (oy + 1f) / 2f)
-        return angle to r
+        val angle = center + ox * width * 0.38f
+        val r = MIN_R + (MAX_R - MIN_R) * (oy + 1f) / 2f
+        return edgePoint(angle, r)
     }
 
-    fun x(t: TrackEntity): Float = polar(t).let { (a, r) -> r * kotlin.math.cos(Math.toRadians(a.toDouble())).toFloat() }
-    fun y(t: TrackEntity): Float = polar(t).let { (a, r) -> r * kotlin.math.sin(Math.toRadians(a.toDouble())).toFloat() }
+    fun x(t: TrackEntity): Float = point(t).first
+    fun y(t: TrackEntity): Float = point(t).second
 
     /** Žánr, do jehož výseče bod padne. */
     fun nearest(x: Float, y: Float): cz.musicsquare.scan.Genre {
@@ -103,6 +132,6 @@ object GenreLayout {
         return sectors.minBy { (_, c) -> val d = kotlin.math.abs(deg - c) % 360f; minOf(d, 360f - d) }.first
     }
 
-    /** Relativní vzdálenost od středu (0 = střed, 1 = hrana). */
-    fun energyOf(x: Float, y: Float): Float = kotlin.math.sqrt(x * x + y * y) / APOTHEM
+    /** Relativní vzdálenost od středu (0 = střed, 1 = okraj oblasti bodů). */
+    fun energyOf(x: Float, y: Float): Float = maxOf(kotlin.math.abs(x), kotlin.math.abs(y)) / MAX_R
 }
