@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
@@ -817,6 +818,15 @@ private fun GroupDetail(
                 if (onHideFolder != null) {
                     IconButton(onClick = onHideFolder) {
                         Icon(Icons.Filled.VisibilityOff, contentDescription = str(R.string.hide_folder))
+                    }
+                }
+                if (isAlbum) {
+                    var placeOpen by remember { mutableStateOf(false) }
+                    IconButton(onClick = { placeOpen = true }) {
+                        Icon(Icons.Filled.Category, contentDescription = str(R.string.place_title))
+                    }
+                    if (placeOpen) {
+                        cz.musicsquare.ui.components.PlacementDialog(group.title, group.tracks.map { it.id }) { placeOpen = false }
                     }
                 }
                 if (isAlbum) {

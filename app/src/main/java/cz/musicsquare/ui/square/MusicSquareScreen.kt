@@ -68,6 +68,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -157,6 +158,10 @@ fun MusicSquareScreen(
     modifier: Modifier = Modifier,
     onHelp: () -> Unit = {},
 ) {
+    // Ve čtverci Žánrů jen žánry, které mají aspoň jednu skladbu (musí být před výpočtem bodů)
+    remember(tracks) {
+        cz.musicsquare.data.GenreLayout.setPresent(tracks.mapNotNull { cz.musicsquare.scan.Genre.of(it.genre) }.toSet())
+    }
     val analyzed = remember(tracks) { tracks.filter { it.analyzed } }
     val placed = remember(tracks, kind) { tracks.filter { kind.isPlaced(it) } }
     val waiting = remember(tracks, kind) { tracks.count { it.analyzed && !it.analysisFailed && !kind.isPlaced(it) } }
@@ -480,24 +485,21 @@ private fun MoodSquare(
                 drawRect(Color.Black.copy(alpha = 0.18f))
             }
 
-            // Šestiúhelník žánrů: šest barevných výsečí od středu k hranám
+            // Žánry ve čtverci: barevné výseče od středu k okraji, každý žánr má svůj úsek hrany
             if (kind == SquareKind.Genre) {
+                val layout = cz.musicsquare.data.GenreLayout
                 fun px(x: Float, y: Float) = Offset((x + 1f) / 2f * w, (1f - y) / 2f * h)
-                fun corner(deg: Float): Offset {
-                    val rad = Math.toRadians(deg.toDouble())
-                    val rr = cz.musicsquare.data.GenreLayout.RADIUS
-                    return px((rr * kotlin.math.cos(rad)).toFloat(), (rr * kotlin.math.sin(rad)).toFloat())
-                }
+                fun edge(deg: Float): Offset = layout.edgePoint(deg).let { (x, y) -> px(x, y) }
                 if (background == null) drawRect(if (eInk) Color.White else Color(0xFF0B0A10))
                 val center = px(0f, 0f)
-                val selectedGenre = activePoint?.let {
-                    cz.musicsquare.data.GenreLayout.nearest(it.x / w * 2f - 1f, 1f - it.y / h * 2f)
-                }
-                cz.musicsquare.data.GenreLayout.sectors.forEach { (g, angle) ->
+                val selectedGenre = activePoint?.let { layout.nearest(it.x / w * 2f - 1f, 1f - it.y / h * 2f) }
+                val half = layout.width / 2f
+                layout.sectors.forEach { (g, angle) ->
+                    // Okrajová lomená čára výseče (projde i rohy čtverce)
+                    val rim = (0..48).map { i -> edge(angle - half + layout.width * i / 48f) }
                     val path = androidx.compose.ui.graphics.Path().apply {
                         moveTo(center.x, center.y)
-                        val a = corner(angle - 30f); lineTo(a.x, a.y)
-                        val b = corner(angle + 30f); lineTo(b.x, b.y)
+                        rim.forEach { lineTo(it.x, it.y) }
                         close()
                     }
                     val col = genreColor(g)
@@ -508,16 +510,26 @@ private fun MoodSquare(
                         drawPath(
                             path,
                             Brush.radialGradient(
-                                listOf(col.copy(alpha = 0.25f), col.copy(alpha = if (active) 0.95f else 0.7f)),
+                                listOf(col.copy(alpha = 0.22f), col.copy(alpha = if (active) 0.9f else 0.62f)),
                                 center = center,
-                                radius = w / 2f * cz.musicsquare.data.GenreLayout.RADIUS,
+                                radius = w / 2f * 1.2f,
                             ),
                         )
                     }
                     drawPath(
                         path,
-                        if (eInk) Color.Black else Color.White.copy(alpha = if (active) 0.9f else 0.25f),
+                        if (eInk) Color.Black else Color.White.copy(alpha = if (active) 0.9f else 0.22f),
                         style = Stroke(width = with(density) { (if (active) 2.dp else 1.dp).toPx() }),
+                    )
+                    // Výrazná linka hrany v barvě žánru
+                    val edgePath = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(rim.first().x, rim.first().y)
+                        rim.drop(1).forEach { lineTo(it.x, it.y) }
+                    }
+                    drawPath(
+                        edgePath,
+                        if (eInk) Color.Black else col,
+                        style = Stroke(width = with(density) { 6.dp.toPx() }, cap = StrokeCap.Butt),
                     )
                 }
             }
@@ -578,13 +590,10 @@ private fun MoodSquare(
             CornerLabel(str(R.string.mood_calm), MoodColors.Calm, Modifier.align(Alignment.BottomEnd))
         }
         else if (kind == SquareKind.Genre) {
-            // Názvy žánrů vně šestiúhelníku, naproti středu své výseče – nezakrývají body
+            // Názvy žánrů u „jejich“ hrany; body končí dřív, takže je názvy nezakrývají
             cz.musicsquare.data.GenreLayout.sectors.forEach { (g, angle) ->
-                val rad = Math.toRadians(angle.toDouble())
-                val r = 1.0f
-                val bx = (r * kotlin.math.cos(rad)).toFloat().coerceIn(-1f, 1f)
-                val by = (r * kotlin.math.sin(rad)).toFloat().coerceIn(-1f, 1f)
-                GenreLabel(g.label, Modifier.align(BiasAlignment(bx, -by)))
+                val (bx, by) = cz.musicsquare.data.GenreLayout.edgePoint(angle)
+                GenreLabel(g.label, Modifier.align(BiasAlignment(bx.coerceIn(-1f, 1f), -by.coerceIn(-1f, 1f))))
             }
         }
         else {
@@ -597,7 +606,7 @@ private fun MoodSquare(
     }
 }
 
-/** Barva výseče žánru v šestiúhelníku. */
+/** Barva výseče a hrany žánru. */
 private fun genreColor(g: cz.musicsquare.scan.Genre): Color = when (g) {
     cz.musicsquare.scan.Genre.Rock -> MoodColors.Exciting
     cz.musicsquare.scan.Genre.Pop -> MoodColors.Joyful

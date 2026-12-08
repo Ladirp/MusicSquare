@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
@@ -150,19 +151,25 @@ fun FullPlayerScreen(
                 IconButton(onClick = onClose) {
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = str(R.string.close_player))
                 }
-                Text(
-                    if (state.isRadio) str(R.string.internet_radio)
-                    else if (state.queueSize > 0) str(R.string.track_n_of, state.queueIndex + 1, state.queueSize) else str(R.string.player),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                )
+                Spacer(Modifier.weight(1f))
                 if (onSleepTimer != null && state.hasMedia) {
                     SleepTimerButton(state, onSleepTimer, onSleepAtEndOfTrack)
                 }
                 if (onShare != null && state.hasMedia && !state.isRadio && !state.isNas) {
                     IconButton(onClick = onShare) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = str(R.string.send_track))
+                    }
+                }
+                if (!state.isRadio && !state.isNas && state.hasMedia) {
+                    val id = cz.musicsquare.playback.trackIdOf(state.mediaId)
+                    if (id != null) {
+                        var placeOpen by remember { mutableStateOf(false) }
+                        IconButton(onClick = { placeOpen = true }) {
+                            Icon(Icons.Filled.Category, contentDescription = str(R.string.place_title))
+                        }
+                        if (placeOpen) {
+                            cz.musicsquare.ui.components.PlacementDialog(state.title, listOf(id)) { placeOpen = false }
+                        }
                     }
                 }
                 if (onHide != null && state.hasMedia && !state.isRadio && !state.isNas) {
@@ -174,10 +181,17 @@ fun FullPlayerScreen(
                     IconButton(onClick = onDelete) {
                         Icon(Icons.Filled.DeleteOutline, contentDescription = str(R.string.delete_track))
                     }
-                } else {
-                    Spacer(Modifier.width(48.dp))
                 }
             }
+
+            // Pořadí ve frontě pod lištou ikon (do řádku se s ikonami nevejde)
+            Text(
+                if (state.isRadio) str(R.string.internet_radio)
+                else if (state.queueSize > 0) str(R.string.track_n_of, state.queueIndex + 1, state.queueSize) else str(R.string.player),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
 
             Artwork(
                 state.artworkUri,
