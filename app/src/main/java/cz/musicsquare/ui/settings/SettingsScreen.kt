@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Visibility
@@ -46,7 +47,7 @@ import cz.musicsquare.share.SendSettings
 
 /** Nastavení (ozubené kolečko v Knihovně). Zatím hlavně způsob posílání hudby. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onReceive: () -> Unit, onHelp: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onReceive: () -> Unit, onHelp: () -> Unit, onAlarm: () -> Unit = {}) {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(SendSettings.mode(context)) }
     val hiddenStore = remember { (context.applicationContext as cz.musicsquare.MusicSquareApp).container.hiddenStore }
@@ -66,6 +67,22 @@ fun SettingsScreen(onBack: () -> Unit, onReceive: () -> Unit, onHelp: () -> Unit
                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(str(R.string.alarm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        alarmSummary(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                    Button(onClick = onAlarm) {
+                        Icon(Icons.Filled.Alarm, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(str(R.string.alarm_set))
+                    }
+                }
+            }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text(str(R.string.settings_send), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

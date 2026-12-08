@@ -80,8 +80,20 @@ import cz.musicsquare.ui.square.MusicSquareScreen
 import cz.musicsquare.ui.theme.MusicSquareTheme
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Ťuknutí na ikonu budíku ve stavovém řádku: otevřít nastavení budíku. */
+        const val ACTION_OPEN_ALARM = "cz.musicsquare.OPEN_ALARM"
+        val pendingRoute = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ACTION_OPEN_ALARM) pendingRoute.value = "alarm"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent?.action == ACTION_OPEN_ALARM) pendingRoute.value = "alarm"
         DisplayMode.init(this)
         setContent {
             val eInk = DisplayMode.eInk
@@ -191,6 +203,11 @@ private fun MainScaffold() {
     val sendRequest by cz.musicsquare.share.SendRouter.request.collectAsStateWithLifecycle()
     LaunchedEffect(sendRequest) {
         if (sendRequest != null && route != "send") nav.navigate("send")
+    }
+
+    val pendingRoute by MainActivity.pendingRoute.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingRoute) {
+        pendingRoute?.let { nav.navigate(it); MainActivity.pendingRoute.value = null }
     }
 
     LaunchedEffect(player.error) {
@@ -306,6 +323,7 @@ private fun MainScaffold() {
                     onBack = { nav.popBackStack() },
                     onReceive = { nav.navigate("receive") },
                     onHelp = { nav.navigate("help?topic=send") },
+                    onAlarm = { nav.navigate("alarm") },
                 )
             }
             composable("receive") {
@@ -315,6 +333,9 @@ private fun MainScaffold() {
                 val request = remember { cz.musicsquare.share.SendRouter.request.value }
                 LaunchedEffect(Unit) { cz.musicsquare.share.SendRouter.request.value = null }
                 cz.musicsquare.ui.settings.TransferScreen(request = request, onBack = { nav.popBackStack() })
+            }
+            composable("alarm") {
+                cz.musicsquare.ui.settings.AlarmScreen(tracks = tracks, onBack = { nav.popBackStack() })
             }
             composable(Tab.Radio.route) {
                 val radioVm: RadioViewModel = appViewModel { RadioViewModel(it) }

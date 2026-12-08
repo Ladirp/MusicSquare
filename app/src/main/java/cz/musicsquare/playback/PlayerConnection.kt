@@ -190,6 +190,33 @@ class PlayerConnection(
         }
     }
 
+    /** Spustí libovolnou frontu (budík: rozposlouchaná hudba). */
+    fun playItems(items: List<MediaItem>, startIndex: Int, startPositionMs: Long, shuffle: Boolean = false, repeatMode: Int = Player.REPEAT_MODE_OFF) {
+        if (items.isEmpty()) return
+        withController { c ->
+            c.setMediaItems(items, startIndex.coerceIn(0, items.lastIndex), startPositionMs)
+            c.shuffleModeEnabled = shuffle
+            c.repeatMode = repeatMode
+            c.prepare()
+            c.play()
+            _state.value = _state.value.copy(error = null)
+        }
+    }
+
+    /** Pokračuje v aktuální frontě (např. připravené po startu služby). Vrací false, když je fronta prázdná. */
+    suspend fun resumeIfQueued(): Boolean {
+        val c = controller()
+        if (c.mediaItemCount == 0) return false
+        if (c.playbackState == Player.STATE_IDLE) c.prepare()
+        c.play()
+        return true
+    }
+
+    fun pause() = withController { it.pause() }
+
+    /** Hlasitost přehrávače 0..1 (budík ji postupně zvyšuje). */
+    fun setVolume(v: Float) = withController { it.volume = v.coerceIn(0f, 1f) }
+
     fun togglePlayPause() = withController { c ->
         if (c.isPlaying) c.pause() else {
             if (c.playbackState == Player.STATE_IDLE) c.prepare()
