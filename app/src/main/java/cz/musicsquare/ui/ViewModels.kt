@@ -104,6 +104,19 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun setSleepAtEndOfTrack() = c.playerConnection.setSleepAtEndOfTrack()
 
     /** Skladba byla smazána z úložiště: odebrat z fronty i z knihovny. */
+    /** Skryje skladbu (oko): zmizí z knihovny, čtverců i z fronty. */
+    fun hideTrack(id: Long, title: String) {
+        c.hiddenStore.hideTrack(id, title)
+        c.playerConnection.removeTrack(id)
+    }
+
+    /** Skryje celou složku i s podsložkami. */
+    fun hideFolder(path: String) {
+        val ids = tracks.value.filter { it.relativePath.startsWith(path) }.map { it.id }
+        c.hiddenStore.hideFolder(path)
+        ids.forEach { c.playerConnection.removeTrack(it) }
+    }
+
     fun onTrackDeleted(id: Long) {
         c.playerConnection.removeTrack(id)
         viewModelScope.launch { c.trackRepository.remove(id) }

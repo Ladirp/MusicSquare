@@ -11,8 +11,13 @@ import kotlinx.coroutines.withContext
 class TrackRepository(
     private val dao: TrackDao,
     private val scanner: MediaStoreScanner,
+    private val hidden: cz.musicsquare.data.settings.HiddenStore,
 ) {
-    val tracks: Flow<List<TrackEntity>> = dao.observeAll()
+    /** Skladby bez skrytých (ikona oka) – to vidí celá aplikace. */
+    val tracks: Flow<List<TrackEntity>> =
+        kotlinx.coroutines.flow.combine(dao.observeAll(), hidden.state) { all, h ->
+            if (h.isEmpty) all else all.filterNot { h.isHidden(it) }
+        }
 
     suspend fun getByIds(ids: List<Long>): List<TrackEntity> {
         if (ids.isEmpty()) return emptyList()
@@ -20,7 +25,9 @@ class TrackRepository(
         return ids.mapNotNull { byId[it] }
     }
 
-    suspend fun getAll(): List<TrackEntity> = dao.getAll()
+    suspend fun getAll(): List<TrackEntity> = hidden.state.value.let { h ->
+        dao.getAll().let { all -> if (h.isEmpty) all else all.filterNot { h.isHidden(it) } }
+    }
 
     /**
      * Porovná databázi s MediaStore: přidá nové skladby, odstraní smazané a změněné

@@ -18,6 +18,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -26,7 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +49,8 @@ import cz.musicsquare.share.SendSettings
 fun SettingsScreen(onBack: () -> Unit, onReceive: () -> Unit, onHelp: () -> Unit) {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(SendSettings.mode(context)) }
+    val hiddenStore = remember { (context.applicationContext as cz.musicsquare.MusicSquareApp).container.hiddenStore }
+    val hidden by hiddenStore.state.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -91,11 +98,49 @@ fun SettingsScreen(onBack: () -> Unit, onReceive: () -> Unit, onHelp: () -> Unit
                     }
                 }
             }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(str(R.string.hidden_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        str(if (hidden.isEmpty) R.string.hidden_empty else R.string.hidden_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                    hidden.folders.sorted().forEach { path ->
+                        HiddenRow(Icons.Filled.Folder, path.trimEnd('/')) { hiddenStore.showFolder(path) }
+                    }
+                    hidden.tracks.entries.sortedBy { it.value.lowercase() }.forEach { (id, title) ->
+                        HiddenRow(Icons.Filled.MusicNote, title) { hiddenStore.showTrack(id) }
+                    }
+                    if (hidden.tracks.size + hidden.folders.size > 1) {
+                        TextButton(onClick = { hiddenStore.showAll() }) { Text(str(R.string.hidden_show_all)) }
+                    }
+                }
+            }
             OutlinedButton(onClick = onHelp, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Info, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(str(R.string.help))
             }
+        }
+    }
+}
+
+@Composable
+private fun HiddenRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onShow: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onShow) {
+            Icon(Icons.Filled.Visibility, contentDescription = str(R.string.hidden_show))
         }
     }
 }

@@ -274,6 +274,7 @@ private fun MainScaffold() {
                 )
             }
             composable(Tab.Library.route) {
+                val libContext = LocalContext.current
                 LibraryScreen(
                     allCount = tracks.size,
                     analyzedCount = tracks.count { it.isFullyAnalyzed },
@@ -294,6 +295,10 @@ private fun MainScaffold() {
                     },
                     onHelp = { nav.navigate("help") },
                     onSettings = { nav.navigate("settings") },
+                    onHideFolder = { path ->
+                        vm.hideFolder(path)
+                        android.widget.Toast.makeText(libContext, cz.musicsquare.str(R.string.hidden_toast), android.widget.Toast.LENGTH_LONG).show()
+                    },
                 )
             }
             composable("settings") {
@@ -341,6 +346,12 @@ private fun MainScaffold() {
                     onRepeat = vm::cycleRepeat,
                     onDelete = {
                         trackIdOf(player.mediaId)?.let { id -> deleteTrack(id, player.title) }
+                    },
+                    onHide = {
+                        trackIdOf(player.mediaId)?.let { id ->
+                            vm.hideTrack(id, player.title)
+                            android.widget.Toast.makeText(shareContext, cz.musicsquare.str(R.string.hidden_toast), android.widget.Toast.LENGTH_LONG).show()
+                        }
                     },
                     onShare = {
                         trackIdOf(player.mediaId)?.let { id ->

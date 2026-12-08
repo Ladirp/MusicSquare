@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -125,6 +126,7 @@ fun FullPlayerScreen(
     onRepeat: () -> Unit,
     onDelete: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
     onSleepTimer: ((Int) -> Unit)? = null,
     onSleepAtEndOfTrack: (() -> Unit)? = null,
 ) {
@@ -161,6 +163,11 @@ fun FullPlayerScreen(
                 if (onShare != null && state.hasMedia && !state.isRadio && !state.isNas) {
                     IconButton(onClick = onShare) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = str(R.string.send_track))
+                    }
+                }
+                if (onHide != null && state.hasMedia && !state.isRadio && !state.isNas) {
+                    IconButton(onClick = onHide) {
+                        Icon(Icons.Filled.VisibilityOff, contentDescription = str(R.string.hide_track))
                     }
                 }
                 if (onDelete != null && state.hasMedia && !state.isRadio && !state.isNas) {

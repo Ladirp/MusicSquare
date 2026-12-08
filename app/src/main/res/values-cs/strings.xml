@@ -295,7 +295,7 @@
     <string name="help_library_title">Knihovna</string>
     <string name="help_library_body">• Záložky Skladby, Alba, Interpreti, Složky, Žánry, Oblasti a NAS.\n• Hledání nahoře prohledává názvy, interprety i alba.\n• U skladeb lze řazení kombinovat (např. interpret, pak album).\n• Ťuknutím na skladbu se přehraje celý seznam od ní.</string>
     <string name="help_player_title">Přehrávač</string>
-    <string name="help_player_body">• Ťuknutím na lištu dole otevřete velký přehrávač.\n• Náhodné pořadí, opakování a posun v skladbě najdete pod obalem.\n• Časovač vypnutí (ikona měsíce): hudba se po 15–90 minutách nebo na konci skladby ztiší a zastaví.\n• Aplikace si pamatuje frontu a místo, kde jste skončili. Po novém spuštění stačí stisknout přehrát, funguje to i ze sluchátek nebo z auta.\n• Skladbu z telefonu lze i smazat (systém se nejprve zeptá).\n• Poslat (ikona šipky): skladbu z velkého přehrávače nebo celé album z jeho stránky pošlete jinému telefonu. Podrobnosti v části Posílání hudby kamarádům.</string>
+    <string name="help_player_body">• Ťuknutím na lištu dole otevřete velký přehrávač.\n• Náhodné pořadí, opakování a posun v skladbě najdete pod obalem.\n• Časovač vypnutí (ikona měsíce): hudba se po 15–90 minutách nebo na konci skladby ztiší a zastaví.\n• Aplikace si pamatuje frontu a místo, kde jste skončili. Po novém spuštění stačí stisknout přehrát, funguje to i ze sluchátek nebo z auta.\n• Skladbu z telefonu lze i smazat (systém se nejprve zeptá).\n• Poslat (ikona šipky): skladbu z velkého přehrávače nebo celé album z jeho stránky pošlete jinému telefonu. Podrobnosti v části Posílání hudby kamarádům.\n• Oko (vedle koše) skladbu skryje, třeba podcast nebo nahrávku, která není hudba. Složku skryjete okem na její stránce v Knihovně. Vrátit jde v ⚙ Nastavení → Skryté.</string>
     <string name="help_radio_title">Rádia</string>
     <string name="help_radio_body">• Na začátku se nabídnou stanice vaší země. Zemi i žánr změníte čipy nad seznamem.\n• Řazení Nejposlouchanější teď ukazuje, co lidé poslouchají za posledních 24 hodin, Nejoblíbenější podle hlasů posluchačů. Prvních deset je očíslovaných jako Top 10.\n• Srdíčkem si stanici uložíte mezi oblíbené, ty jsou nahoře a i v Android Auto.\n• Katalog stanic je komunitní (radio-browser.info), občas nějaká stanice nehraje.</string>
     <string name="help_eq_title">Ekvalizér a zvuk</string>
@@ -345,4 +345,12 @@
     <string name="send_not_local">poslat lze jen hudbu uloženou v telefonu</string>
     <string name="help_send_title">Posílání hudby kamarádům</string>
     <string name="help_send_body">• Tlačítko Poslat (ikona šipky) je ve velkém přehrávači (právě hraná skladba) a na stránce alba (celé album).\n• Způsob posílání zvolíte v Knihovně → ⚙ Nastavení.\n• Systémové sdílení: otevře nabídku Androidu. Nejrychlejší je Quick Share (Rychlé sdílení), jde to ale i přes Bluetooth, WhatsApp nebo e‑mail. Druhý telefon soubor uloží a SquarePlayer ho najde po ťuknutí na ↻.\n• Přímo mezi SquarePlayery: příjemce otevře ⚙ Nastavení → Přijmout hudbu, odesílatel ťukne na Poslat a vybere jeho telefon. Na obou se ukáže stejný kód, příjemce ťukne na Přijmout. Hudba se uloží do složky Hudba/SquarePlayer a rovnou se objeví v knihovně i ve čtvercích. Nepotřebuje internet, telefony musí být blízko sebe a mít zapnutý Bluetooth a Wi‑Fi.\n• Poslat lze jen hudbu uloženou v telefonu, ne z NAS ani rádia.</string>
+    <string name="hide_track">Skrýt skladbu</string>
+    <string name="hide_folder">Skrýt složku</string>
+    <string name="hidden_toast">Skryto. Vrátit to jde v Knihovně → ⚙ Nastavení → Skryté.</string>
+    <string name="hidden_title">Skryté</string>
+    <string name="hidden_empty">Nic není skryté. Skladbu skryjete okem ve velkém přehrávači, složku okem na její stránce v Knihovně.</string>
+    <string name="hidden_desc">Tyto skladby a složky přehrávač nezobrazuje ani nepřehrává. Soubory zůstaly v telefonu. Okem je vrátíte zpět.</string>
+    <string name="hidden_show">Znovu zobrazit</string>
+    <string name="hidden_show_all">Zobrazit vše</string>
 </resources>

@@ -290,7 +290,7 @@
     <string name="help_library_title">Library</string>
     <string name="help_library_body">• Tabs Tracks, Albums, Artists, Folders, Genres, Areas and NAS.\n• The search at the top looks through titles, artists and albums.\n• Track sorting can be combined (e.g. artist, then album).\n• Tap a track to play the whole list from it.</string>
     <string name="help_player_title">Player</string>
-    <string name="help_player_body">• Tap the bar at the bottom to open the full player.\n• Shuffle, repeat and seeking are below the cover.\n• Sleep timer (moon icon): music fades out and stops after 15–90 minutes or at the end of the track.\n• The app remembers your queue and position. After restarting just press play; it also works from headphones or the car.\n• A track stored on the phone can be deleted (the system asks first).\n• Send (arrow icon): send the track from the full player, or a whole album from its page, to another phone. See Sending music to friends.</string>
+    <string name="help_player_body">• Tap the bar at the bottom to open the full player.\n• Shuffle, repeat and seeking are below the cover.\n• Sleep timer (moon icon): music fades out and stops after 15–90 minutes or at the end of the track.\n• The app remembers your queue and position. After restarting just press play; it also works from headphones or the car.\n• A track stored on the phone can be deleted (the system asks first).\n• Send (arrow icon): send the track from the full player, or a whole album from its page, to another phone. See Sending music to friends.\n• The eye (next to the bin) hides a track, e.g. a podcast or recording that is not music. Hide a folder with the eye on its Library page. Bring it back in ⚙ Settings → Hidden.</string>
     <string name="help_radio_title">Radio</string>
     <string name="help_radio_body">• Stations from your country are offered first. Change country and genre with the chips above the list.\n• Most listened now shows what people played in the last 24 hours, Most liked sorts by listener votes. The first ten are numbered as a Top 10.\n• The heart saves a station to favourites, shown at the top and in Android Auto.\n• The station catalogue is community run (radio-browser.info), so a station occasionally does not play.</string>
     <string name="help_eq_title">Equalizer and sound</string>
@@ -340,4 +340,12 @@
     <string name="send_not_local">only music stored on the phone can be sent</string>
     <string name="help_send_title">Sending music to friends</string>
     <string name="help_send_body">• The Send button (arrow icon) is in the full player (current track) and on an album page (whole album).\n• Choose how to send in Library → ⚙ Settings.\n• System sharing: opens the Android share menu. Quick Share is fastest, but Bluetooth, WhatsApp or email work too. The other phone saves the file and SquarePlayer finds it after tapping ↻.\n• Directly between SquarePlayers: the receiver opens ⚙ Settings → Receive music, the sender taps Send and picks that phone. Both show the same code, the receiver taps Accept. The music is saved to Music/SquarePlayer and appears in the library and squares straight away. No internet needed; the phones must be close together with Bluetooth and Wi‑Fi on.\n• Only music stored on the phone can be sent, not from NAS or radio.</string>
+    <string name="hide_track">Hide track</string>
+    <string name="hide_folder">Hide folder</string>
+    <string name="hidden_toast">Hidden. You can bring it back in Library → ⚙ Settings → Hidden.</string>
+    <string name="hidden_title">Hidden</string>
+    <string name="hidden_empty">Nothing is hidden. Hide a track with the eye in the full player, a folder with the eye on its Library page.</string>
+    <string name="hidden_desc">The player neither shows nor plays these tracks and folders. The files stay on the phone. Tap the eye to bring them back.</string>
+    <string name="hidden_show">Show again</string>
+    <string name="hidden_show_all">Show all</string>
 </resources>
