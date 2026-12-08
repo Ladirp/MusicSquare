@@ -2,7 +2,7 @@ package cz.musicsquare.ui.player
 
 import cz.musicsquare.R
 import cz.musicsquare.str
-import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
@@ -291,7 +291,7 @@ private fun SleepTimerButton(
     Box {
         IconButton(onClick = { open = true }) {
             Icon(
-                Icons.Filled.Bedtime,
+                Icons.Filled.Hotel, // postel s člověkem
                 contentDescription = str(R.string.sleep_timer),
                 tint = if (active) MaterialTheme.colorScheme.primary else LocalContentColor.current,
             )
