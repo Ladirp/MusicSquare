@@ -187,6 +187,12 @@ private fun MainScaffold() {
     val route = backStack?.destination?.route
     val snackbar = remember { SnackbarHostState() }
 
+    // Přímé posílání (varianta 2): tlačítko Poslat nastaví požadavek, tady otevřeme obrazovku
+    val sendRequest by cz.musicsquare.share.SendRouter.request.collectAsStateWithLifecycle()
+    LaunchedEffect(sendRequest) {
+        if (sendRequest != null && route != "send") nav.navigate("send")
+    }
+
     LaunchedEffect(player.error) {
         player.error?.let {
             snackbar.showSnackbar(it)
@@ -287,7 +293,23 @@ private fun MainScaffold() {
                         )
                     },
                     onHelp = { nav.navigate("help") },
+                    onSettings = { nav.navigate("settings") },
                 )
+            }
+            composable("settings") {
+                cz.musicsquare.ui.settings.SettingsScreen(
+                    onBack = { nav.popBackStack() },
+                    onReceive = { nav.navigate("receive") },
+                    onHelp = { nav.navigate("help?topic=send") },
+                )
+            }
+            composable("receive") {
+                cz.musicsquare.ui.settings.TransferScreen(request = null, onBack = { nav.popBackStack() })
+            }
+            composable("send") {
+                val request = remember { cz.musicsquare.share.SendRouter.request.value }
+                LaunchedEffect(Unit) { cz.musicsquare.share.SendRouter.request.value = null }
+                cz.musicsquare.ui.settings.TransferScreen(request = request, onBack = { nav.popBackStack() })
             }
             composable(Tab.Radio.route) {
                 val radioVm: RadioViewModel = appViewModel { RadioViewModel(it) }

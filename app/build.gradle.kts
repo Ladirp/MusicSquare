@@ -158,6 +158,8 @@ dependencies {
     implementation(libs.libvlc.all)
     // NAS: sdílené složky v síti (SMB 2/3)
     implementation(libs.smbj)
+    // Posílání hudby přímo mezi SquarePlayery (Nearby Connections: Bluetooth + Wi‑Fi Direct)
+    implementation(libs.play.services.nearby)
     // TensorFlow Lite – odhad žánru modelem YAMNet
     implementation(libs.tensorflow.lite)
 

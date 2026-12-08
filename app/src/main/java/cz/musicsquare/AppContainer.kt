@@ -34,4 +34,7 @@ class AppContainer(context: Context) {
         cz.musicsquare.playback.PlaybackMemory(appContext, trackRepository)
     }
     val wmaTranscoder: WmaTranscoder by lazy { WmaTranscoder(appContext) }
+    val nearbyTransfer: cz.musicsquare.share.NearbyTransfer by lazy {
+        cz.musicsquare.share.NearbyTransfer(appContext, trackRepository, appScope)
+    }
 }

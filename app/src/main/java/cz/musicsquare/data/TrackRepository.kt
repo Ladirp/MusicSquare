@@ -47,6 +47,16 @@ class TrackRepository(
         dao.getUnanalyzed().size
     }
 
+    /**
+     * Přidá do knihovny skladbu, která už je v MediaStore (např. přijatou od jiného telefonu),
+     * a umožní k ní rovnou doplnit rozbor zvuku. Vrací uloženou skladbu, nebo null.
+     */
+    suspend fun addFromMediaStore(id: Long, transform: (TrackEntity) -> TrackEntity): TrackEntity? =
+        withContext(Dispatchers.IO) {
+            val t = scanner.queryById(id) ?: return@withContext null
+            transform(t).also { dao.upsert(it) }
+        }
+
     suspend fun getUnanalyzed(): List<TrackEntity> = dao.getUnanalyzed()
 
     suspend fun save(track: TrackEntity) = dao.upsert(track)
