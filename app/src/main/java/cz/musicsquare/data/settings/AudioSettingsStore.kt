@@ -27,6 +27,7 @@ class AudioSettingsStore(context: Context) {
         val PRESET = stringPreferencesKey("eq_preset")
         val BASS = intPreferencesKey("bass_boost")
         val VIRT = intPreferencesKey("virtualizer")
+        val TREBLE = intPreferencesKey("treble")
         val CUSTOM = stringPreferencesKey("custom_presets")
     }
 
@@ -37,6 +38,7 @@ class AudioSettingsStore(context: Context) {
             presetId = p[Keys.PRESET] ?: BuiltInPresets.FLAT_ID,
             bassBoost = p[Keys.BASS] ?: 0,
             virtualizer = p[Keys.VIRT] ?: 0,
+            treble = p[Keys.TREBLE] ?: 0,
             customPresets = p[Keys.CUSTOM]?.let(this::parsePresets) ?: emptyList(),
         )
     }
@@ -57,6 +59,8 @@ class AudioSettingsStore(context: Context) {
     }
 
     suspend fun setBassBoost(strength: Int) = store.edit { it[Keys.BASS] = strength.coerceIn(0, 1000) }
+
+    suspend fun setTreble(strength: Int) = store.edit { it[Keys.TREBLE] = strength.coerceIn(0, 1000) }
 
     suspend fun setVirtualizer(strength: Int) = store.edit { it[Keys.VIRT] = strength.coerceIn(0, 1000) }
 

@@ -588,11 +588,11 @@ private fun MoodSquare(
             }
         }
         else {
-            // Popisky os: nahoře rychlá, dole pomalá, vlevo/vpravo podle druhu čtverce
-            CornerLabel(str(R.string.axis_fast), Color.Unspecified, Modifier.align(Alignment.TopCenter))
-            CornerLabel(str(R.string.axis_slow), Color.Unspecified, Modifier.align(Alignment.BottomCenter))
-            CornerLabel(kind.leftLabel, Color.Unspecified, Modifier.align(Alignment.CenterStart))
-            CornerLabel(kind.rightLabel, Color.Unspecified, Modifier.align(Alignment.CenterEnd))
+            // Popisky v rozích jako u Nálady: nahoře rychlá, dole pomalá, vlevo jemná, vpravo tvrdá
+            CornerLabel(str(R.string.char_fast_soft), Color.Unspecified, Modifier.align(Alignment.TopStart))
+            CornerLabel(str(R.string.char_fast_hard), Color.Unspecified, Modifier.align(Alignment.TopEnd))
+            CornerLabel(str(R.string.char_slow_soft), Color.Unspecified, Modifier.align(Alignment.BottomStart))
+            CornerLabel(str(R.string.char_slow_hard), Color.Unspecified, Modifier.align(Alignment.BottomEnd))
         }
     }
 }

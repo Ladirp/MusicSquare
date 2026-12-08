@@ -121,7 +121,13 @@ class AudioEffectsManager(
     private fun apply(state: AudioEffectsState) {
         stereoWidener.strength = if (state.enabled) state.virtualizer else 0
         // Zvýraznění basů = zesílení nejnižších pásem EQ (až +10 dB na 31 Hz, plynule dolů ke 250 Hz)
-        val s = state.copy(gains = withBass(state.gains, if (state.enabled) state.bassBoost else 0))
+        // Výšky = zesílení nejvyšších pásem EQ (2k až 16 kHz)
+        val s = state.copy(
+            gains = withTreble(
+                withBass(state.gains, if (state.enabled) state.bassBoost else 0),
+                if (state.enabled) state.treble else 0,
+            ),
+        )
         dynamics?.let { dp ->
             runCatching {
                 s.gains.forEachIndexed { i, g ->
@@ -165,6 +171,16 @@ class AudioEffectsManager(
             if (strength <= 0) return gains
             val f = strength.coerceIn(0, 1000) / 1000f
             return gains.mapIndexed { i, g -> g + (BASS_CURVE.getOrNull(i) ?: 0f) * f }
+        }
+
+        /** Přídavek výšek v dB pro pásma 2k, 4k, 8k a 16 kHz při plné síle. */
+        private val TREBLE_CURVE = floatArrayOf(2f, 4f, 7f, 9f)
+
+        fun withTreble(gains: List<Float>, strength: Int): List<Float> {
+            if (strength <= 0) return gains
+            val f = strength.coerceIn(0, 1000) / 1000f
+            val offset = gains.size - TREBLE_CURVE.size
+            return gains.mapIndexed { i, g -> g + (TREBLE_CURVE.getOrNull(i - offset) ?: 0f) * f }
         }
 
         /** Lineární interpolace zisku v logaritmické frekvenční ose. */

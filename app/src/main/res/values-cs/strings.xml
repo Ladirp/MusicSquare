@@ -94,6 +94,7 @@
     <string name="eq_values_hint">Hodnoty v dB. Pásma: 31 Hz – 16 kHz.</string>
     <string name="eq_bass">Zvýraznění basů</string>
     <string name="eq_virtualizer">Prostorový zvuk</string>
+    <string name="eq_treble">Výšky</string>
     <string name="eq_unsupported">Pozn.: Toto zařízení nemusí plně podporovat %1$s. Prostorový zvuk funguje nejlépe se sluchátky.</string>
     <string name="eq_bass_l">zvýraznění basů</string>
     <string name="eq_virt_l">prostorový zvuk</string>
@@ -214,6 +215,10 @@
     <string name="square_count">Ve čtverci je %1$s.</string>
     <string name="axis_fast">Rychlá</string>
     <string name="axis_slow">Pomalá</string>
+    <string name="char_fast_soft">Rychlá jemná</string>
+    <string name="char_fast_hard">Rychlá tvrdá</string>
+    <string name="char_slow_soft">Pomalá jemná</string>
+    <string name="char_slow_hard">Pomalá tvrdá</string>
     <string name="notification_channel_name">Přehrávání hudby</string>
     <plurals name="tracks">
         <item quantity="one">%d skladba</item>
@@ -284,7 +289,7 @@
     <string name="help">Nápověda</string>
     <string name="help_how">Jak na to?</string>
     <string name="help_start_title">Začínáme</string>
-    <string name="help_start_body">SquarePlayer přehrává hudbu uloženou v telefonu, hudbu z NAS v domácí síti a internetová rádia.\n• Při prvním spuštění povolte přístup k hudbě. Aplikace pak sama najde skladby v telefonu.\n• Poté proběhne rozbor zvuku (tempo, energie, barva zvuku), podle kterého se skladby rozmístí ve čtvercích. U velké knihovny to trvá i desítky minut, běží to na pozadí a dá se přerušit.\n• Rozbor se nespouští sám při každém startu. Po přidání nové hudby ťukněte v Knihovně na ↻ (Znovu prohledat).</string>
+    <string name="help_start_body">SquarePlayer přehrává hudbu uloženou v telefonu, hudbu z NAS v domácí síti a internetová rádia.\n• Při prvním spuštění povolte přístup k hudbě. Aplikace pak sama najde skladby v telefonu.\n• Poté proběhne rozbor zvuku, podle kterého se skladby rozmístí ve čtvercích. U velké knihovny to trvá i desítky minut, běží to na pozadí a dá se přerušit.\n• Rozbor se nespouští sám při každém startu. Po přidání nové hudby ťukněte v Knihovně na ↻ (Znovu prohledat).</string>
     <string name="help_square_title">Čtverce Nálada a Charakter</string>
     <string name="help_square_body">• Čtverec Nálada má v rozích hudbu vzrušující, radostnou, vášnivou a klidnou.\n• Čtverec Charakter rozlišuje hudbu rychlou a pomalou, jemnou a tvrdou.\n• Žánry jsou šestiúhelník se šesti výsečemi: rock, pop, elektronická, hip-hop, jazz a klasická. U středu jsou klidnější, u okraje energičtější skladby. Žánr se bere ze štítku souboru, jinak se odhadne ze zvuku.\n• Klepněte nebo táhněte prstem po čtverci: přehraje se fronta skladeb, které zvolenému místu odpovídají nejvíc.\n• Svítící body jsou vaše skladby. Když čtverec zeje prázdnotou, rozbor ještě neproběhl.\n• V nabídce ⋮ si můžete místo barev dát vlastní obrázek, tlačítkem Vrátit barvy se vrátíte zpět.</string>
     <string name="help_library_title">Knihovna</string>
@@ -294,7 +299,7 @@
     <string name="help_radio_title">Rádia</string>
     <string name="help_radio_body">• Na začátku se nabídnou stanice vaší země. Zemi i žánr změníte čipy nad seznamem.\n• Řazení Nejposlouchanější teď ukazuje, co lidé poslouchají za posledních 24 hodin, Nejoblíbenější podle hlasů posluchačů. Prvních deset je očíslovaných jako Top 10.\n• Srdíčkem si stanici uložíte mezi oblíbené, ty jsou nahoře a i v Android Auto.\n• Katalog stanic je komunitní (radio-browser.info), občas nějaká stanice nehraje.</string>
     <string name="help_eq_title">Ekvalizér a zvuk</string>
-    <string name="help_eq_body">• 10 pásem od 31 Hz do 16 kHz, předvolby podle žánru a vlastní předvolby (podržením je přejmenujete nebo smažete).\n• Zvýraznění basů a Prostorový zvuk fungují na všech telefonech, prostorový zvuk je nejlépe slyšet ve sluchátkách.\n• Knoflík hlasitosti ovládá hlasitost hudby v telefonu.\n• Efekty se zapnou s prvním přehráváním.</string>
+    <string name="help_eq_body">• 10 pásem od 31 Hz do 16 kHz, předvolby podle žánru a vlastní předvolby (podržením je přejmenujete nebo smažete).\n• Zvýraznění basů, Výšky a Prostorový zvuk fungují na všech telefonech, prostorový zvuk je nejlépe slyšet ve sluchátkách.\n• Knoflík hlasitosti ovládá hlasitost hudby v telefonu.\n• Efekty se zapnou s prvním přehráváním.</string>
     <string name="help_nas_title">Hudba z NAS – krok za krokem</string>
     <string name="help_nas_body">Potřebujete NAS nebo počítač, který sdílí složku s hudbou v síti (protokol SMB 2 nebo 3). Telefon musí být ve stejné síti (Wi‑Fi doma, případně VPN).\n1. Zjistěte adresu NAS: IP adresu (např. 192.168.1.10) najdete v aplikaci NAS, v routeru v seznamu zařízení, nebo použijte název (např. nas.local).\n2. Zjistěte název sdílené složky (např. music). Synology: Ovládací panel → Sdílená složka. QNAP: Ovládací panel → Sdílené složky. Windows: pravým tlačítkem na složku → Vlastnosti → Sdílení.\n3. Ověřte, že je zapnutá služba SMB. Synology: Ovládací panel → Souborové služby → SMB. Starý protokol SMB 1 aplikace nepodporuje.\n4. V Knihovně otevřete záložku NAS a vyplňte adresu, sdílenou složku, jméno a heslo uživatele NAS. Pro přístup jako host nechte jméno prázdné.\n5. Ťukněte na Připojit. Aplikace připojení ověří, heslo uloží zašifrovaně jen v telefonu.\n6. Procházejte složky a ťukněte na skladbu. Přehraje se celá složka od ní, tlačítko ▶ nahoře pustí vše.\nNastavení změníte ikonou ozubeného kola, tam lze NAS i odpojit a zapomenout.</string>
     <string name="help_ha_title">Home Assistant místo NAS</string>

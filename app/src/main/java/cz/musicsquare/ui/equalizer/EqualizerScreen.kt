@@ -62,10 +62,12 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
     val liveGains by vm.liveGains.collectAsState()
     val liveBass by vm.liveBass.collectAsState()
     val liveVirt by vm.liveVirt.collectAsState()
+    val liveTreble by vm.liveTreble.collectAsState()
 
     val gains = liveGains ?: state.gains
     val bass = liveBass ?: state.bassBoost
     val virt = liveVirt ?: state.virtualizer
+    val treble = liveTreble ?: state.treble
 
     var showSaveDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<EqPreset?>(null) }
@@ -123,6 +125,7 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
                 gains = gains,
                 bassBoost = bass,
                 enabled = state.enabled,
+                treble = treble,
                 modifier = Modifier.fillMaxWidth().height(150.dp).padding(12.dp),
             )
         }
@@ -163,10 +166,11 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        // Knoflíky
+        // Knoflíky (dvě řady: basy + výšky, prostor + hlasitost)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+          Column(Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().padding(16.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 RotaryKnob(
@@ -179,6 +183,20 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
                     knobSize = 96.dp,
                 )
                 RotaryKnob(
+                    label = str(R.string.eq_treble),
+                    value = treble,
+                    onValueChange = { vm.setTreble(it) },
+                    onDragEnd = { vm.endKnobDrag() },
+                    enabled = state.enabled,
+                    accent = MoodColors.Joyful,
+                    knobSize = 96.dp,
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                RotaryKnob(
                     label = str(R.string.eq_virtualizer),
                     value = virt,
                     onValueChange = { vm.setVirtualizer(it) },
@@ -189,6 +207,7 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
                 )
                 VolumeKnob()
             }
+          }
         }
         if (status.engine != EqEngine.NONE && (!status.bassBoostSupported || !status.virtualizerSupported)) {
             Text(
