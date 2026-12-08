@@ -41,8 +41,10 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -252,6 +254,8 @@ fun LibraryScreen(
     /** Obsah záložky NAS (procházení sdílené složky v síti). */
     nasContent: @Composable () -> Unit = {},
     onHelp: () -> Unit = {},
+    onSettings: () -> Unit = {},
+    onHideFolder: (String) -> Unit = {},
 ) {
     var tabIndex by rememberSaveable { mutableStateOf(0) }
     var sortRules by rememberSaveable { mutableStateOf("Title:A") }
@@ -285,6 +289,9 @@ fun LibraryScreen(
         GroupDetail(
             group = openGroup,
             isAlbum = openGroupId?.startsWith(LibraryTab.Albums.name) == true,
+            onHideFolder = if (openGroupId?.startsWith(LibraryTab.Folders.name) == true) {
+                { onHideFolder(openGroup.key) }
+            } else null,
             currentMediaId = currentMediaId,
             isPlaying = isPlaying,
             onBack = { openGroupId = null },
@@ -304,6 +311,7 @@ fun LibraryScreen(
             onQueryChange = onQueryChange,
             onRescan = onRescan,
             onHelp = onHelp,
+            onSettings = onSettings,
         )
 
         ScrollableTabRow(
@@ -480,6 +488,7 @@ private fun LibraryHeader(
     onQueryChange: (String) -> Unit,
     onRescan: () -> Unit,
     onHelp: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
@@ -500,6 +509,9 @@ private fun LibraryHeader(
             }
             IconButton(onClick = onRescan) {
                 Icon(Icons.Filled.Refresh, contentDescription = str(R.string.rescan))
+            }
+            IconButton(onClick = onSettings) {
+                Icon(Icons.Filled.Settings, contentDescription = str(R.string.settings))
             }
             var menuOpen by remember { mutableStateOf(false) }
             Box {
@@ -790,6 +802,7 @@ private fun GroupDetail(
     onBack: () -> Unit,
     onPlay: (List<TrackEntity>, Int) -> Unit,
     modifier: Modifier = Modifier,
+    onHideFolder: (() -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -801,6 +814,11 @@ private fun GroupDetail(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.back_to_library))
                 }
                 Text(str(R.string.library), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                if (onHideFolder != null) {
+                    IconButton(onClick = onHideFolder) {
+                        Icon(Icons.Filled.VisibilityOff, contentDescription = str(R.string.hide_folder))
+                    }
+                }
                 if (isAlbum) {
                     val context = LocalContext.current
                     IconButton(onClick = { shareTracks(context, group.tracks.map { it.id }, group.title) }) {

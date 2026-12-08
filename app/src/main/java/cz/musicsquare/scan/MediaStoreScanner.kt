@@ -10,7 +10,19 @@ import cz.musicsquare.data.db.TrackEntity
 /** Načte seznam hudebních souborů ze systémového indexu MediaStore. */
 class MediaStoreScanner(private val context: Context) {
 
-    fun queryAudio(): List<TrackEntity> {
+    /** Jedna skladba podle id (např. právě přijatá od jiného telefonu). */
+    fun queryById(id: Long): TrackEntity? = queryAudio(
+        "${MediaStore.Audio.Media._ID} = ?", arrayOf(id.toString()),
+    ).firstOrNull()
+
+    fun queryAudio(): List<TrackEntity> =
+        // Pouze hudba delší než 20 s (vyřadí vyzvánění, notifikace a hlasové poznámky).
+        queryAudio(
+            "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?",
+            arrayOf(MIN_DURATION_MS.toString()),
+        )
+
+    private fun queryAudio(selection: String, args: Array<String>): List<TrackEntity> {
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
@@ -24,9 +36,6 @@ class MediaStoreScanner(private val context: Context) {
             MediaStore.Audio.Media.RELATIVE_PATH,
             MediaStore.Audio.Media.DISPLAY_NAME,
         )
-        // Pouze hudba delší než 20 s (vyřadí vyzvánění, notifikace a hlasové poznámky).
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?"
-        val args = arrayOf(MIN_DURATION_MS.toString())
         val result = ArrayList<TrackEntity>()
 
         context.contentResolver.query(

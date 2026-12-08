@@ -18,6 +18,11 @@ import android.widget.Toast
  */
 fun shareTracks(context: Context, trackIds: List<Long>, title: String) {
     if (trackIds.isEmpty()) return
+    if (cz.musicsquare.share.SendSettings.mode(context) == cz.musicsquare.share.SendMode.DIRECT) {
+        // Varianta 2: přímo do druhého SquarePlayeru (obrazovku otevře MainActivity)
+        cz.musicsquare.share.SendRouter.request.value = cz.musicsquare.share.SendRequest(trackIds, title)
+        return
+    }
     val uris = ArrayList<Uri>(trackIds.map { ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it) })
     val send = if (uris.size == 1) {
         Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])

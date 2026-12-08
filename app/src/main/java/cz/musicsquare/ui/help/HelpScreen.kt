@@ -40,6 +40,7 @@ enum class HelpTopic(val key: String, val titleRes: Int, val bodyRes: Int) {
     Square("square", R.string.help_square_title, R.string.help_square_body),
     Library("library", R.string.help_library_title, R.string.help_library_body),
     Player("player", R.string.help_player_title, R.string.help_player_body),
+    Send("send", R.string.help_send_title, R.string.help_send_body),
     Radio("radio", R.string.help_radio_title, R.string.help_radio_body),
     Equalizer("eq", R.string.help_eq_title, R.string.help_eq_body),
     Nas("nas", R.string.help_nas_title, R.string.help_nas_body),

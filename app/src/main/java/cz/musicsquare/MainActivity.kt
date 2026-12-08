@@ -187,6 +187,12 @@ private fun MainScaffold() {
     val route = backStack?.destination?.route
     val snackbar = remember { SnackbarHostState() }
 
+    // Přímé posílání (varianta 2): tlačítko Poslat nastaví požadavek, tady otevřeme obrazovku
+    val sendRequest by cz.musicsquare.share.SendRouter.request.collectAsStateWithLifecycle()
+    LaunchedEffect(sendRequest) {
+        if (sendRequest != null && route != "send") nav.navigate("send")
+    }
+
     LaunchedEffect(player.error) {
         player.error?.let {
             snackbar.showSnackbar(it)
@@ -268,6 +274,7 @@ private fun MainScaffold() {
                 )
             }
             composable(Tab.Library.route) {
+                val libContext = LocalContext.current
                 LibraryScreen(
                     allCount = tracks.size,
                     analyzedCount = tracks.count { it.isFullyAnalyzed },
@@ -287,7 +294,27 @@ private fun MainScaffold() {
                         )
                     },
                     onHelp = { nav.navigate("help") },
+                    onSettings = { nav.navigate("settings") },
+                    onHideFolder = { path ->
+                        vm.hideFolder(path)
+                        android.widget.Toast.makeText(libContext, cz.musicsquare.str(R.string.hidden_toast), android.widget.Toast.LENGTH_LONG).show()
+                    },
                 )
+            }
+            composable("settings") {
+                cz.musicsquare.ui.settings.SettingsScreen(
+                    onBack = { nav.popBackStack() },
+                    onReceive = { nav.navigate("receive") },
+                    onHelp = { nav.navigate("help?topic=send") },
+                )
+            }
+            composable("receive") {
+                cz.musicsquare.ui.settings.TransferScreen(request = null, onBack = { nav.popBackStack() })
+            }
+            composable("send") {
+                val request = remember { cz.musicsquare.share.SendRouter.request.value }
+                LaunchedEffect(Unit) { cz.musicsquare.share.SendRouter.request.value = null }
+                cz.musicsquare.ui.settings.TransferScreen(request = request, onBack = { nav.popBackStack() })
             }
             composable(Tab.Radio.route) {
                 val radioVm: RadioViewModel = appViewModel { RadioViewModel(it) }
@@ -319,6 +346,12 @@ private fun MainScaffold() {
                     onRepeat = vm::cycleRepeat,
                     onDelete = {
                         trackIdOf(player.mediaId)?.let { id -> deleteTrack(id, player.title) }
+                    },
+                    onHide = {
+                        trackIdOf(player.mediaId)?.let { id ->
+                            vm.hideTrack(id, player.title)
+                            android.widget.Toast.makeText(shareContext, cz.musicsquare.str(R.string.hidden_toast), android.widget.Toast.LENGTH_LONG).show()
+                        }
                     },
                     onShare = {
                         trackIdOf(player.mediaId)?.let { id ->
