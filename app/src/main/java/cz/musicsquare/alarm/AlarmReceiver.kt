@@ -62,15 +62,31 @@ class AlarmReceiver : BroadcastReceiver() {
                 showNotification(context)
                 c.appScope.launch {
                     try {
-                        startMusic(context, s)
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Budík: spuštění hudby selhalo", e)
+                        ring(context, s)
                     } finally {
                         pending.finish()
                     }
-                    fadeIn(context, s)
                 }
             }
+        }
+    }
+
+    /** Spustí hudbu, souběžně zesilování a pojistku, že opravdu hraje. */
+    private suspend fun ring(context: Context, s: AlarmSettings) {
+        val c = (context.applicationContext as MusicSquareApp).container
+        try {
+            startMusic(context, s)
+        } catch (e: Exception) {
+            Log.w(TAG, "Budík: spuštění hudby selhalo", e)
+        }
+        // Zesilování hned od začátku (dřív začínalo až po 20 s pojistky, takže budík byl skoro potichu)
+        c.appScope.launch { fadeIn(context, s) }
+        // Pojistka: když po 12 s nic nehraje (např. rádio bez internetu), pustí se hudba z telefonu
+        delay(12_000)
+        if (!c.playerConnection.state.value.isPlaying) {
+            Log.w(TAG, "Budík: po 12 s nic nehraje, pouštím hudbu z telefonu")
+            runCatching { playRandom(context) }
+            c.playerConnection.setVolume(1f)
         }
     }
 
@@ -84,7 +100,7 @@ class AlarmReceiver : BroadcastReceiver() {
             val min = (max * 0.4f).toInt().coerceAtLeast(1)
             if (am.getStreamVolume(AudioManager.STREAM_MUSIC) < min) am.setStreamVolume(AudioManager.STREAM_MUSIC, min, 0)
         }
-        player.setVolume(if (s.fadeIn) 0.15f else 1f)
+        player.setVolume(if (s.fadeIn) START_VOLUME else 1f)
 
         val started = when (s.source) {
             AlarmSource.RADIO -> c.radioRepository.byUuid(s.radioUuid)?.let { player.playRadio(it); true } ?: false
@@ -99,10 +115,6 @@ class AlarmReceiver : BroadcastReceiver() {
             AlarmSource.RESUME -> resume(context)
         }
         if (!started) playRandom(context)
-
-        // Pojistka: když po 20 s nic nehraje (např. rádio bez internetu), pustí se hudba z telefonu
-        delay(20_000)
-        if (!player.state.value.isPlaying) playRandom(context)
     }
 
     private suspend fun resume(context: Context): Boolean {
@@ -127,8 +139,8 @@ class AlarmReceiver : BroadcastReceiver() {
         if (!s.fadeIn) return
         val player = (context.applicationContext as MusicSquareApp).container.playerConnection
         for (i in 1..20) {
-            delay(1_500)
-            player.setVolume(0.15f + 0.85f * i / 20f)
+            delay(1_000)
+            player.setVolume(START_VOLUME + (1f - START_VOLUME) * i / 20f)
         }
     }
 
@@ -139,6 +151,22 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_SNOOZE = "cz.musicsquare.alarm.SNOOZE"
         const val EXTRA_SNOOZE = "snooze"
         const val SNOOZE_MIN = 10
+        private const val START_VOLUME = 0.35f
+
+        /**
+         * Záloha z obrazovky budíku: běží v popředí, takže smí přehrávání spustit vždy.
+         * Když po pár sekundách nic nehraje, spustí hudbu znovu.
+         */
+        fun ensurePlaying(context: Context) {
+            val c = (context.applicationContext as MusicSquareApp).container
+            c.appScope.launch {
+                delay(4_000)
+                if (!c.playerConnection.state.value.isPlaying) {
+                    Log.w(TAG, "Budík: z obrazovky budíku spouštím hudbu znovu")
+                    AlarmReceiver().ring(context, c.alarmStore.state.value.copy(fadeIn = false))
+                }
+            }
+        }
         private const val CHANNEL = "alarm"
         private const val NOTIF_ID = 7100
 
