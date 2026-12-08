@@ -26,6 +26,7 @@ class AppContainer(context: Context) {
     val hiddenStore: cz.musicsquare.data.settings.HiddenStore by lazy {
         cz.musicsquare.data.settings.HiddenStore(appContext)
     }
+    val alarmStore: cz.musicsquare.alarm.AlarmStore by lazy { cz.musicsquare.alarm.AlarmStore(appContext) }
     val placementStore: cz.musicsquare.data.settings.PlacementStore by lazy {
         cz.musicsquare.data.settings.PlacementStore(appContext)
     }
