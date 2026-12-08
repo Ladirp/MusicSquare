@@ -47,6 +47,8 @@ data class AudioEffectsState(
     val bassBoost: Int = 0,
     /** 0..1000 */
     val virtualizer: Int = 0,
+    /** 0..1000 */
+    val treble: Int = 0,
     val customPresets: List<EqPreset> = emptyList(),
 ) {
     val allPresets: List<EqPreset> get() = BuiltInPresets.all + customPresets

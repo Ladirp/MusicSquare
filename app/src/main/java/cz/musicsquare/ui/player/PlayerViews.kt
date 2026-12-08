@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
@@ -123,6 +124,7 @@ fun FullPlayerScreen(
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
     onSleepTimer: ((Int) -> Unit)? = null,
     onSleepAtEndOfTrack: (() -> Unit)? = null,
 ) {
@@ -155,6 +157,11 @@ fun FullPlayerScreen(
                 )
                 if (onSleepTimer != null && state.hasMedia) {
                     SleepTimerButton(state, onSleepTimer, onSleepAtEndOfTrack)
+                }
+                if (onShare != null && state.hasMedia && !state.isRadio && !state.isNas) {
+                    IconButton(onClick = onShare) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = str(R.string.send_track))
+                    }
                 }
                 if (onDelete != null && state.hasMedia && !state.isRadio && !state.isNas) {
                     IconButton(onClick = onDelete) {

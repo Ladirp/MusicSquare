@@ -307,6 +307,7 @@ private fun MainScaffold() {
             }
             composable("player") {
                 val deleteTrack = rememberTrackDeleter(onDeleted = vm::onTrackDeleted)
+                val shareContext = LocalContext.current
                 FullPlayerScreen(
                     state = player,
                     onClose = { nav.popBackStack() },
@@ -318,6 +319,11 @@ private fun MainScaffold() {
                     onRepeat = vm::cycleRepeat,
                     onDelete = {
                         trackIdOf(player.mediaId)?.let { id -> deleteTrack(id, player.title) }
+                    },
+                    onShare = {
+                        trackIdOf(player.mediaId)?.let { id ->
+                            cz.musicsquare.ui.components.shareTracks(shareContext, listOf(id), player.title)
+                        }
                     },
                     onSleepTimer = vm::setSleepTimer,
                     onSleepAtEndOfTrack = vm::setSleepAtEndOfTrack,

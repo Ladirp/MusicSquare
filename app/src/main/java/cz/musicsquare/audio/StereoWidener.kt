@@ -47,9 +47,10 @@ class StereoWidener : BaseAudioProcessor() {
         val float = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         val stereo = inputAudioFormat.channelCount == 2
         val frameBytes = (if (float) 4 else 2) * inputAudioFormat.channelCount
-        val k = 1f + 1.6f * s
-        val wet = 0.9f * s
-        val gain = 1f / (1f + 0.35f * s + 0.2f * s)
+        // v1.18: silnější efekt (širší stereo, víc dozvuku, delší dozvuk)
+        val k = 1f + 2.4f * s
+        val wet = 1.5f * s
+        val gain = 1f / (1f + 0.5f * s + 0.35f * s)
         val revL = reverbL
         val revR = reverbR
 
@@ -69,22 +70,30 @@ class StereoWidener : BaseAudioProcessor() {
                 val m = (l + r) * 0.5f
                 val d = (l - r) * 0.5f * k
                 // Dozvuk se počítá ze součtu kanálů, levý a pravý mají jiná zpoždění → pocit prostoru
-                val send = m * 0.06f
+                val send = m * 0.07f
                 val rl = revL?.process(send) ?: 0f
                 val rr = revR?.process(send) ?: 0f
                 outL = (m + d + wet * rl) * gain
                 outR = (m - d + wet * rr) * gain
             }
             if (float) {
-                out.putFloat(outL.coerceIn(-1f, 1f))
-                if (stereo) out.putFloat(outR.coerceIn(-1f, 1f))
+                out.putFloat(softClip(outL))
+                if (stereo) out.putFloat(softClip(outR))
             } else {
-                out.putShort((outL * 32768f).coerceIn(-32768f, 32767f).toInt().toShort())
-                if (stereo) out.putShort((outR * 32768f).coerceIn(-32768f, 32767f).toInt().toShort())
+                out.putShort((softClip(outL) * 32767f).toInt().toShort())
+                if (stereo) out.putShort((softClip(outR) * 32767f).toInt().toShort())
             }
         }
         inputBuffer.position(inputBuffer.limit()) // neúplný zbytek rámce přeskočíme
         out.flip()
+    }
+
+    /** Měkké omezení špiček místo tvrdého ořezu (do 0,9 beze změny). */
+    private fun softClip(x: Float): Float {
+        val a = kotlin.math.abs(x)
+        if (a <= 0.9f) return x
+        val y = 0.9f + 0.1f * kotlin.math.tanh((a - 0.9f) / 0.1f)
+        return if (x < 0f) -y else y
     }
 
     override fun onFlush() {
@@ -145,7 +154,7 @@ class StereoWidener : BaseAudioProcessor() {
         val COMB_TUNING = intArrayOf(1116, 1277, 1422, 1557)
         val ALLPASS_TUNING = intArrayOf(556, 341)
         const val STEREO_SPREAD = 23
-        const val FEEDBACK = 0.80f
-        const val DAMP = 0.3f
+        const val FEEDBACK = 0.84f
+        const val DAMP = 0.25f
     }
 }

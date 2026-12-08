@@ -231,6 +231,23 @@ private fun lowShelfDb(f0: Double, gainDb: Double, f: Double): Double {
     return biquadDb(b0, b1, b2, a0, a1, a2, f)
 }
 
+/** Vysoký šelf – vizualizace zvýraznění výšek. */
+private fun highShelfDb(f0: Double, gainDb: Double, f: Double): Double {
+    if (gainDb == 0.0) return 0.0
+    val a = 10.0.pow(gainDb / 40.0)
+    val w0 = 2 * PI * f0 / FS
+    val alpha = sin(w0) / 2 * sqrt(2.0)
+    val cosw = cos(w0)
+    val sa = 2 * sqrt(a) * alpha
+    val b0 = a * ((a + 1) + (a - 1) * cosw + sa)
+    val b1 = -2 * a * ((a - 1) + (a + 1) * cosw)
+    val b2 = a * ((a + 1) + (a - 1) * cosw - sa)
+    val a0 = (a + 1) - (a - 1) * cosw + sa
+    val a1 = 2 * ((a - 1) - (a + 1) * cosw)
+    val a2 = (a + 1) - (a - 1) * cosw - sa
+    return biquadDb(b0, b1, b2, a0, a1, a2, f)
+}
+
 private fun biquadDb(b0: Double, b1: Double, b2: Double, a0: Double, a1: Double, a2: Double, f: Double): Double {
     val w = 2 * PI * f / FS
     val c1 = cos(w); val s1 = sin(w)
@@ -249,6 +266,7 @@ fun FrequencyResponseCurve(
     gains: List<Float>,
     bassBoost: Int,
     enabled: Boolean,
+    treble: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -285,6 +303,7 @@ fun FrequencyResponseCurve(
                         db += peakingResponseDb(fc.toDouble(), gains.getOrElse(b) { 0f }.toDouble(), f)
                     }
                     db += lowShelfDb(120.0, bassBoost / 1000.0 * 9.0, f)
+                    db += highShelfDb(5000.0, treble / 1000.0 * 9.0, f)
                 }
                 val x = xOf(f)
                 val y = yOf(db.toFloat().coerceIn(-range, range))

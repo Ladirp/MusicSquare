@@ -125,6 +125,7 @@ class EqualizerViewModel(private val c: AppContainer) : ViewModel() {
     val liveGains = MutableStateFlow<List<Float>?>(null)
     val liveBass = MutableStateFlow<Int?>(null)
     val liveVirt = MutableStateFlow<Int?>(null)
+    val liveTreble = MutableStateFlow<Int?>(null)
 
     private val writeJobs = HashMap<String, Job>()
 
@@ -157,6 +158,11 @@ class EqualizerViewModel(private val c: AppContainer) : ViewModel() {
         debounced("bass") { store.setBassBoost(v) }
     }
 
+    fun setTreble(v: Int) {
+        liveTreble.value = v
+        debounced("treble") { store.setTreble(v) }
+    }
+
     fun setVirtualizer(v: Int) {
         liveVirt.value = v
         debounced("virt") { store.setVirtualizer(v) }
@@ -167,6 +173,7 @@ class EqualizerViewModel(private val c: AppContainer) : ViewModel() {
             delay(120)
             liveBass.value = null
             liveVirt.value = null
+            liveTreble.value = null
         }
     }
 
