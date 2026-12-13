@@ -382,4 +382,14 @@
     <string name="place_title">Změnit zařazení</string>
     <string name="place_auto">Automaticky</string>
     <string name="place_hint">Automaticky = podle rozboru zvuku. U alba se zařazení nastaví všem jeho skladbám.</string>
+    <string name="look_title">Vzhled</string>
+    <string name="look_system">Nový styl – podle systému</string>
+    <string name="look_system_desc">Čistý tyrkysový styl, světlý nebo tmavý podle nastavení telefonu</string>
+    <string name="look_light">Nový styl – světlý</string>
+    <string name="look_light_desc">Světle šedé pozadí, bílé karty, tyrkysové akcenty</string>
+    <string name="look_dark">Nový styl – tmavý</string>
+    <string name="look_dark_desc">Tmavé zelenošedé pozadí, tyrkysové akcenty</string>
+    <string name="look_original">Původní vzhled</string>
+    <string name="look_original_desc">Původní tmavý fialový vzhled SquarePlayeru</string>
+    <string name="look_eink_note">Je zapnutý režim pro e-ink displej, proto se používá kontrastní vzhled. Vypnete ho v nabídce Knihovny.</string>
 </resources>

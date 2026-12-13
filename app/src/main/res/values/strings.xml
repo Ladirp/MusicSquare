@@ -377,4 +377,14 @@
     <string name="place_title">Change placement</string>
     <string name="place_auto">Automatic</string>
     <string name="place_hint">Automatic = based on the sound analysis. For an album the placement applies to all its tracks.</string>
+    <string name="look_title">Appearance</string>
+    <string name="look_system">New style – follow system</string>
+    <string name="look_system_desc">Clean teal style, light or dark according to the phone setting</string>
+    <string name="look_light">New style – light</string>
+    <string name="look_light_desc">Light grey background, white cards, teal accents</string>
+    <string name="look_dark">New style – dark</string>
+    <string name="look_dark_desc">Dark green-grey background, teal accents</string>
+    <string name="look_original">Original look</string>
+    <string name="look_original_desc">The original dark purple SquarePlayer look</string>
+    <string name="look_eink_note">E-ink display mode is on, so the high-contrast look is used. Turn it off in the Library menu.</string>
 </resources>

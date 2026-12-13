@@ -78,6 +78,9 @@ import cz.musicsquare.playback.trackIdOf
 import cz.musicsquare.data.db.isFullyAnalyzed
 import cz.musicsquare.ui.square.MusicSquareScreen
 import cz.musicsquare.ui.theme.MusicSquareTheme
+import cz.musicsquare.ui.theme.LocalAppColors
+import cz.musicsquare.ui.theme.isLightLook
+import androidx.compose.material3.HorizontalDivider
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -97,12 +100,18 @@ class MainActivity : ComponentActivity() {
         DisplayMode.init(this)
         setContent {
             val eInk = DisplayMode.eInk
-            // Světlý e-ink motiv potřebuje tmavé ikony ve stavovém řádku
-            LaunchedEffect(eInk) {
+            // Světlý motiv (e-ink nebo nový světlý styl) potřebuje tmavé ikony ve stavovém řádku
+            val light = isLightLook()
+            LaunchedEffect(eInk, light) {
                 if (eInk) {
                     enableEdgeToEdge(
                         statusBarStyle = SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.BLACK),
                         navigationBarStyle = SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.BLACK),
+                    )
+                } else if (light) {
+                    enableEdgeToEdge(
+                        statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+                        navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
                     )
                 } else {
                     enableEdgeToEdge(
@@ -239,7 +248,11 @@ private fun MainScaffold() {
                         onNext = vm::next,
                     )
                     if (!wide) {
-                        NavigationBar {
+                        // Nový styl: lišta oddělená jemnou linkou jako v GTW-35
+                        if (LocalAppColors.current.newStyle) {
+                            HorizontalDivider(thickness = 1.dp, color = LocalAppColors.current.line)
+                        }
+                        NavigationBar(tonalElevation = 0.dp) {
                             Tab.entries.forEach { tab ->
                                 NavigationBarItem(
                                     selected = route == tab.route,

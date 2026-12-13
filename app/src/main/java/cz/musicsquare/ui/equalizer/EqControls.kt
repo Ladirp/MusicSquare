@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cz.musicsquare.data.settings.EQ_BAND_FREQUENCIES
 import cz.musicsquare.ui.theme.LocalEInk
+import cz.musicsquare.ui.theme.LocalAppColors
 import cz.musicsquare.data.settings.EQ_MAX_DB
 import kotlin.math.PI
 import kotlin.math.cos
@@ -56,7 +57,9 @@ fun VerticalEqSlider(
     val haptics = LocalHapticFeedback.current
     val currentValue by rememberUpdatedState(valueDb)
     val primary = MaterialTheme.colorScheme.primary
-    val track = MaterialTheme.colorScheme.surfaceVariant
+    val appColors = LocalAppColors.current
+    val track = if (appColors.newStyle) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.surfaceVariant
+    val zeroLine = if (appColors.isLight) Color.Black.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.35f)
 
     fun yToDb(y: Float, h: Float): Float {
         val v = (1f - (y / h)) * 2f * EQ_MAX_DB - EQ_MAX_DB
@@ -98,7 +101,7 @@ fun VerticalEqSlider(
         // Dráha
         drawLine(track, Offset(cx, 0f), Offset(cx, h), strokeWidth = trackW, cap = StrokeCap.Round)
         // Nulová čárka
-        drawLine(Color.White.copy(alpha = 0.35f), Offset(cx - 10.dp.toPx(), h / 2), Offset(cx + 10.dp.toPx(), h / 2), 1.dp.toPx())
+        drawLine(zeroLine, Offset(cx - 10.dp.toPx(), h / 2), Offset(cx + 10.dp.toPx(), h / 2), 1.dp.toPx())
         val y = (1f - (valueDb + EQ_MAX_DB) / (2 * EQ_MAX_DB)) * h
         // Výplň od 0 dB k jezdci
         drawLine(
@@ -129,7 +132,8 @@ fun RotaryKnob(
     val haptics = LocalHapticFeedback.current
     val current by rememberUpdatedState(value)
     var acc by remember { mutableFloatStateOf(0f) }
-    val track = MaterialTheme.colorScheme.surfaceVariant
+    val knobColors = LocalAppColors.current
+    val track = if (knobColors.newStyle) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.surfaceVariant
     val eInk = LocalEInk.current
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -171,15 +175,18 @@ fun RotaryKnob(
                 if (eInk) {
                     drawCircle(Color(0xFFEEEEEE), radius = r)
                     drawCircle(Color.Black, radius = r, style = Stroke(2.dp.toPx()))
-                } else drawCircle(
-                    Brush.radialGradient(listOf(Color(0xFF3A3448), Color(0xFF1A1622)), center = center, radius = r),
-                    radius = r,
-                )
+                } else {
+                    drawCircle(
+                        Brush.radialGradient(listOf(knobColors.knobTop, knobColors.knobBottom), center = center, radius = r),
+                        radius = r,
+                    )
+                    if (knobColors.newStyle) drawCircle(knobColors.line, radius = r, style = Stroke(1.dp.toPx()))
+                }
                 // Ukazatel
                 val angle = Math.toRadians((135.0 + 270.0 * value / 1000.0))
                 val p1 = Offset(center.x + (r * 0.45f) * cos(angle).toFloat(), center.y + (r * 0.45f) * sin(angle).toFloat())
                 val p2 = Offset(center.x + (r * 0.85f) * cos(angle).toFloat(), center.y + (r * 0.85f) * sin(angle).toFloat())
-                drawLine((if (eInk) Color.Black else Color.White).copy(alpha = alpha), p1, p2, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+                drawLine((if (eInk) Color.Black else knobColors.knobPointer).copy(alpha = alpha), p1, p2, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
             }
             Text(
                 "${(value / 10f).roundToInt()} %",
