@@ -347,12 +347,13 @@ private fun MoodSquare(
         return cy * GRID + cx
     }
 
+    val squareBg = cz.musicsquare.ui.theme.LocalAppColors.current.squareBackground
     Box(modifier = modifier) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(20.dp))
-                .background(if (eInk) Color.White else Color(0xFF0B0A10))
+                .background(if (eInk) Color.White else squareBg)
                 .pointerInput(Unit) {
                     size = this.size
                     detectTapGestures { o ->
@@ -490,7 +491,7 @@ private fun MoodSquare(
                 val layout = cz.musicsquare.data.GenreLayout
                 fun px(x: Float, y: Float) = Offset((x + 1f) / 2f * w, (1f - y) / 2f * h)
                 fun edge(deg: Float): Offset = layout.edgePoint(deg).let { (x, y) -> px(x, y) }
-                if (background == null) drawRect(if (eInk) Color.White else Color(0xFF0B0A10))
+                if (background == null) drawRect(if (eInk) Color.White else squareBg)
                 val center = px(0f, 0f)
                 val selectedGenre = activePoint?.let { layout.nearest(it.x / w * 2f - 1f, 1f - it.y / h * 2f) }
                 val half = layout.width / 2f

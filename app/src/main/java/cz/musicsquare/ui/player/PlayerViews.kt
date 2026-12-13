@@ -9,6 +9,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.LaunchedEffect
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +75,16 @@ fun MiniPlayer(
     onNext: () -> Unit,
 ) {
     if (!state.hasMedia) return
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    val appColors = cz.musicsquare.ui.theme.LocalAppColors.current
+    // Nový styl: mini přehrávač jako karta s jemnou linkou a zaoblením (GTW-35)
+    val cardModifier = if (appColors.newStyle) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .border(1.dp, appColors.line, MaterialTheme.shapes.medium)
+            .clip(MaterialTheme.shapes.medium)
+    } else Modifier.fillMaxWidth()
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = cardModifier) {
         Column {
             val progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
             // Na e-inku bez průběžně se měnícího proužku (neustálé překreslování)
@@ -286,7 +297,7 @@ fun FullPlayerScreen(
             Text(
                 str(R.string.player_tip),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.5f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }

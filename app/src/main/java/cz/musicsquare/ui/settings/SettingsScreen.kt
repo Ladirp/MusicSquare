@@ -69,6 +69,32 @@ fun SettingsScreen(onBack: () -> Unit, onReceive: () -> Unit, onHelp: () -> Unit
         ) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
+                    Text(str(R.string.look_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.padding(top = 4.dp))
+                    val look = cz.musicsquare.ui.theme.DisplayMode.look
+                    listOf(
+                        cz.musicsquare.ui.theme.AppLook.SYSTEM to (R.string.look_system to R.string.look_system_desc),
+                        cz.musicsquare.ui.theme.AppLook.LIGHT to (R.string.look_light to R.string.look_light_desc),
+                        cz.musicsquare.ui.theme.AppLook.DARK to (R.string.look_dark to R.string.look_dark_desc),
+                        cz.musicsquare.ui.theme.AppLook.ORIGINAL to (R.string.look_original to R.string.look_original_desc),
+                    ).forEach { (option, texts) ->
+                        ModeOption(
+                            selected = look == option,
+                            title = str(texts.first),
+                            description = str(texts.second),
+                        ) { cz.musicsquare.ui.theme.DisplayMode.changeLook(option) }
+                    }
+                    if (cz.musicsquare.ui.theme.DisplayMode.eInk) {
+                        Text(
+                            str(R.string.look_eink_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
                     Text(str(R.string.alarm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
                         alarmSummary(),
