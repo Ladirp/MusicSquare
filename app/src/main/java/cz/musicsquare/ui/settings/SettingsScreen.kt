@@ -93,6 +93,8 @@ fun SettingsScreen(onBack: () -> Unit, onReceive: () -> Unit, onHelp: () -> Unit
                     }
                 }
             }
+            PlaybackSettingsCard()
+            LyricsFolderCard()
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text(str(R.string.alarm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -205,6 +207,79 @@ private fun ModeOption(selected: Boolean, title: String, description: String, on
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Plynulé přechody mezi skladbami a vyrovnání hlasitosti. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun PlaybackSettingsCard() {
+    val prefs = cz.musicsquare.ui.components.rememberContainer().playbackPrefs
+    val st by prefs.state.collectAsState()
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(str(R.string.crossfade_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                str(R.string.crossfade_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+            )
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 2, 4, 6, 8, 12).forEach { sec ->
+                    androidx.compose.material3.FilterChip(
+                        selected = st.crossfadeSec == sec,
+                        onClick = { prefs.setCrossfade(sec) },
+                        label = { Text(if (sec == 0) str(R.string.off) else "$sec s") },
+                    )
+                }
+            }
+            Spacer(Modifier.padding(top = 12.dp))
+            Text(str(R.string.leveling_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            listOf(
+                cz.musicsquare.playback.VolumeLeveling.OFF to (R.string.off to R.string.leveling_off_desc),
+                cz.musicsquare.playback.VolumeLeveling.TRACK to (R.string.leveling_track to R.string.leveling_track_desc),
+                cz.musicsquare.playback.VolumeLeveling.ALBUM to (R.string.leveling_album to R.string.leveling_album_desc),
+            ).forEach { (mode, texts) ->
+                ModeOption(
+                    selected = st.leveling == mode,
+                    title = str(texts.first),
+                    description = str(texts.second),
+                ) { prefs.setLeveling(mode) }
+            }
+        }
+    }
+}
+
+/** Povolení složky s hudbou kvůli textům písní v souborech .lrc. */
+@Composable
+private fun LyricsFolderCard() {
+    val repo = cz.musicsquare.ui.components.rememberContainer().lyricsRepository
+    val folder by repo.folder.collectAsState()
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> if (uri != null) repo.setFolder(uri) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(str(R.string.lyrics), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (folder == null) str(R.string.lyrics_folder_none)
+                else str(R.string.lyrics_folder_set, android.net.Uri.decode(folder.toString()).substringAfterLast(':')),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { pick.launch(null) }) {
+                    Icon(Icons.Filled.Folder, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(str(if (folder == null) R.string.lyrics_pick_folder else R.string.lyrics_change_folder))
+                }
+                if (folder != null) {
+                    TextButton(onClick = { repo.clearFolder() }) { Text(str(R.string.lyrics_forget_folder)) }
+                }
+            }
         }
     }
 }

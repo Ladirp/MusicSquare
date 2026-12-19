@@ -92,14 +92,14 @@ object GenreTags {
  * Vstup: mono 16 kHz, okna 0,975 s (15 600 vzorků). Skóre žánrových tříd se zprůměruje
  * přes všechna okna ukázky; žánr se vrátí jen tehdy, když jasně převažuje.
  */
-class GenreClassifier(private val context: Context) : AutoCloseable {
+class GenreClassifier(private val context: Context, private val threads: Int = 2) : AutoCloseable {
 
     private val interpreter: Interpreter? by lazy {
         runCatching {
             val fd = context.assets.openFd(MODEL)
             val buffer = FileInputStream(fd.fileDescriptor).channel
                 .map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength)
-            Interpreter(buffer, Interpreter.Options().setNumThreads(2))
+            Interpreter(buffer, Interpreter.Options().setNumThreads(threads))
         }.getOrNull()
     }
 

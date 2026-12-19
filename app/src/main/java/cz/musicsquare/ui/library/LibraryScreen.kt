@@ -8,6 +8,15 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -96,7 +105,7 @@ import java.util.Locale
 // ---------------------------------------------------------------------------
 
 private enum class LibraryTab(private val labelRes: Int) {
-    Tracks(R.string.lt_tracks), Albums(R.string.lt_albums), Artists(R.string.lt_artists),
+    Tracks(R.string.lt_tracks), Playlists(R.string.lt_playlists), Albums(R.string.lt_albums), Artists(R.string.lt_artists),
     Folders(R.string.lt_folders), Genres(R.string.lt_genres), Moods(R.string.lt_moods), Nas(R.string.lt_nas);
 
     val label: String get() = str(labelRes)
@@ -271,6 +280,9 @@ fun LibraryScreen(
     val folders = remember(tracks) { groupFolders(tracks) }
     val moods = remember(tracks) { groupMoods(tracks) }
     val genres = remember(tracks) { groupGenres(tracks) }
+    val container = cz.musicsquare.ui.components.rememberContainer()
+    val playlistState by container.playlistStore.state.collectAsState()
+    val playlists = remember(tracks, playlistState) { groupPlaylists(tracks, playlistState) }
 
     val openGroup: TrackGroup? = openGroupId?.let { id ->
         val kind = id.substringBefore('|')
@@ -281,8 +293,22 @@ fun LibraryScreen(
             LibraryTab.Folders.name -> folders.firstOrNull { it.key == key }
             LibraryTab.Moods.name -> moods.firstOrNull { it.key == key }
             LibraryTab.Genres.name -> genres.firstOrNull { it.key == key }
+            LibraryTab.Playlists.name -> playlists.firstOrNull { it.key == key }
             else -> null
         }
+    }
+
+    if (openGroup != null && openGroupId?.startsWith(LibraryTab.Playlists.name) == true) {
+        BackHandler { openGroupId = null }
+        PlaylistDetail(
+            group = openGroup,
+            currentMediaId = currentMediaId,
+            isPlaying = isPlaying,
+            onBack = { openGroupId = null },
+            onPlay = onPlay,
+            modifier = modifier,
+        )
+        return
     }
 
     if (openGroup != null) {
@@ -345,6 +371,11 @@ fun LibraryScreen(
             PendingAnalysisCard(allCount - analyzedCount, onRescan)
         }
 
+        if (tab == LibraryTab.Playlists) {
+            PlaylistsTab(playlists) { openGroupId = "${LibraryTab.Playlists.name}|${it.key}" }
+            return@Column
+        }
+
         if (tracks.isEmpty()) {
             EmptyState(query = query, scanning = scanState != ScanState.Idle)
             return@Column
@@ -374,7 +405,7 @@ fun LibraryScreen(
             LibraryTab.Moods -> MoodList(moods, analyzedCount, allCount) {
                 openGroupId = "${LibraryTab.Moods.name}|${it.key}"
             }
-            LibraryTab.Nas -> Unit
+            LibraryTab.Nas, LibraryTab.Playlists -> Unit
         }
     }
 }
@@ -451,6 +482,21 @@ private fun groupGenres(tracks: List<TrackEntity>): List<TrackGroup> {
         )
     }
     return known + listOfNotNull(unknown)
+}
+
+/** Klíč skupiny „Oblíbené“ mezi playlisty. */
+private const val FAVORITES_KEY = "favorites"
+
+/** Oblíbené + vlastní playlisty jako skupiny (ve skladbách jen ty, které jsou v knihovně). */
+private fun groupPlaylists(tracks: List<TrackEntity>, p: cz.musicsquare.data.settings.Playlists): List<TrackGroup> {
+    val byId = tracks.associateBy { it.id }
+    val fav = p.favorites.mapNotNull { byId[it] }
+    return listOf(
+        TrackGroup(FAVORITES_KEY, str(R.string.favorites), skladeb(fav.size), fav),
+    ) + p.lists.map { pl ->
+        val list = pl.trackIds.mapNotNull { byId[it] }
+        TrackGroup(pl.id, pl.name, skladeb(list.size), list)
+    }
 }
 
 private fun groupMoods(tracks: List<TrackEntity>): List<TrackGroup> {
@@ -815,6 +861,7 @@ private fun GroupDetail(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.back_to_library))
                 }
                 Text(str(R.string.library), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                GroupActionsButton(group)
                 if (onHideFolder != null) {
                     IconButton(onClick = onHideFolder) {
                         Icon(Icons.Filled.VisibilityOff, contentDescription = str(R.string.hide_folder))
@@ -892,6 +939,7 @@ private fun LazyListScope.trackItems(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrackRow(
     track: TrackEntity,
@@ -899,15 +947,22 @@ private fun TrackRow(
     isPlaying: Boolean,
     showAlbum: Boolean,
     onClick: () -> Unit,
+    onRemoveFromPlaylist: (() -> Unit)? = null,
+    onMoveUp: (() -> Unit)? = null,
 ) {
+    val container = cz.musicsquare.ui.components.rememberContainer()
+    val playlistState by container.playlistStore.state.collectAsState()
+    var menuOpen by remember { mutableStateOf(false) }
     Surface(
-        onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         color = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
         else MaterialTheme.colorScheme.surface,
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 6.dp, horizontal = 4.dp),
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true })
+                .padding(vertical = 6.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Artwork(track.artworkUri, 46.dp)
@@ -939,6 +994,15 @@ private fun TrackRow(
                 )
                 if (track.analyzed && !track.analysisFailed) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (playlistState.isFavorite(track.id)) {
+                            Icon(
+                                Icons.Filled.Favorite,
+                                contentDescription = str(R.string.favorite),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                        }
                         if (track.bpm > 0) {
                             Text(
                                 "${track.bpm.toInt()} BPM ",
@@ -952,6 +1016,23 @@ private fun TrackRow(
                     }
                 }
             }
+            if (onMoveUp != null) {
+                IconButton(onClick = onMoveUp, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = str(R.string.move_up))
+                }
+            }
+            Box {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = str(R.string.more_options))
+                }
+                cz.musicsquare.ui.components.TrackActionsMenu(
+                    expanded = menuOpen,
+                    onDismiss = { menuOpen = false },
+                    trackIds = listOf(track.id),
+                    title = track.title,
+                    onRemoveFromPlaylist = onRemoveFromPlaylist,
+                )
+            }
         }
     }
 }
@@ -959,3 +1040,200 @@ private fun TrackRow(
 @Composable
 private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier =
     clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+
+/** ⋮ u skupiny: Hrát další, Přidat do fronty, Přidat do playlistu (celé album, složka…). */
+@Composable
+private fun GroupActionsButton(group: TrackGroup) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = str(R.string.add_to_playlist))
+        }
+        cz.musicsquare.ui.components.TrackActionsMenu(
+            expanded = open,
+            onDismiss = { open = false },
+            trackIds = group.tracks.map { it.id },
+            title = group.title,
+        )
+    }
+}
+
+/** Záložka Playlisty: Oblíbené, vlastní playlisty a tlačítko pro nový. */
+@Composable
+private fun PlaylistsTab(groups: List<TrackGroup>, onOpen: (TrackGroup) -> Unit) {
+    val container = cz.musicsquare.ui.components.rememberContainer()
+    var createOpen by remember { mutableStateOf(false) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items(groups, key = { it.key }) { g ->
+            Surface(onClick = { onOpen(g) }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
+                Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (g.key == FAVORITES_KEY) Icons.Filled.Favorite else Icons.AutoMirrored.Filled.QueueMusic,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(g.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            g.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            FilledTonalButton(onClick = { createOpen = true }, modifier = Modifier.padding(top = 12.dp)) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(str(R.string.playlist_new))
+            }
+        }
+        item {
+            Text(
+                str(R.string.playlists_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+    }
+    if (createOpen) {
+        cz.musicsquare.ui.components.NameDialog(
+            title = str(R.string.playlist_new),
+            initial = "",
+            confirm = str(R.string.playlist_create),
+            onDismiss = { createOpen = false },
+        ) { container.playlistStore.create(it) }
+    }
+}
+
+/** Detail playlistu (nebo Oblíbených): přehrát, přejmenovat, smazat, pořadí skladeb. */
+@Composable
+private fun PlaylistDetail(
+    group: TrackGroup,
+    currentMediaId: String?,
+    isPlaying: Boolean,
+    onBack: () -> Unit,
+    onPlay: (List<TrackEntity>, Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val container = cz.musicsquare.ui.components.rememberContainer()
+    val store = container.playlistStore
+    val isFavorites = group.key == FAVORITES_KEY
+    var renameOpen by remember { mutableStateOf(false) }
+    var deleteOpen by remember { mutableStateOf(false) }
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+    ) {
+        item {
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.back_to_library))
+                }
+                Text(str(R.string.lt_playlists), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                if (group.tracks.isNotEmpty()) GroupActionsButton(group)
+                if (!isFavorites) {
+                    IconButton(onClick = { renameOpen = true }) {
+                        Icon(Icons.Filled.Edit, contentDescription = str(R.string.rename))
+                    }
+                    IconButton(onClick = { deleteOpen = true }) {
+                        Icon(Icons.Filled.DeleteOutline, contentDescription = str(R.string.delete))
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(110.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (isFavorites) Icons.Filled.Favorite else Icons.AutoMirrored.Filled.QueueMusic,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(48.dp),
+                    )
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        group.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        "${skladeb(group.tracks.size)} · ${totalDuration(group.tracks)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        if (group.tracks.isEmpty()) {
+            item {
+                Text(
+                    str(if (isFavorites) R.string.favorites_empty else R.string.playlist_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 16.dp),
+                )
+            }
+        } else {
+            item { Box(Modifier.padding(bottom = 8.dp)) { PlayButtons(group.tracks, onPlay) } }
+            items(group.tracks.size, key = { group.tracks[it].id }) { i ->
+                val t = group.tracks[i]
+                TrackRow(
+                    track = t,
+                    isCurrent = currentMediaId == t.id.toString(),
+                    isPlaying = isPlaying,
+                    showAlbum = true,
+                    onClick = { onPlay(group.tracks, i) },
+                    onRemoveFromPlaylist = {
+                        if (isFavorites) store.toggleFavorite(t.id) else store.remove(group.key, t.id)
+                    },
+                    onMoveUp = if (!isFavorites && i > 0) ({ store.move(group.key, t.id, -1) }) else null,
+                )
+            }
+        }
+    }
+    if (renameOpen) {
+        cz.musicsquare.ui.components.NameDialog(
+            title = str(R.string.rename),
+            initial = group.title,
+            confirm = str(R.string.rename),
+            onDismiss = { renameOpen = false },
+        ) { store.rename(group.key, it) }
+    }
+    if (deleteOpen) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteOpen = false },
+            title = { Text(str(R.string.playlist_delete_q, group.title)) },
+            text = { Text(str(R.string.playlist_delete_desc)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { deleteOpen = false; store.delete(group.key); onBack() }) {
+                    Text(str(R.string.delete))
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { deleteOpen = false }) { Text(str(R.string.cancel)) }
+            },
+        )
+    }
+}

@@ -7,6 +7,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.FormatQuote
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -143,6 +149,9 @@ fun FullPlayerScreen(
     onSleepAtEndOfTrack: (() -> Unit)? = null,
 ) {
     var dragPos by remember { mutableStateOf<Float?>(null) }
+    var showLyrics by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
+    val container = cz.musicsquare.ui.components.rememberContainer()
     Box(
         Modifier
             .fillMaxSize()
@@ -204,12 +213,20 @@ fun FullPlayerScreen(
                 textAlign = TextAlign.Center,
             )
 
-            Artwork(
-                state.artworkUri,
-                size = 320.dp,
-                corner = 24.dp,
-                modifier = Modifier.widthIn(max = 360.dp).aspectRatio(1f),
-            )
+            if (showLyrics && !state.isRadio) {
+                LyricsView(
+                    state = state,
+                    onSeek = onSeek,
+                    modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f),
+                )
+            } else {
+                Artwork(
+                    state.artworkUri,
+                    size = 320.dp,
+                    corner = 24.dp,
+                    modifier = Modifier.widthIn(max = 360.dp).aspectRatio(1f),
+                )
+            }
 
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -293,6 +310,14 @@ fun FullPlayerScreen(
                     )
                 }
             }
+            if (state.hasMedia && !state.isRadio) {
+                PlayerActionRow(
+                    state = state,
+                    showLyrics = showLyrics,
+                    onLyrics = { showLyrics = !showLyrics },
+                    onQueue = { showQueue = true },
+                )
+            }
             Spacer(Modifier.weight(1f))
             Text(
                 str(R.string.player_tip),
@@ -301,6 +326,60 @@ fun FullPlayerScreen(
                 textAlign = TextAlign.Center,
             )
         }
+        if (showQueue) {
+            QueueSheet(
+                upcoming = state.upcoming,
+                isPlaying = state.isPlaying,
+                onJump = { container.playerConnection.jumpTo(it) },
+                onRemove = { container.playerConnection.removeAt(it) },
+                onMoveEarlier = { container.playerConnection.moveEarlier(it) },
+                onDismiss = { showQueue = false },
+            )
+        }
+    }
+}
+
+/** Řádek pod ovládáním: Oblíbená, Do playlistu, Fronta, Text písně. */
+@Composable
+private fun PlayerActionRow(
+    state: PlayerUiState,
+    showLyrics: Boolean,
+    onLyrics: () -> Unit,
+    onQueue: () -> Unit,
+) {
+    val c = cz.musicsquare.ui.components.rememberContainer()
+    val playlists by c.playlistStore.state.collectAsState()
+    val trackId = if (state.isNas) null else cz.musicsquare.playback.trackIdOf(state.mediaId)
+    var addOpen by remember { mutableStateOf(false) }
+    val active = MaterialTheme.colorScheme.primary
+    val idle = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (trackId != null) {
+            val fav = playlists.isFavorite(trackId)
+            IconButton(onClick = { c.playlistStore.toggleFavorite(trackId) }) {
+                Icon(
+                    if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = str(if (fav) R.string.fav_remove else R.string.fav_add),
+                    tint = if (fav) active else idle,
+                )
+            }
+            IconButton(onClick = { addOpen = true }) {
+                Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = str(R.string.add_to_playlist), tint = idle)
+            }
+        }
+        IconButton(onClick = onQueue) {
+            Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = str(R.string.queue), tint = idle)
+        }
+        IconButton(onClick = onLyrics) {
+            Icon(Icons.Filled.FormatQuote, contentDescription = str(R.string.lyrics), tint = if (showLyrics) active else idle)
+        }
+    }
+    if (addOpen && trackId != null) {
+        cz.musicsquare.ui.components.AddToPlaylistDialog(listOf(trackId), state.title) { addOpen = false }
     }
 }
 

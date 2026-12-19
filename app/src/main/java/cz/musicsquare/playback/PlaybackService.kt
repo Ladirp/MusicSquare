@@ -23,6 +23,10 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import android.os.Bundle
+import cz.musicsquare.plural
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -97,6 +101,18 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
+        PlayerHolder.player = player
+        // Plynulé přechody, vyrovnání hlasitosti a text písně z tagů
+        shaper = SoundShaper(
+            player, container.volumeMixer, container.playbackPrefs, container.trackRepository,
+            container.lyricsRepository, serviceScope,
+        ).also { it.start() }
+        widget = cz.musicsquare.widget.WidgetUpdater(this, player, serviceScope).also { it.start() }
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = updateFavoriteButton()
+        })
+        serviceScope.launch { container.playlistStore.state.collect { updateFavoriteButton() } }
+
         // Vlastní, stabilní audio session => ekvalizér je připojen od první skladby
         val audioSessionId = Util.generateAudioSessionIdV21(this)
         player.audioSessionId = audioSessionId
@@ -151,6 +167,9 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private var shaper: SoundShaper? = null
+    private var widget: cz.musicsquare.widget.WidgetUpdater? = null
+
     /** Uložená fronta je načtená (do té doby se nic nepřepisuje). */
     private var restored = false
 
@@ -165,6 +184,9 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         session?.player?.let { if (restored) container.playbackMemory.save(it) }
+        PlayerHolder.player = null
+        shaper?.stop()
+        widget?.stop()
         container.effectsManager.release()
         session?.run {
             player.release()
@@ -186,7 +208,25 @@ class PlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<MediaItem>> =
-            Futures.immediateFuture(LibraryResult.ofItem(browsableFolder(ROOT_ID, "SquarePlayer"), params))
+            Futures.immediateFuture(
+                LibraryResult.ofItem(
+                    browsableFolder(ROOT_ID, "SquarePlayer"),
+                    LibraryParams.Builder().setExtras(
+                        Bundle().apply {
+                            // Android Auto: vyhledávání a vzhled seznamů
+                            putBoolean("android.media.browse.SEARCH_SUPPORTED", true)
+                            putInt(
+                                androidx.media3.session.MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE,
+                                androidx.media3.session.MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM,
+                            )
+                            putInt(
+                                androidx.media3.session.MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE,
+                                androidx.media3.session.MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM,
+                            )
+                        }
+                    ).build(),
+                )
+            )
 
         override fun onGetItem(
             session: MediaLibrarySession,
@@ -194,6 +234,7 @@ class PlaybackService : MediaLibraryService() {
             mediaId: String,
         ): ListenableFuture<LibraryResult<MediaItem>> = serviceScope.future {
             if (mediaId == RADIO_FOLDER_ID) return@future LibraryResult.ofItem(browsableFolder(RADIO_FOLDER_ID, str(R.string.fav_radios)), null)
+            folderItem(mediaId)?.let { return@future LibraryResult.ofItem(it, null) }
             radioFromFavorites(mediaId)?.let { return@future LibraryResult.ofItem(it, null) }
             val folder = FOLDERS.firstOrNull { it.id == mediaId }
             if (folder != null) return@future LibraryResult.ofItem(browsableFolder(folder.id, str(folder.title)), null)
@@ -211,8 +252,19 @@ class PlaybackService : MediaLibraryService() {
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = serviceScope.future {
             val items: List<MediaItem> = if (parentId == ROOT_ID) {
-                FOLDERS.map { browsableFolder(it.id, str(it.title), it.subtitle?.let { s -> str(s) }) } +
-                    browsableFolder(RADIO_FOLDER_ID, str(R.string.fav_radios), str(R.string.internet_radios))
+                listOfNotNull(
+                    folderItem(FAVORITES_ID),
+                    folderItem(PLAYLISTS_ID),
+                    folderItem(MOODS_ID),
+                    browsableFolder(RADIO_FOLDER_ID, str(R.string.fav_radios), str(R.string.internet_radios)),
+                    FOLDERS.first { it.id == "all" }.let { browsableFolder(it.id, str(it.title)) },
+                )
+            } else if (parentId == MOODS_ID) {
+                FOLDERS.filter { it.x != null }.map { browsableFolder(it.id, str(it.title), it.subtitle?.let { s -> str(s) }) }
+            } else if (parentId == PLAYLISTS_ID) {
+                container.playlistStore.state.value.lists.map {
+                    browsableFolder(PLAYLIST_PREFIX + it.id, it.name, plural(R.plurals.tracks, it.trackIds.size))
+                }
             } else if (parentId == RADIO_FOLDER_ID) {
                 container.radioRepository.favorites.value.map { it.toMediaItem() }
             } else {
@@ -221,6 +273,60 @@ class PlaybackService : MediaLibraryService() {
             val from = (page * pageSize).coerceAtMost(items.size)
             val to = (from + pageSize).coerceAtMost(items.size)
             LibraryResult.ofItemList(ImmutableList.copyOf(items.subList(from, to)), params)
+        }
+
+        /** Hlasové hledání a hledání v Android Auto: skladby podle názvu, interpreta nebo alba. */
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<Void>> = serviceScope.future {
+            session.notifySearchResultChanged(browser, query, search(query).size, params)
+            LibraryResult.ofVoid()
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = serviceScope.future {
+            val items = search(query).map { it.toMediaItem() }
+            val from = (page * pageSize).coerceAtMost(items.size)
+            val to = (from + pageSize).coerceAtMost(items.size)
+            LibraryResult.ofItemList(ImmutableList.copyOf(items.subList(from, to)), params)
+        }
+
+        /** Srdíčko v notifikaci a v Android Auto. */
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                .add(FAVORITE_COMMAND)
+                .build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(commands)
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction == FAVORITE_COMMAND.customAction) {
+                trackIdOf(session.player.currentMediaItem?.mediaId)
+                    ?.takeUnless { isRadioId(session.player.currentMediaItem?.mediaId) || isNasId(session.player.currentMediaItem?.mediaId) }
+                    ?.let { container.playlistStore.toggleFavorite(it) }
+                updateFavoriteButton()
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
         }
 
         /** Obnovení přehrávání ze systému (např. tlačítko Play na sluchátkách po restartu). */
@@ -252,6 +358,12 @@ class PlaybackService : MediaLibraryService() {
             startIndex: Int,
             startPositionMs: Long,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = serviceScope.future {
+            // „Pusť … v SquarePlayeru“ (Asistent / Android Auto): položka nese jen hledaný text
+            val voice = mediaItems.singleOrNull()?.requestMetadata?.searchQuery
+            if (voice != null && mediaItems.single().mediaId.isEmpty()) {
+                val found = if (voice.isBlank()) container.trackRepository.getAll().shuffled().take(200) else search(voice)
+                return@future MediaSession.MediaItemsWithStartPosition(found.map { it.toMediaItem() }, 0, C.TIME_UNSET)
+            }
             val single = mediaItems.singleOrNull()?.mediaId
             val radios = mediaItems.mapNotNull { it.resolveRadio() ?: it.resolveNas() ?: radioFromFavorites(it.mediaId) }
             if (radios.isNotEmpty()) {
@@ -274,7 +386,53 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Složky stromu pro Android Auto (Oblíbené, Playlisty, Nálady, jednotlivé playlisty). */
+    private fun folderItem(id: String): MediaItem? = when {
+        id == FAVORITES_ID -> browsableFolder(FAVORITES_ID, str(R.string.favorites))
+        id == PLAYLISTS_ID -> browsableFolder(PLAYLISTS_ID, str(R.string.lt_playlists))
+        id == MOODS_ID -> browsableFolder(MOODS_ID, str(R.string.lt_moods))
+        id.startsWith(PLAYLIST_PREFIX) ->
+            container.playlistStore.state.value.byId(id.removePrefix(PLAYLIST_PREFIX))?.let { browsableFolder(id, it.name) }
+        else -> null
+    }
+
+    private suspend fun search(query: String): List<TrackEntity> {
+        val words = query.lowercase().split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return emptyList()
+        return container.trackRepository.getAll().filter { t ->
+            val hay = "${t.title} ${t.artist} ${t.album}".lowercase()
+            words.all { it in hay }
+        }.sortedBy { t ->
+            // Shoda v názvu skladby dřív než v interpretovi / albu
+            if (t.title.lowercase().contains(query.lowercase())) 0 else 1
+        }.take(100)
+    }
+
+    /** Ikona srdíčka v notifikaci podle aktuální skladby. */
+    private fun updateFavoriteButton() {
+        val s = session ?: return
+        val item = s.player.currentMediaItem
+        val id = trackIdOf(item?.mediaId)?.takeUnless { isRadioId(item?.mediaId) || isNasId(item?.mediaId) }
+        val buttons = if (id == null) ImmutableList.of() else {
+            val fav = container.playlistStore.isFavorite(id)
+            ImmutableList.of(
+                androidx.media3.session.CommandButton.Builder()
+                    .setDisplayName(str(if (fav) R.string.fav_remove else R.string.fav_add))
+                    .setIconResId(if (fav) R.drawable.ic_w_heart else R.drawable.ic_w_heart_border)
+                    .setSessionCommand(FAVORITE_COMMAND)
+                    .build()
+            )
+        }
+        s.setCustomLayout(buttons)
+    }
+
     private suspend fun childrenOf(parentId: String): List<TrackEntity> {
+        if (parentId == FAVORITES_ID || parentId.startsWith(PLAYLIST_PREFIX)) {
+            val p = container.playlistStore.state.value
+            val ids = if (parentId == FAVORITES_ID) p.favorites
+            else p.byId(parentId.removePrefix(PLAYLIST_PREFIX))?.trackIds ?: emptyList()
+            return container.trackRepository.getByIds(ids)
+        }
         val all = container.trackRepository.getAll()
         val folder = FOLDERS.firstOrNull { it.id == parentId } ?: return emptyList()
         return if (folder.x == null || folder.y == null) {
@@ -296,6 +454,11 @@ class PlaybackService : MediaLibraryService() {
     companion object {
         private const val ROOT_ID = "root"
         private const val RADIO_FOLDER_ID = "radio_favorites"
+        private const val FAVORITES_ID = "favorites"
+        private const val PLAYLISTS_ID = "playlists"
+        private const val MOODS_ID = "moods"
+        private const val PLAYLIST_PREFIX = "pl:"
+        private val FAVORITE_COMMAND = SessionCommand("cz.musicsquare.FAVORITE", Bundle.EMPTY)
         private val FOLDERS = listOf(
             Folder("mood_tl", R.string.mood_exciting, R.string.mood_exciting_d, -0.8f, 0.8f),
             Folder("mood_tr", R.string.mood_joyful, R.string.mood_joyful_d, 0.8f, 0.8f),

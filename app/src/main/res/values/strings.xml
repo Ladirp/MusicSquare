@@ -284,13 +284,13 @@
     <string name="help">Help</string>
     <string name="help_how">How to set it up?</string>
     <string name="help_start_title">Getting started</string>
-    <string name="help_start_body">SquarePlayer plays music stored on your phone, music from a NAS on your home network, and internet radio.\n• On first start, allow access to your music. The app then finds the tracks on your phone.\n• After that the sound is analysed to place tracks in the squares. For a large library this can take tens of minutes; it runs in the background and can be paused.\n• Analysis does not run on every start. After adding new music, tap ↻ (Rescan) in the Library.</string>
+    <string name="help_start_body">SquarePlayer plays music stored on your phone, music from a NAS on your home network, and internet radio.\n• On first start, allow access to your music. The app then finds the tracks on your phone.\n• After that the sound is analysed to place tracks in the squares. It uses several processor cores at once, so even a large library is done much faster; it runs in the background and can be paused.\n• Analysis does not run on every start. After adding new music, tap ↻ (Rescan) in the Library.</string>
     <string name="help_square_title">Mood and Character squares</string>
     <string name="help_square_body">• The Mood square has exciting, joyful, passionate and calm music in its corners.\n• The Character square separates fast and slow, soft and hard music.\n• Genres is a square where each genre (rock, pop, electronic, hip-hop, jazz, classical) has its own coloured edge and slice. Genres with no tracks are left out. Calmer tracks sit near the centre, more energetic ones at the edge. The genre comes from the file tag, otherwise it is estimated from the sound.\n• Tap or drag your finger across the square to play the tracks that match that spot best.\n• Glowing dots are your tracks. An empty square means the analysis has not run yet.\n• In the ⋮ menu you can use your own picture instead of the colours; Reset colours brings them back.\n• Disagree with a placement? The shapes icon (in the full player for a track, on an album page for the whole album) lets you choose the genre, Mood corner and Character side yourself.</string>
     <string name="help_library_title">Library</string>
-    <string name="help_library_body">• Tabs Tracks, Albums, Artists, Folders, Genres, Areas and NAS.\n• The search at the top looks through titles, artists and albums.\n• Track sorting can be combined (e.g. artist, then album).\n• Tap a track to play the whole list from it.</string>
+    <string name="help_library_body">• Tabs Tracks, Playlists, Albums, Artists, Folders, Genres, Areas and NAS.\n• The search at the top looks through titles, artists and albums.\n• Track sorting can be combined (e.g. artist, then album).\n• Tap a track to play the whole list from it. The ⋮ button next to a track (or holding it) offers Play next, Add to queue, Favourites and playlists.</string>
     <string name="help_player_title">Player</string>
-    <string name="help_player_body">• Tap the bar at the bottom to open the full player.\n• Shuffle, repeat and seeking are below the cover.\n• Sleep timer (bed icon): music fades out and stops after 15–90 minutes or at the end of the track.\n• The app remembers your queue and position. After restarting just press play; it also works from headphones or the car.\n• A track stored on the phone can be deleted (the system asks first).\n• Send (arrow icon): send the track from the full player, or a whole album from its page, to another phone. See Sending music to friends.\n• The eye (next to the bin) hides a track, e.g. a podcast or recording that is not music. Hide a folder with the eye on its Library page. Bring it back in ⚙ Settings → Hidden.</string>
+    <string name="help_player_body">• Tap the bar at the bottom to open the full player.\n• Shuffle, repeat and seeking are below the cover.\n• Sleep timer (bed icon): music fades out and stops after 15–90 minutes or at the end of the track.\n• The app remembers your queue and position. After restarting just press play; it also works from headphones or the car.\n• A track stored on the phone can be deleted (the system asks first).\n• Send (arrow icon): send the track from the full player, or a whole album from its page, to another phone. See Sending music to friends.\n• The eye (next to the bin) hides a track, e.g. a podcast or recording that is not music. Hide a folder with the eye on its Library page. Bring it back in ⚙ Settings → Hidden.\n• Below the controls are the heart (Favourites), add to playlist, the queue and lyrics.</string>
     <string name="help_radio_title">Radio</string>
     <string name="help_radio_body">• Stations from your country are offered first. Change country and genre with the chips above the list.\n• Most listened now shows what people played in the last 24 hours, Most liked sorts by listener votes. The first ten are numbered as a Top 10.\n• The heart saves a station to favourites, shown at the top and in Android Auto.\n• The station catalogue is community run (radio-browser.info), so a station occasionally does not play.</string>
     <string name="help_eq_title">Equalizer and sound</string>
@@ -387,4 +387,62 @@
     <string name="look_original">Original look</string>
     <string name="look_original_desc">The original dark purple SquarePlayer look</string>
     <string name="look_eink_note">E-ink display mode is on, so the high-contrast look is used. Turn it off in the Library menu.</string>
+    <!-- Oblíbené, playlisty, fronta -->
+    <string name="lt_playlists">Playlists</string>
+    <string name="favorite">Favourite</string>
+    <string name="favorites_empty">No favourite tracks yet. Tap the heart in the player or choose Add to favourites in a track\'s ⋮ menu.</string>
+    <string name="play_next">Play next</string>
+    <string name="add_to_queue">Add to queue</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <string name="remove_from_playlist">Remove from playlist</string>
+    <string name="added_to_playlist">%1$s added to %2$s</string>
+    <string name="queued_next">%1$s will play next</string>
+    <string name="queued_end">%1$s added to the queue</string>
+    <string name="playlist_new">New playlist</string>
+    <string name="playlist_name">Playlist name</string>
+    <string name="playlist_create">Create</string>
+    <string name="playlist_empty">This playlist is empty. Add tracks with the ⋮ menu next to a track or album.</string>
+    <string name="playlist_delete_q">Delete playlist %1$s?</string>
+    <string name="playlist_delete_desc">Only the list is deleted. The music stays on your phone.</string>
+    <string name="playlists_help">Add tracks with the ⋮ button next to a track (or hold the track), whole albums with the playlist icon on the album page.</string>
+    <string name="move_up">Move up</string>
+    <string name="queue">Queue</string>
+    <string name="queue_help">Tap a track to play it now, ↑ moves it earlier, ✕ removes it.</string>
+    <string name="queue_next_up">Next up</string>
+    <string name="queue_remove">Remove from queue</string>
+    <!-- Text písní -->
+    <string name="lyrics">Lyrics</string>
+    <string name="lyrics_none">No lyrics found</string>
+    <string name="lyrics_none_hint">Lyrics are read from the file\'s tags or from a .lrc file with the same name next to the track. To read .lrc files, allow access to your music folder once.</string>
+    <string name="lyrics_none_hint_granted">This track has no lyrics in its tags and no .lrc file with the same name next to it.</string>
+    <string name="lyrics_pick_folder">Allow music folder</string>
+    <string name="lyrics_change_folder">Change folder</string>
+    <string name="lyrics_forget_folder">Forget</string>
+    <string name="lyrics_folder_none">For lyrics in .lrc files, allow access to the folder with your music (e.g. Music).</string>
+    <string name="lyrics_folder_set">Lyrics from .lrc files are read from the folder %1$s.</string>
+    <!-- Přechody a hlasitost -->
+    <string name="off">Off</string>
+    <string name="crossfade_title">Smooth transitions</string>
+    <string name="crossfade_desc">The end of a track fades out and the next one fades in. Tracks that follow each other on the same album play without a gap or fade, as the album was recorded.</string>
+    <string name="leveling_title">Volume levelling</string>
+    <string name="leveling_off_desc">Tracks play as loud as they were recorded.</string>
+    <string name="leveling_track">Per track</string>
+    <string name="leveling_track_desc">Each track plays at a similar volume. Uses ReplayGain from the file tags, otherwise the app\'s own sound analysis.</string>
+    <string name="leveling_album">Per album</string>
+    <string name="leveling_album_desc">Whole albums are levelled, so quiet and loud songs within an album keep their difference.</string>
+    <!-- Widget -->
+    <string name="widget_name">SquarePlayer</string>
+    <string name="widget_desc">Cover, track and playback controls</string>
+    <string name="widget_tap_to_play">Press play to continue</string>
+    <!-- Nápověda: nové kapitoly -->
+    <string name="help_playlists_title">Favourites, playlists and the queue</string>
+    <string name="help_playlists_body">• The heart in the full player adds the playing track to Favourites. You can also use the ⋮ button next to any track, or hold the track.\n• The ⋮ menu also has Play next, Add to queue and Add to playlist. On an album, artist or folder page the playlist icon does the same for all its tracks.\n• Library → Playlists shows Favourites and your playlists. Create one with New playlist. On a playlist page you can rename or delete it, move tracks up and remove them.\n• The queue icon in the full player shows what plays next. Tap a track to play it now, ↑ moves it earlier, ✕ removes it. Play next works with shuffle too.</string>
+    <string name="help_lyrics_title">Lyrics</string>
+    <string name="help_lyrics_body">• Tap the lyrics icon in the full player to see the lyrics instead of the cover.\n• Lyrics are taken from the file\'s tags (MP3, FLAC, OGG, M4A) or from a .lrc file with the same name next to the track, e.g. Song.mp3 and Song.lrc.\n• Android does not let apps read files other than music, so allow access to your music folder once (in the player or in ⚙ Settings → Lyrics).\n• Synced lyrics (.lrc with times) highlight the current line; tap a line to jump to it.</string>
+    <string name="help_widget_title">Home screen widget</string>
+    <string name="help_widget_body">• Hold an empty spot on your home screen, choose Widgets and find SquarePlayer.\n• The widget shows the cover, track and artist, and has previous, play/pause and next buttons.\n• Play works even when the app is closed: playback continues where you left off.\n• Tap the widget to open the player.</string>
+    <string name="help_auto_title">Android Auto</string>
+    <string name="help_auto_body">• In the car you can browse Favourites, Playlists, Areas (the corners of the Mood square), favourite radio stations and all tracks.\n• Search and voice work too: say “Play … on SquarePlayer”.\n• The heart next to the controls adds the playing track to Favourites (also in the phone\'s notification).\n• Android Auto only shows apps from Google Play by default. For SquarePlayer from GitHub open Android Auto settings on the phone, tap Version several times to turn on developer mode, then in the ⋮ menu choose Developer settings and turn on Unknown sources.</string>
+    <string name="help_playback_title">Transitions and volume levelling</string>
+    <string name="help_playback_body">Set both in Library → ⚙ Settings.\n• Smooth transitions: the end of a track fades out and the next one fades in (2–12 s). Tracks that follow each other on the same album keep playing without a gap, as the album was recorded.\n• Volume levelling evens out tracks recorded at different volumes. Per track: every track plays at a similar volume. Per album: albums are levelled as a whole.\n• Levelling uses ReplayGain values from the file tags; tracks without them use the app\'s own sound analysis. It only turns loud tracks down, so overall the music may be a bit quieter.</string>
 </resources>
