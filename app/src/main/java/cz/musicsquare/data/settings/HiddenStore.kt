@@ -49,6 +49,7 @@ class HiddenStore(context: Context) {
     fun hideFolder(path: String) = save(_state.value.let { it.copy(folders = it.folders + path) })
     fun showFolder(path: String) = save(_state.value.let { it.copy(folders = it.folders - path) })
     fun showAll() = save(Hidden())
+    fun replaceAll(h: Hidden) = save(h)
 
     private companion object {
         const val KEY_TRACKS = "tracks"

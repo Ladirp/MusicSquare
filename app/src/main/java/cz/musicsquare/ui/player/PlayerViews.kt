@@ -152,13 +152,30 @@ fun FullPlayerScreen(
     var showLyrics by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     val container = cz.musicsquare.ui.components.rememberContainer()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val eInk = LocalEInk.current
+    val defaultAccent = MaterialTheme.colorScheme.primary
+    var extractedAccent by remember(state.artworkUri) { mutableStateOf<Color?>(null) }
+    LaunchedEffect(state.artworkUri, eInk) {
+        extractedAccent = if (eInk || state.artworkUri == null) null
+        else cz.musicsquare.ui.art.extractArtworkAccent(context, state.artworkUri)
+    }
+    val targetAccent = extractedAccent ?: defaultAccent
+    val animatedAccent by androidx.compose.animation.animateColorAsState(
+        targetValue = targetAccent,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 600),
+        label = "playerAccent",
+    )
+    val bgColor = MaterialTheme.colorScheme.background
     Box(
         Modifier
             .fillMaxSize()
             .background(
-                if (LocalEInk.current) Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))
+                if (eInk) Brush.verticalGradient(listOf(bgColor, bgColor))
                 else Brush.verticalGradient(
-                    listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), MaterialTheme.colorScheme.background)
+                    0f to animatedAccent.copy(alpha = 0.42f),
+                    0.52f to animatedAccent.copy(alpha = 0.14f),
+                    1f to bgColor,
                 )
             )
     ) {

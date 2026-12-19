@@ -265,6 +265,7 @@ fun LibraryScreen(
     nasContent: @Composable () -> Unit = {},
     onHelp: () -> Unit = {},
     onSettings: () -> Unit = {},
+    onStats: () -> Unit = {},
     onHideFolder: (String) -> Unit = {},
 ) {
     var tabIndex by rememberSaveable { mutableStateOf(0) }
@@ -339,6 +340,7 @@ fun LibraryScreen(
             onRescan = onRescan,
             onHelp = onHelp,
             onSettings = onSettings,
+            onStats = onStats,
         )
 
         ScrollableTabRow(
@@ -536,6 +538,7 @@ private fun LibraryHeader(
     onRescan: () -> Unit,
     onHelp: () -> Unit,
     onSettings: () -> Unit,
+    onStats: () -> Unit,
 ) {
     val context = LocalContext.current
     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
@@ -561,6 +564,7 @@ private fun LibraryHeader(
                 Icon(Icons.Filled.Settings, contentDescription = str(R.string.settings))
             }
             var menuOpen by remember { mutableStateOf(false) }
+            var showSupport by remember { mutableStateOf(false) }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Filled.MoreVert, contentDescription = str(R.string.more_options))
@@ -577,11 +581,24 @@ private fun LibraryHeader(
                         },
                     )
                     DropdownMenuItem(
+                        text = { Text(str(R.string.stats_title)) },
+                        leadingIcon = { Icon(Icons.Filled.Equalizer, contentDescription = null) },
+                        onClick = { menuOpen = false; onStats() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(str(R.string.support_title)) },
+                        leadingIcon = { Icon(Icons.Filled.Favorite, contentDescription = null) },
+                        onClick = { menuOpen = false; showSupport = true },
+                    )
+                    DropdownMenuItem(
                         text = { Text(str(R.string.help)) },
                         leadingIcon = { Icon(Icons.Filled.Info, contentDescription = null) },
                         onClick = { menuOpen = false; onHelp() },
                     )
                 }
+            }
+            if (showSupport) {
+                cz.musicsquare.ui.components.SupportDialog(onDismiss = { showSupport = false })
             }
         }
         cz.musicsquare.ui.components.SearchField(

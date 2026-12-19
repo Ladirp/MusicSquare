@@ -14,12 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
@@ -44,10 +50,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cz.musicsquare.share.SendMode
 import cz.musicsquare.share.SendSettings
+import kotlinx.coroutines.launch
 
 /** Nastavení (ozubené kolečko v Knihovně). Zatím hlavně způsob posílání hudby. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onReceive: () -> Unit, onHelp: () -> Unit, onAlarm: () -> Unit = {}) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onReceive: () -> Unit,
+    onHelp: () -> Unit,
+    onAlarm: () -> Unit = {},
+    onStats: () -> Unit = {},
+) {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(SendSettings.mode(context)) }
     val hiddenStore = remember { (context.applicationContext as cz.musicsquare.MusicSquareApp).container.hiddenStore }
@@ -163,10 +176,61 @@ fun SettingsScreen(onBack: () -> Unit, onReceive: () -> Unit, onHelp: () -> Unit
                     }
                 }
             }
+            StatsEntryCard(onStats)
+            BackupRestoreCard()
+            LanguageCard()
+            cz.musicsquare.ui.components.SupportDeveloperCard()
             OutlinedButton(onClick = onHelp, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Info, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(str(R.string.help))
+            }
+            val appPrefs = cz.musicsquare.ui.components.rememberContainer().appPrefs
+            TextButton(
+                onClick = { appPrefs.resetOnboarding() },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Text(str(R.string.onboard_replay))
+            }
+            Text(
+                str(R.string.app_version_label, cz.musicsquare.BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** Language card opening Android 13+ per-app language settings when available. */
+@Composable
+private fun LanguageCard() {
+    val context = LocalContext.current
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(8.dp))
+                Text(str(R.string.language_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            Text(
+                str(R.string.language_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            OutlinedButton(onClick = {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }) {
+                Icon(Icons.Filled.Language, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(str(R.string.language_change))
             }
         }
     }
@@ -252,11 +316,13 @@ private fun PlaybackSettingsCard() {
     }
 }
 
-/** Povolení složky s hudbou kvůli textům písní v souborech .lrc. */
+/** Povolení složky s hudbou kvůli .lrc a volitelné automatické stahování textů z LRCLIB. */
 @Composable
 private fun LyricsFolderCard() {
+    val context = LocalContext.current
     val repo = cz.musicsquare.ui.components.rememberContainer().lyricsRepository
     val folder by repo.folder.collectAsState()
+    val autoFetch by repo.autoFetch.collectAsState()
     val pick = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
     ) { uri -> if (uri != null) repo.setFolder(uri) }
@@ -278,6 +344,117 @@ private fun LyricsFolderCard() {
                 }
                 if (folder != null) {
                     TextButton(onClick = { repo.clearFolder() }) { Text(str(R.string.lyrics_forget_folder)) }
+                }
+            }
+            Spacer(Modifier.padding(top = 8.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { repo.setAutoFetch(!autoFetch) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(str(R.string.lyrics_auto_fetch_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(
+                        str(R.string.lyrics_auto_fetch_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = autoFetch,
+                    onCheckedChange = { repo.setAutoFetch(it) },
+                )
+            }
+            TextButton(onClick = {
+                val removed = repo.clearOnlineCache()
+                android.widget.Toast.makeText(
+                    context,
+                    str(R.string.lyrics_cache_cleared, removed),
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }) {
+                Text(str(R.string.lyrics_clear_cache))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatsEntryCard(onStats: () -> Unit) {
+    val stats by cz.musicsquare.ui.components.rememberContainer().statsStore.state.collectAsState()
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.BarChart,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(str(R.string.stats_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            Text(
+                if (stats.totalPlays == 0) str(R.string.stats_card_empty)
+                else str(R.string.stats_card_summary, stats.totalPlays),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            Button(onClick = onStats) {
+                Text(str(R.string.stats_open))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupRestoreCard() {
+    val context = LocalContext.current
+    val container = cz.musicsquare.ui.components.rememberContainer()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = cz.musicsquare.data.BackupManager.exportToUri(context, container, uri)
+                val msg = if (res is cz.musicsquare.data.BackupResult.Success) R.string.backup_export_ok else R.string.backup_export_fail
+                android.widget.Toast.makeText(context, str(msg), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = cz.musicsquare.data.BackupManager.importFromUri(context, container, uri)
+                val msg = when (res) {
+                    is cz.musicsquare.data.BackupResult.Success -> R.string.backup_import_ok
+                    cz.musicsquare.data.BackupResult.InvalidFile -> R.string.backup_import_invalid
+                    cz.musicsquare.data.BackupResult.IoError -> R.string.backup_import_fail
+                }
+                android.widget.Toast.makeText(context, str(msg), android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(str(R.string.backup_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                str(R.string.backup_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { exportLauncher.launch("squareplayer-backup.json") }) {
+                    Text(str(R.string.backup_export))
+                }
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) {
+                    Text(str(R.string.backup_import))
                 }
             }
         }

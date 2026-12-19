@@ -197,6 +197,8 @@ private fun AppRoot() {
 private fun MainScaffold() {
     val vm: MainViewModel = appViewModel { MainViewModel(it) }
     val eqVm: EqualizerViewModel = appViewModel { EqualizerViewModel(it) }
+    val appContainer = cz.musicsquare.ui.components.rememberContainer()
+    val onboardingDone by appContainer.appPrefs.onboardingDone.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { vm.onPermissionGranted() }
 
@@ -329,6 +331,7 @@ private fun MainScaffold() {
                     },
                     onHelp = { nav.navigate("help") },
                     onSettings = { nav.navigate("settings") },
+                    onStats = { nav.navigate("stats") },
                     onHideFolder = { path ->
                         vm.hideFolder(path)
                         android.widget.Toast.makeText(libContext, cz.musicsquare.str(R.string.hidden_toast), android.widget.Toast.LENGTH_LONG).show()
@@ -341,7 +344,11 @@ private fun MainScaffold() {
                     onReceive = { nav.navigate("receive") },
                     onHelp = { nav.navigate("help?topic=send") },
                     onAlarm = { nav.navigate("alarm") },
+                    onStats = { nav.navigate("stats") },
                 )
+            }
+            composable("stats") {
+                cz.musicsquare.ui.stats.StatsScreen(onBack = { nav.popBackStack() })
             }
             composable("receive") {
                 cz.musicsquare.ui.settings.TransferScreen(request = null, onBack = { nav.popBackStack() })
@@ -402,5 +409,12 @@ private fun MainScaffold() {
             }
         }
       }
+    }
+    if (!onboardingDone) {
+        cz.musicsquare.ui.components.OnboardingDialog(
+            onFinish = { appContainer.appPrefs.completeOnboarding() },
+        )
+    } else if (route != "player") {
+        cz.musicsquare.ui.components.RatingPromptHost()
     }
 }

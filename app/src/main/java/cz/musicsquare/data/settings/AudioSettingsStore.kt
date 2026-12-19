@@ -84,6 +84,17 @@ class AudioSettingsStore(context: Context) {
         if (p[Keys.PRESET] == id) p[Keys.PRESET] = BuiltInPresets.CUSTOM_ID
     }
 
+    suspend fun restoreState(s: AudioEffectsState) = store.edit { p ->
+        p[Keys.ENABLED] = s.enabled
+        val gains = if (s.gains.size == EQ_BAND_FREQUENCIES.size) s.gains else List(EQ_BAND_FREQUENCIES.size) { 0f }
+        p[Keys.GAINS] = gains.joinToString(",") { it.coerceIn(-EQ_MAX_DB, EQ_MAX_DB).toString() }
+        p[Keys.PRESET] = s.presetId.ifBlank { BuiltInPresets.FLAT_ID }
+        p[Keys.BASS] = s.bassBoost.coerceIn(0, 1000)
+        p[Keys.VIRT] = s.virtualizer.coerceIn(0, 1000)
+        p[Keys.TREBLE] = s.treble.coerceIn(0, 1000)
+        p[Keys.CUSTOM] = serializePresets(s.customPresets.filter { it.gains.size == EQ_BAND_FREQUENCIES.size })
+    }
+
     private fun parseGains(s: String): List<Float> {
         val parsed = s.split(',').mapNotNull { it.toFloatOrNull() }
         return if (parsed.size == EQ_BAND_FREQUENCIES.size) parsed else List(EQ_BAND_FREQUENCIES.size) { 0f }

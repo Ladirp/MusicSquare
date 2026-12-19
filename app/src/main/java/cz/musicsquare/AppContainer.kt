@@ -39,7 +39,21 @@ class AppContainer(context: Context) {
     val volumeMixer = cz.musicsquare.playback.VolumeMixer()
     val playbackPrefs: cz.musicsquare.playback.PlaybackPrefs by lazy { cz.musicsquare.playback.PlaybackPrefs(appContext) }
     val lyricsRepository: cz.musicsquare.lyrics.LyricsRepository by lazy { cz.musicsquare.lyrics.LyricsRepository(appContext) }
-    val playerConnection: PlayerConnection by lazy { PlayerConnection(appContext, appScope, volumeMixer) }
+    val statsStore: cz.musicsquare.data.stats.ListeningStatsStore by lazy {
+        cz.musicsquare.data.stats.ListeningStatsStore(appContext)
+    }
+    val appPrefs: cz.musicsquare.data.settings.AppPrefsStore by lazy {
+        cz.musicsquare.data.settings.AppPrefsStore(appContext)
+    }
+    val playerConnection: PlayerConnection by lazy {
+        PlayerConnection(
+            context = appContext,
+            scope = appScope,
+            mixer = volumeMixer,
+            statsStore = statsStore,
+            trackLookup = { id -> runCatching { database.trackDao().getById(id) }.getOrNull() },
+        )
+    }
     val radioRepository: RadioRepository by lazy { RadioRepository(appContext) }
     val nasSettings: cz.musicsquare.nas.NasSettings by lazy { cz.musicsquare.nas.NasSettings(appContext) }
     val nasClient: cz.musicsquare.nas.NasClient by lazy { cz.musicsquare.nas.NasClient(nasSettings) }

@@ -56,6 +56,16 @@ class PlacementStore(context: Context) {
         _state.value = map
     }
 
+    fun replaceAll(entries: Map<Long, Placement>) {
+        val e = prefs.edit().clear()
+        val clean = entries.filterValues { !it.isEmpty }
+        for ((id, p) in clean) {
+            e.putString(id.toString(), "${p.genre?.name ?: ""}|${p.mood?.name ?: ""}|${p.character?.name ?: ""}")
+        }
+        e.apply()
+        _state.value = clean
+    }
+
     companion object {
         /** Minimální vzdálenost od středu, aby skladba byla zřetelně ve zvoleném rohu / na straně. */
         private const val MIN = 0.3f

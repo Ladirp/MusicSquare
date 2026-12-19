@@ -69,6 +69,8 @@ class PlayerConnection(
     private val scope: CoroutineScope,
     /** Hlasitost časovače a budíku (násobí se s přechody a vyrovnáním hlasitosti ve službě). */
     private val mixer: VolumeMixer,
+    private val statsStore: cz.musicsquare.data.stats.ListeningStatsStore? = null,
+    private val trackLookup: (suspend (Long) -> TrackEntity?)? = null,
 ) {
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -77,6 +79,10 @@ class PlayerConnection(
     private var connectStarted = false
     private var currentController: MediaController? = null
     private var tickerJob: Job? = null
+    private var statsMediaId: String? = null
+    private var statsAccumulatedMs: Long = 0L
+    private var statsPlayRecorded: Boolean = false
+    private var lastTickAtMs: Long = 0L
 
     private var sleepJob: Job? = null
 
@@ -353,9 +359,13 @@ class PlayerConnection(
 
     private fun startTicker() {
         if (tickerJob?.isActive == true) return
+        lastTickAtMs = android.os.SystemClock.elapsedRealtime()
         tickerJob = scope.launch {
             while (isActive) {
-                currentController?.let { refresh(it) }
+                currentController?.let {
+                    refresh(it)
+                    trackStatsTick(it)
+                }
                 delay(500)
             }
         }
@@ -364,6 +374,50 @@ class PlayerConnection(
     private fun stopTicker() {
         tickerJob?.cancel()
         tickerJob = null
+        lastTickAtMs = 0L
+    }
+
+    private fun trackStatsTick(player: Player) {
+        val store = statsStore ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val delta = if (lastTickAtMs > 0L) (now - lastTickAtMs).coerceIn(0L, 2_000L) else 0L
+        lastTickAtMs = now
+        if (!player.isPlaying) return
+
+        val item = player.currentMediaItem ?: return
+        val mediaId = item.mediaId
+        if (isRadioId(mediaId)) {
+            if (delta > 0L) store.addListeningTime(delta)
+            return
+        }
+
+        if (mediaId != statsMediaId) {
+            statsMediaId = mediaId
+            statsAccumulatedMs = 0L
+            statsPlayRecorded = false
+        }
+        statsAccumulatedMs += delta
+        if (delta > 0L) store.addListeningTime(delta)
+
+        if (!statsPlayRecorded && statsAccumulatedMs >= 15_000L) {
+            statsPlayRecorded = true
+            val md = player.mediaMetadata
+            val title = (md.title ?: md.displayTitle)?.toString().orEmpty()
+            val artist = md.artist?.toString().orEmpty()
+            val trackId = if (isNasId(mediaId)) null else trackIdOf(mediaId)
+            scope.launch {
+                val track = trackId?.let { id -> trackLookup?.invoke(id) }
+                store.recordPlay(
+                    trackId = trackId,
+                    title = track?.title ?: title,
+                    artist = track?.artist ?: artist,
+                    genre = track?.genre,
+                    moodX = track?.takeIf { it.analyzed && !it.analysisFailed }?.moodX,
+                    moodY = track?.takeIf { it.analyzed && !it.analysisFailed }?.moodY,
+                    listenedMs = 0L,
+                )
+            }
+        }
     }
 }
 

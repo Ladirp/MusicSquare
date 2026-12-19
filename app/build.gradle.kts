@@ -15,9 +15,23 @@ val updateRepo: String = System.getenv("GITHUB_REPOSITORY")?.takeIf { it.isNotBl
 // Průběžně aktualizované vydání s posledním APK (viz .github/workflows/build-apk.yml).
 // V adrese se "&" musí zakódovat jako %26.
 val updateTag = "Latest&Greatest"
-// Odkaz pro pozvánky; lze přepsat proměnnou INVITE_URL (proměnná prostředí při sestavení).
-val inviteUrl: String = System.getenv("INVITE_URL")?.takeIf { it.isNotBlank() }
-    ?: "https://github.com/$updateRepo/releases/tag/Latest%26Greatest"
+// Bezpečné escapování hodnot před vložením do generovaného BuildConfig.java.
+fun String.escapeBuildConfig(): String =
+    replace("\\", "\\\\").replace("\"", "\\\"")
+
+// Odkaz pro pozvánky na Google Play; lze přepsat proměnnou prostředí INVITE_URL.
+val inviteUrl: String = System.getenv("INVITE_URL")?.trim()
+    ?.takeIf { it.startsWith("https://") }
+    ?: "https://play.google.com/store/apps/details?id=cz.musicsquare"
+// Odkaz na dobrovolný příspěvek vývojáři (např. Ko-fi, Buy Me a Coffee, GitHub Sponsors, PayPal.me).
+// Nastavte před vydáním přes proměnnou prostředí DONATE_URL (jen https://).
+val donateUrl: String = System.getenv("DONATE_URL")?.trim()
+    ?.takeIf { it.startsWith("https://") }
+    ?: ""
+// Odkaz na zásady ochrany soukromí (vyžadováno v Google Play Console).
+val privacyUrl: String = System.getenv("PRIVACY_URL")?.trim()
+    ?.takeIf { it.startsWith("https://") }
+    ?: "https://github.com/$updateRepo/blob/main/PRIVACY.md"
 val ciVersionName: String = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
     ?: "1.0"
 
@@ -31,9 +45,12 @@ android {
         targetSdk = 35
         versionCode = ciRunNumber
         versionName = ciVersionName
-        buildConfigField("String", "INVITE_URL", "\"$inviteUrl\"")
-        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
-        buildConfigField("String", "UPDATE_TAG", "\"$updateTag\"")
+        buildConfigField("String", "INVITE_URL", "\"${inviteUrl.escapeBuildConfig()}\"")
+        buildConfigField("String", "DONATE_URL", "\"${donateUrl.escapeBuildConfig()}\"")
+        buildConfigField("String", "PRIVACY_URL", "\"${privacyUrl.escapeBuildConfig()}\"")
+        buildConfigField("String", "UPDATE_REPO", "\"${updateRepo.escapeBuildConfig()}\"")
+        buildConfigField("String", "UPDATE_TAG", "\"${updateTag.escapeBuildConfig()}\"")
+        buildConfigField("boolean", "SELF_UPDATE", "false")
 
         ndk {
             // FFmpeg dekodér obsahuje nativní knihovny – telefony používají ARM.
@@ -42,23 +59,20 @@ android {
         }
     }
 
-    // Dvě varianty aplikace:
-    //  - github: APK z GitHub Releases s vlastním aktualizátorem (pozvánky přátelům)
-    //  - play:   balíček AAB pro Google Play, bez aktualizátoru a bez oprávnění instalovat aplikace
-    flavorDimensions += "store"
-    productFlavors {
-        create("github") {
-            dimension = "store"
-            buildConfigField("boolean", "SELF_UPDATE", "true")
-        }
-        create("play") {
-            dimension = "store"
-            buildConfigField("boolean", "SELF_UPDATE", "false")
-            buildConfigField("String", "INVITE_URL", "\"https://play.google.com/store/apps/details?id=cz.musicsquare\"")
+    bundle {
+        language {
+            // Ponechat všechny jazyky v balíčku kvůli přepínání jazyka aplikace offline (Android 13+)
+            enableSplit = false
         }
     }
 
     signingConfigs {
+        create("debugConfig") {
+            storeFile = file("${rootDir}/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         // Vlastní klíč z GitHub Secrets (SIGNING_*, zavést před veřejným vydáním), jinak stabilní
         // "CI debug" klíč z repozitáře.
         // Stabilní klíč je důležitý: Android dovolí nainstalovat novou verzi přes starou
@@ -81,7 +95,7 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("ci")
+            signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
             // Zmenšení kódu a nepoužitých prostředků (menší APK), pravidla v proguard-rules.pro

@@ -45,6 +45,12 @@ class RadioRepository(context: Context) {
 
     fun byUuid(uuid: String): RadioStation? = _favorites.value.firstOrNull { it.uuid == uuid }
 
+    fun replaceFavorites(list: List<RadioStation>) {
+        val clean = list.distinctBy { it.uuid }
+        _favorites.value = clean
+        save(clean)
+    }
+
     private fun load(): List<RadioStation> = runCatching {
         RadioStation.listFromJson(prefs.getString(KEY_FAVORITES, "[]") ?: "[]")
     }.getOrDefault(emptyList())

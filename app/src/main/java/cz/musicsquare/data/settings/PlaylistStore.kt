@@ -106,6 +106,8 @@ class PlaylistStore(context: Context) {
         pl.copy(trackIds = list)
     }
 
+    fun replaceAll(p: Playlists) = save(p)
+
     private fun update(id: String, block: (Playlist) -> Playlist) {
         val s = _state.value
         save(s.copy(lists = s.lists.map { if (it.id == id) block(it) else it }))

@@ -16,7 +16,7 @@ data class LyricLine(val timeMs: Long?, val text: String)
 
 /** Text písně. [synced] = řádky mají časy, přehrávač zvýrazňuje aktuální řádek. */
 data class Lyrics(val lines: List<LyricLine>, val synced: Boolean, val source: Source) {
-    enum class Source { TAG, LRC_FILE }
+    enum class Source { TAG, LRC_FILE, ONLINE }
 
     /** Index řádku, který se právě zpívá (pro synchronizovaný text). */
     fun currentIndex(positionMs: Long): Int {
@@ -74,12 +74,14 @@ object LrcParser {
 /**
  * Hledání textu písně:
  *  1) text uložený v tagu souboru (vyčte ho přehrávač při otevření skladby),
- *  2) soubor .lrc se stejným názvem vedle skladby. Android aplikacím nedovolí číst jiné než
- *     hudební soubory, proto uživatel jednou povolí přístup ke složce s hudbou (výběr složky).
+ *  2) soubor .lrc se stejným názvem vedle skladby (vyžaduje povolenou složku),
+ *  3) lokálně uložená cache z LRCLIB,
+ *  4) volitelné stažení synchronizovaného textu z LRCLIB (HTTPS).
  */
 class LyricsRepository(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("lyrics", Context.MODE_PRIVATE)
+    private val cacheDir = java.io.File(context.filesDir, "lyrics_cache").apply { mkdirs() }
 
     /** Text z tagů aktuální skladby (mediaId → text). Plní PlaybackService. */
     private val embedded = HashMap<String, String>()
@@ -88,7 +90,11 @@ class LyricsRepository(private val context: Context) {
     /** Povolená složka s hudbou (pro soubory .lrc), null = nepovoleno. */
     val folder: StateFlow<Uri?> = _folder
 
-    /** Změna textu z tagů – UI si text načte znovu. */
+    private val _autoFetch = MutableStateFlow(prefs.getBoolean(KEY_AUTO_FETCH, false))
+    /** Automaticky stáhnout text z LRCLIB, pokud není v souboru ani v .lrc. */
+    val autoFetch: StateFlow<Boolean> = _autoFetch
+
+    /** Změna textu z tagů nebo cache – UI si text načte znovu. */
     val version = MutableStateFlow(0)
 
     fun setEmbedded(mediaId: String, text: String?) {
@@ -96,6 +102,11 @@ class LyricsRepository(private val context: Context) {
             if (text == null) embedded.remove(mediaId) else embedded[mediaId] = text
         }
         version.value++
+    }
+
+    fun setAutoFetch(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_FETCH, enabled).apply()
+        _autoFetch.value = enabled
     }
 
     fun setFolder(uri: Uri) {
@@ -116,12 +127,59 @@ class LyricsRepository(private val context: Context) {
         _folder.value = null
     }
 
-    /** Najde text pro skladbu. [trackId] = ID v MediaStore (null u NAS/rádia). */
-    suspend fun load(mediaId: String, trackId: Long?): Lyrics? = withContext(Dispatchers.IO) {
+    /** Najde lokální text (tag, .lrc soubor nebo cache z LRCLIB). */
+    suspend fun load(
+        mediaId: String,
+        trackId: Long?,
+        title: String = "",
+        artist: String = "",
+    ): Lyrics? = withContext(Dispatchers.IO) {
         val tag = synchronized(embedded) { embedded[mediaId] }
         tag?.let { LrcParser.parse(it) }?.let { return@withContext it.copy(source = Lyrics.Source.TAG) }
         if (trackId != null) lrcFromFolder(trackId)?.let { return@withContext it }
+        if (title.isNotBlank()) readCached(title, artist)?.let { return@withContext it }
         null
+    }
+
+    /** Stáhne text z LRCLIB přes HTTPS a uloží ho do lokální cache pro offline režim. */
+    suspend fun fetchOnline(
+        title: String,
+        artist: String,
+        album: String = "",
+        durationMs: Long = 0L,
+    ): Lyrics? = withContext(Dispatchers.IO) {
+        if (title.isBlank()) return@withContext null
+        val raw = LrcLibClient.fetch(title, artist, album, durationMs) ?: return@withContext null
+        val parsed = LrcParser.parse(raw) ?: return@withContext null
+        writeCached(title, artist, raw)
+        version.value++
+        parsed.copy(source = Lyrics.Source.ONLINE)
+    }
+
+    fun clearOnlineCache(): Int {
+        val files = cacheDir.listFiles() ?: return 0
+        var deleted = 0
+        files.forEach { if (it.delete()) deleted++ }
+        version.value++
+        return deleted
+    }
+
+    private fun cacheFile(title: String, artist: String): java.io.File {
+        val key = "${artist.trim().lowercase()}|${title.trim().lowercase()}"
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
+        val hex = digest.joinToString("") { "%02x".format(it) }.take(32)
+        return java.io.File(cacheDir, "$hex.lrc")
+    }
+
+    private fun readCached(title: String, artist: String): Lyrics? {
+        val file = cacheFile(title, artist)
+        if (!file.exists()) return null
+        val raw = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return null
+        return LrcParser.parse(raw)?.copy(source = Lyrics.Source.ONLINE)
+    }
+
+    private fun writeCached(title: String, artist: String, raw: String) {
+        runCatching { cacheFile(title, artist).writeText(raw, Charsets.UTF_8) }
     }
 
     private fun lrcFromFolder(trackId: Long): Lyrics? {
@@ -156,5 +214,6 @@ class LyricsRepository(private val context: Context) {
 
     private companion object {
         const val KEY_TREE = "music_tree"
+        const val KEY_AUTO_FETCH = "auto_fetch_online"
     }
 }
