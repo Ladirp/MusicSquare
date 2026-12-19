@@ -414,7 +414,8 @@ private fun MainScaffold() {
         cz.musicsquare.ui.components.OnboardingDialog(
             onFinish = { appContainer.appPrefs.completeOnboarding() },
         )
-    } else if (route != "player") {
+    } else if (route != "player" && !BuildConfig.SELF_UPDATE) {
+        // Výzva k hodnocení jen ve verzi z Google Play (APK z GitHubu v obchodě není)
         cz.musicsquare.ui.components.RatingPromptHost()
     }
 }

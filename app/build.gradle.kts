@@ -19,10 +19,12 @@ val updateTag = "Latest&Greatest"
 fun String.escapeBuildConfig(): String =
     replace("\\", "\\\\").replace("\"", "\\\"")
 
-// Odkaz pro pozvánky na Google Play; lze přepsat proměnnou prostředí INVITE_URL.
+// Odkaz pro pozvánky (varianta github = APK z GitHub Releases); lze přepsat proměnnou prostředí INVITE_URL.
+// Varianta play má vlastní odkaz na Google Play (viz productFlavors).
 val inviteUrl: String = System.getenv("INVITE_URL")?.trim()
     ?.takeIf { it.startsWith("https://") }
-    ?: "https://play.google.com/store/apps/details?id=cz.musicsquare"
+    ?: "https://github.com/$updateRepo/releases/tag/Latest%26Greatest"
+val playUrl = "https://play.google.com/store/apps/details?id=cz.musicsquare"
 // Odkaz na dobrovolný příspěvek vývojáři (např. Ko-fi, Buy Me a Coffee, GitHub Sponsors, PayPal.me).
 // Nastavte před vydáním přes proměnnou prostředí DONATE_URL (jen https://).
 val donateUrl: String = System.getenv("DONATE_URL")?.trim()
@@ -50,12 +52,28 @@ android {
         buildConfigField("String", "PRIVACY_URL", "\"${privacyUrl.escapeBuildConfig()}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${updateRepo.escapeBuildConfig()}\"")
         buildConfigField("String", "UPDATE_TAG", "\"${updateTag.escapeBuildConfig()}\"")
-        buildConfigField("boolean", "SELF_UPDATE", "false")
 
         ndk {
             // FFmpeg dekodér obsahuje nativní knihovny – telefony používají ARM.
             // Jen 64bit ARM (všechny telefony zhruba od roku 2017) – LibVLC je velká knihovna.
             abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    // Dvě varianty aplikace:
+    //  - github: APK z GitHub Releases s vlastním aktualizátorem (pozvánky přátelům)
+    //  - play:   balíček AAB pro Google Play, bez aktualizátoru a bez oprávnění instalovat aplikace
+    //            (oprávnění odebírá app/src/play/AndroidManifest.xml)
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("String", "INVITE_URL", "\"${playUrl.escapeBuildConfig()}\"")
         }
     }
 
@@ -67,12 +85,6 @@ android {
     }
 
     signingConfigs {
-        create("debugConfig") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
         // Vlastní klíč z GitHub Secrets (SIGNING_*, zavést před veřejným vydáním), jinak stabilní
         // "CI debug" klíč z repozitáře.
         // Stabilní klíč je důležitý: Android dovolí nainstalovat novou verzi přes starou
@@ -95,7 +107,7 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debugConfig")
+            signingConfig = signingConfigs.getByName("ci")
         }
         release {
             // Zmenšení kódu a nepoužitých prostředků (menší APK), pravidla v proguard-rules.pro
