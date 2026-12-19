@@ -289,13 +289,13 @@
     <string name="help">Nápověda</string>
     <string name="help_how">Jak na to?</string>
     <string name="help_start_title">Začínáme</string>
-    <string name="help_start_body">SquarePlayer přehrává hudbu uloženou v telefonu, hudbu z NAS v domácí síti a internetová rádia.\n• Při prvním spuštění povolte přístup k hudbě. Aplikace pak sama najde skladby v telefonu.\n• Poté proběhne rozbor zvuku, podle kterého se skladby rozmístí ve čtvercích. U velké knihovny to trvá i desítky minut, běží to na pozadí a dá se přerušit.\n• Rozbor se nespouští sám při každém startu. Po přidání nové hudby ťukněte v Knihovně na ↻ (Znovu prohledat).</string>
+    <string name="help_start_body">SquarePlayer přehrává hudbu uloženou v telefonu, hudbu z NAS v domácí síti a internetová rádia.\n• Při prvním spuštění povolte přístup k hudbě. Aplikace pak sama najde skladby v telefonu.\n• Poté proběhne rozbor zvuku, podle kterého se skladby rozmístí ve čtvercích. Rozbor využívá více jader procesoru najednou, takže i velká knihovna je hotová výrazně rychleji; běží na pozadí a dá se přerušit.\n• Rozbor se nespouští sám při každém startu. Po přidání nové hudby ťukněte v Knihovně na ↻ (Znovu prohledat).</string>
     <string name="help_square_title">Čtverce Nálada a Charakter</string>
     <string name="help_square_body">• Čtverec Nálada má v rozích hudbu vzrušující, radostnou, vášnivou a klidnou.\n• Čtverec Charakter rozlišuje hudbu rychlou a pomalou, jemnou a tvrdou.\n• Žánry jsou čtverec, kde každý žánr (rock, pop, elektronická, hip-hop, jazz, klasická) má svou barevnou hranu a výseč. Žánry, ve kterých nemáte žádnou skladbu, se nezobrazí. U středu jsou klidnější, u okraje energičtější skladby. Žánr se bere ze štítku souboru, jinak se odhadne ze zvuku.\n• Klepněte nebo táhněte prstem po čtverci: přehraje se fronta skladeb, které zvolenému místu odpovídají nejvíc.\n• Svítící body jsou vaše skladby. Když čtverec zeje prázdnotou, rozbor ještě neproběhl.\n• V nabídce ⋮ si můžete místo barev dát vlastní obrázek, tlačítkem Vrátit barvy se vrátíte zpět.\n• Nesouhlasíte se zařazením? Ikona tvarů (ve velkém přehrávači u skladby, na stránce alba u celého alba) umožní ručně zvolit žánr, roh Nálady a stranu Charakteru.</string>
     <string name="help_library_title">Knihovna</string>
-    <string name="help_library_body">• Záložky Skladby, Alba, Interpreti, Složky, Žánry, Oblasti a NAS.\n• Hledání nahoře prohledává názvy, interprety i alba.\n• U skladeb lze řazení kombinovat (např. interpret, pak album).\n• Ťuknutím na skladbu se přehraje celý seznam od ní.</string>
+    <string name="help_library_body">• Záložky Skladby, Playlisty, Alba, Interpreti, Složky, Žánry, Oblasti a NAS.\n• Hledání nahoře prohledává názvy, interprety i alba.\n• U skladeb lze řazení kombinovat (např. interpret, pak album).\n• Ťuknutím na skladbu se přehraje celý seznam od ní. Tlačítko ⋮ vedle skladby (nebo její podržení) nabídne Hrát další, Přidat do fronty, Oblíbené a playlisty.</string>
     <string name="help_player_title">Přehrávač</string>
-    <string name="help_player_body">• Ťuknutím na lištu dole otevřete velký přehrávač.\n• Náhodné pořadí, opakování a posun v skladbě najdete pod obalem.\n• Časovač vypnutí (ikona postele): hudba se po 15–90 minutách nebo na konci skladby ztiší a zastaví.\n• Aplikace si pamatuje frontu a místo, kde jste skončili. Po novém spuštění stačí stisknout přehrát, funguje to i ze sluchátek nebo z auta.\n• Skladbu z telefonu lze i smazat (systém se nejprve zeptá).\n• Poslat (ikona šipky): skladbu z velkého přehrávače nebo celé album z jeho stránky pošlete jinému telefonu. Podrobnosti v části Posílání hudby kamarádům.\n• Oko (vedle koše) skladbu skryje, třeba podcast nebo nahrávku, která není hudba. Složku skryjete okem na její stránce v Knihovně. Vrátit jde v ⚙ Nastavení → Skryté.</string>
+    <string name="help_player_body">• Ťuknutím na lištu dole otevřete velký přehrávač.\n• Náhodné pořadí, opakování a posun v skladbě najdete pod obalem.\n• Časovač vypnutí (ikona postele): hudba se po 15–90 minutách nebo na konci skladby ztiší a zastaví.\n• Aplikace si pamatuje frontu a místo, kde jste skončili. Po novém spuštění stačí stisknout přehrát, funguje to i ze sluchátek nebo z auta.\n• Skladbu z telefonu lze i smazat (systém se nejprve zeptá).\n• Poslat (ikona šipky): skladbu z velkého přehrávače nebo celé album z jeho stránky pošlete jinému telefonu. Podrobnosti v části Posílání hudby kamarádům.\n• Oko (vedle koše) skladbu skryje, třeba podcast nebo nahrávku, která není hudba. Složku skryjete okem na její stránce v Knihovně. Vrátit jde v ⚙ Nastavení → Skryté.\n• Pod ovládáním je srdíčko (Oblíbené), přidání do playlistu, fronta a text písně.</string>
     <string name="help_radio_title">Rádia</string>
     <string name="help_radio_body">• Na začátku se nabídnou stanice vaší země. Zemi i žánr změníte čipy nad seznamem.\n• Řazení Nejposlouchanější teď ukazuje, co lidé poslouchají za posledních 24 hodin, Nejoblíbenější podle hlasů posluchačů. Prvních deset je očíslovaných jako Top 10.\n• Srdíčkem si stanici uložíte mezi oblíbené, ty jsou nahoře a i v Android Auto.\n• Katalog stanic je komunitní (radio-browser.info), občas nějaká stanice nehraje.</string>
     <string name="help_eq_title">Ekvalizér a zvuk</string>
@@ -392,4 +392,62 @@
     <string name="look_original">Původní vzhled</string>
     <string name="look_original_desc">Původní tmavý fialový vzhled SquarePlayeru</string>
     <string name="look_eink_note">Je zapnutý režim pro e-ink displej, proto se používá kontrastní vzhled. Vypnete ho v nabídce Knihovny.</string>
+    <!-- Oblíbené, playlisty, fronta -->
+    <string name="lt_playlists">Playlisty</string>
+    <string name="favorite">Oblíbená</string>
+    <string name="favorites_empty">Zatím žádné oblíbené skladby. Ťukněte na srdíčko v přehrávači nebo v nabídce ⋮ u skladby zvolte Přidat do oblíbených.</string>
+    <string name="play_next">Hrát další</string>
+    <string name="add_to_queue">Přidat do fronty</string>
+    <string name="add_to_playlist">Přidat do playlistu</string>
+    <string name="remove_from_playlist">Odebrat z playlistu</string>
+    <string name="added_to_playlist">%1$s přidáno do %2$s</string>
+    <string name="queued_next">%1$s zazní jako další</string>
+    <string name="queued_end">%1$s přidáno do fronty</string>
+    <string name="playlist_new">Nový playlist</string>
+    <string name="playlist_name">Název playlistu</string>
+    <string name="playlist_create">Vytvořit</string>
+    <string name="playlist_empty">Playlist je prázdný. Skladby přidáte nabídkou ⋮ u skladby nebo alba.</string>
+    <string name="playlist_delete_q">Smazat playlist %1$s?</string>
+    <string name="playlist_delete_desc">Smaže se jen seznam, hudba v telefonu zůstane.</string>
+    <string name="playlists_help">Skladby přidáte tlačítkem ⋮ vedle skladby (nebo podržením skladby), celá alba ikonou playlistu na stránce alba.</string>
+    <string name="move_up">Posunout výš</string>
+    <string name="queue">Fronta</string>
+    <string name="queue_help">Ťuknutím skladbu hned přehrajete, ↑ ji posune dřív, ✕ ji odebere.</string>
+    <string name="queue_next_up">Následuje</string>
+    <string name="queue_remove">Odebrat z fronty</string>
+    <!-- Text písní -->
+    <string name="lyrics">Text písně</string>
+    <string name="lyrics_none">Text nenalezen</string>
+    <string name="lyrics_none_hint">Text se čte z tagů souboru nebo ze souboru .lrc se stejným názvem vedle skladby. Ke čtení souborů .lrc jednou povolte přístup ke složce s hudbou.</string>
+    <string name="lyrics_none_hint_granted">Tahle skladba nemá text v tagu ani soubor .lrc se stejným názvem vedle sebe.</string>
+    <string name="lyrics_pick_folder">Povolit složku s hudbou</string>
+    <string name="lyrics_change_folder">Změnit složku</string>
+    <string name="lyrics_forget_folder">Zapomenout</string>
+    <string name="lyrics_folder_none">Pro texty ze souborů .lrc povolte přístup ke složce s hudbou (např. Music).</string>
+    <string name="lyrics_folder_set">Texty ze souborů .lrc se čtou ze složky %1$s.</string>
+    <!-- Přechody a hlasitost -->
+    <string name="off">Vypnuto</string>
+    <string name="crossfade_title">Plynulé přechody</string>
+    <string name="crossfade_desc">Konec skladby se ztiší a další plynule zesílí. Skladby, které na sebe navazují na stejném albu, hrají bez mezery a bez přechodu, jak je album nahrané.</string>
+    <string name="leveling_title">Vyrovnání hlasitosti</string>
+    <string name="leveling_off_desc">Skladby hrají tak nahlas, jak jsou nahrané.</string>
+    <string name="leveling_track">Podle skladby</string>
+    <string name="leveling_track_desc">Každá skladba hraje podobně nahlas. Použije ReplayGain z tagů souboru, jinak vlastní rozbor zvuku.</string>
+    <string name="leveling_album">Podle alba</string>
+    <string name="leveling_album_desc">Vyrovnávají se celá alba, takže tiché a hlasité písně v albu si zachovají rozdíl.</string>
+    <!-- Widget -->
+    <string name="widget_name">SquarePlayer</string>
+    <string name="widget_desc">Obal, skladba a ovládání přehrávání</string>
+    <string name="widget_tap_to_play">Stiskněte přehrát a pokračujte</string>
+    <!-- Nápověda: nové kapitoly -->
+    <string name="help_playlists_title">Oblíbené, playlisty a fronta</string>
+    <string name="help_playlists_body">• Srdíčko v přehrávači přidá hrající skladbu do Oblíbených. Jde to i tlačítkem ⋮ vedle kterékoli skladby nebo podržením skladby.\n• V nabídce ⋮ je také Hrát další, Přidat do fronty a Přidat do playlistu. Na stránce alba, interpreta nebo složky udělá totéž pro všechny skladby ikona playlistu.\n• Knihovna → Playlisty ukazuje Oblíbené a vaše playlisty. Nový založíte tlačítkem Nový playlist. Na stránce playlistu ho přejmenujete nebo smažete, skladby posunete výš nebo odeberete.\n• Ikona fronty v přehrávači ukáže, co bude hrát dál. Ťuknutím skladbu hned přehrajete, ↑ ji posune dřív, ✕ ji odebere. Hrát další funguje i při náhodném pořadí.</string>
+    <string name="help_lyrics_title">Texty písní</string>
+    <string name="help_lyrics_body">• Ikona textu v přehrávači ukáže místo obalu text písně.\n• Text se bere z tagů souboru (MP3, FLAC, OGG, M4A) nebo ze souboru .lrc se stejným názvem vedle skladby, např. Píseň.mp3 a Píseň.lrc.\n• Android aplikacím nedovolí číst jiné soubory než hudbu, proto jednou povolte přístup ke složce s hudbou (v přehrávači nebo v ⚙ Nastavení → Text písně).\n• Synchronizovaný text (.lrc s časy) zvýrazňuje právě zpívaný řádek; ťuknutím na řádek skočíte na to místo.</string>
+    <string name="help_widget_title">Widget na plochu</string>
+    <string name="help_widget_body">• Podržte prázdné místo na ploše, zvolte Widgety a najděte SquarePlayer.\n• Widget ukazuje obal, skladbu a interpreta a má tlačítka předchozí, přehrát/pauza a další.\n• Přehrát funguje i při zavřené aplikaci: hudba pokračuje tam, kde jste skončili.\n• Ťuknutím na widget otevřete přehrávač.</string>
+    <string name="help_auto_title">Android Auto</string>
+    <string name="help_auto_body">• V autě procházíte Oblíbené, Playlisty, Oblasti (rohy čtverce Nálada), oblíbená rádia a všechny skladby.\n• Funguje i hledání a hlas: řekněte „Pusť … v SquarePlayeru“.\n• Srdíčko vedle ovládání přidá hrající skladbu do Oblíbených (i v notifikaci v telefonu).\n• Android Auto ve výchozím stavu ukazuje jen aplikace z Google Play. Pro SquarePlayer z GitHubu otevřete v telefonu nastavení Android Auto, několikrát ťukněte na Verze (zapne se režim pro vývojáře), pak v nabídce ⋮ zvolte Nastavení pro vývojáře a zapněte Neznámé zdroje.</string>
+    <string name="help_playback_title">Přechody a vyrovnání hlasitosti</string>
+    <string name="help_playback_body">Obojí nastavíte v Knihovně → ⚙ Nastavení.\n• Plynulé přechody: konec skladby se ztiší a další zesílí (2–12 s). Skladby, které na sebe navazují na stejném albu, hrají dál bez mezery, jak je album nahrané.\n• Vyrovnání hlasitosti srovná skladby nahrané různě nahlas. Podle skladby: každá skladba hraje podobně nahlas. Podle alba: vyrovnávají se celá alba.\n• Vyrovnání používá hodnoty ReplayGain z tagů souboru; skladby bez nich vyrovná podle vlastního rozboru zvuku. Hlasité skladby jen ztiší, takže hudba celkově může hrát o něco tišeji.</string>
 </resources>

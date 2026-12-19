@@ -47,6 +47,17 @@ data class PlayerUiState(
     val sleepAt: Long? = null,
     /** Časovač vypnutí: zastavit na konci aktuální skladby. */
     val sleepAtEndOfTrack: Boolean = false,
+    /** Fronta: co hraje teď a co bude následovat (v pořadí přehrávání). */
+    val upcoming: List<QueueEntry> = emptyList(),
+)
+
+/** Položka fronty pro zobrazení; [index] je pozice v seznamu přehrávače. */
+data class QueueEntry(
+    val index: Int,
+    val mediaId: String,
+    val title: String,
+    val artist: String,
+    val artworkUri: Uri?,
 )
 
 /**
@@ -56,6 +67,8 @@ data class PlayerUiState(
 class PlayerConnection(
     private val context: Context,
     private val scope: CoroutineScope,
+    /** Hlasitost časovače a budíku (násobí se s přechody a vyrovnáním hlasitosti ve službě). */
+    private val mixer: VolumeMixer,
 ) {
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -72,7 +85,7 @@ class PlayerConnection(
         sleepJob?.cancel()
         sleepJob = null
         _state.value = _state.value.copy(sleepAt = null, sleepAtEndOfTrack = false)
-        currentController?.volume = 1f
+        mixer.user = 1f
         if (minutes <= 0) return
         val endAt = System.currentTimeMillis() + minutes * 60_000L
         _state.value = _state.value.copy(sleepAt = endAt)
@@ -82,11 +95,11 @@ class PlayerConnection(
             val c = controller()
             val steps = 20
             for (i in steps downTo 1) {
-                c.volume = i / steps.toFloat()
+                mixer.user = i / steps.toFloat()
                 delay(fadeMs / steps)
             }
             c.pause()
-            c.volume = 1f
+            mixer.user = 1f
             _state.value = _state.value.copy(sleepAt = null)
             sleepJob = null
         }
@@ -116,6 +129,11 @@ class PlayerConnection(
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                )
+            ) refreshQueue(player)
             refresh(player)
             if (player.isPlaying) startTicker() else stopTicker()
         }
@@ -143,6 +161,7 @@ class PlayerConnection(
             controller.addListener(listener)
             currentController = controller
             controllerDeferred.complete(controller)
+            refreshQueue(controller)
             refresh(controller)
             if (controller.isPlaying) startTicker()
         }
@@ -215,7 +234,7 @@ class PlayerConnection(
     fun pause() = withController { it.pause() }
 
     /** Hlasitost přehrávače 0..1 (budík ji postupně zvyšuje). */
-    fun setVolume(v: Float) = withController { it.volume = v.coerceIn(0f, 1f) }
+    fun setVolume(v: Float) { mixer.user = v.coerceIn(0f, 1f) }
 
     fun togglePlayPause() = withController { c ->
         if (c.isPlaying) c.pause() else {
@@ -241,6 +260,65 @@ class PlayerConnection(
         for (i in c.mediaItemCount - 1 downTo 0) {
             if (trackIdOf(c.getMediaItemAt(i).mediaId) == trackId) c.removeMediaItem(i)
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Fronta: Hrát další / Přidat do fronty
+    // ------------------------------------------------------------------
+
+    /** Zařadí skladby hned za aktuální (Hrát další). Když nic nehraje, rovnou je spustí. */
+    fun playNext(tracks: List<TrackEntity>) = enqueue(tracks.map { it.toMediaItem() }, next = true)
+
+    /** Přidá skladby na konec fronty. */
+    fun addToQueue(tracks: List<TrackEntity>) = enqueue(tracks.map { it.toMediaItem() }, next = false)
+
+    private fun enqueue(items: List<MediaItem>, next: Boolean) {
+        if (items.isEmpty()) return
+        val direct = PlayerHolder.player
+        if (direct != null) QueueOps.insert(direct, items, next)
+        else withController { c -> QueueOps.insert(c, items, next) }
+    }
+
+    /** Skok na položku fronty. */
+    fun jumpTo(index: Int) = withController { c ->
+        if (index in 0 until c.mediaItemCount) {
+            c.seekTo(index, 0L)
+            if (c.playbackState == Player.STATE_IDLE) c.prepare()
+            c.play()
+        }
+    }
+
+    /** Odebere položku z fronty. */
+    fun removeAt(index: Int) {
+        val direct = PlayerHolder.player
+        if (direct != null) { if (index in 0 until direct.mediaItemCount) direct.removeMediaItem(index) }
+        else withController { c -> if (index in 0 until c.mediaItemCount) c.removeMediaItem(index) }
+    }
+
+    /** Posune položku fronty o jedno místo dřív. */
+    fun moveEarlier(index: Int) {
+        val direct = PlayerHolder.player
+        if (direct != null) QueueOps.moveEarlier(direct, index)
+        else withController { c -> QueueOps.moveEarlier(c, index) }
+    }
+
+    private fun refreshQueue(player: Player) {
+        val order = QueueOps.shuffledOrder(player)
+        val cur = player.currentMediaItemIndex
+        val start = order.indexOf(cur).coerceAtLeast(0)
+        val entries = order.drop(start).take(MAX_QUEUE_SHOWN).mapNotNull { i ->
+            if (i >= player.mediaItemCount) return@mapNotNull null
+            val item = player.getMediaItemAt(i)
+            val md = item.mediaMetadata
+            QueueEntry(
+                index = i,
+                mediaId = item.mediaId,
+                title = (md.title ?: md.displayTitle ?: md.artist)?.toString().orEmpty(),
+                artist = if (md.title != null) md.artist?.toString().orEmpty() else "",
+                artworkUri = md.artworkUri,
+            )
+        }
+        _state.value = _state.value.copy(upcoming = entries)
     }
 
     fun clearError() { _state.value = _state.value.copy(error = null) }
@@ -288,6 +366,8 @@ class PlayerConnection(
         tickerJob = null
     }
 }
+
+private const val MAX_QUEUE_SHOWN = 300
 
 /** ID skladby z mediaId ("123" nebo "složka|123" z Android Auto). */
 fun trackIdOf(mediaId: String?): Long? = mediaId?.substringAfterLast('|')?.toLongOrNull()

@@ -86,17 +86,21 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Ťuknutí na ikonu budíku ve stavovém řádku: otevřít nastavení budíku. */
         const val ACTION_OPEN_ALARM = "cz.musicsquare.OPEN_ALARM"
+        /** Ťuknutí na widget: otevřít přehrávač. */
+        const val ACTION_OPEN_PLAYER = "cz.musicsquare.OPEN_PLAYER"
         val pendingRoute = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == ACTION_OPEN_ALARM) pendingRoute.value = "alarm"
+        if (intent.action == ACTION_OPEN_PLAYER) pendingRoute.value = "player"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent?.action == ACTION_OPEN_ALARM) pendingRoute.value = "alarm"
+        if (intent?.action == ACTION_OPEN_PLAYER) pendingRoute.value = "player"
         DisplayMode.init(this)
         setContent {
             val eInk = DisplayMode.eInk
