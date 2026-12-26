@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texty jen pro verzi z Google Play (přepisují app/src/main/res) -->
+<resources>
+    <string name="help_update_body">• Обновления приходят автоматически через Google Play.\n• Кнопка Пригласить отправляет ссылку на SquarePlayer.</string>
+    <string name="support_card_desc">SquarePlayer бесплатен, без рекламы и бережёт конфиденциальность. Вы можете поддержать проект добровольным пожертвованием или оценкой.</string>
+    <string name="support_url_not_configured">Ссылка для пожертвований ещё не настроена в этой сборке. Вы можете поделиться приложением или оценить его!</string>
+</resources>

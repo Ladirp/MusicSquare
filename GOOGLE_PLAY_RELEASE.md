@@ -5,7 +5,7 @@ Tento dokument obsahuje kompletní postup a kontrolní seznam pro publikaci apli
 ## 1. Co už je v projektu připraveno
 - **Odstraněna riziková oprávnění** pro Google Play:
   - `REQUEST_INSTALL_PACKAGES` odstraněno (aktualizace bude zajišťovat Google Play).
-  - `USE_EXACT_ALARM` nahrazeno oprávněním `SCHEDULE_EXACT_ALARM` s bezpečným fallbackem v `AlarmScheduler.kt`.
+  - `USE_EXACT_ALARM` je jen ve verzi z GitHubu; verze pro Play používá `SCHEDULE_EXACT_ALARM` s bezpečným fallbackem v `AlarmScheduler.kt`.
 - **Vícejazyčnost (14 světových jazyků)** + `res/xml/locales_config.xml` (Android 13+ přepínání jazyka přímo v nastavení systému):
   - `en` (výchozí), `cs`, `de`, `es`, `fr`, `it`, `pt`, `pl`, `ru`, `zh-CN`, `ja`, `ko`, `ar`, `hi`.
   - `bundle { language { enableSplit = false } }` zachovává všechny jazyky i pro offline přepínání.
@@ -50,11 +50,11 @@ export GITHUB_RUN_NUMBER="1"
 export DONATE_URL="https://ko-fi.com/VAS_UCET"
 export PRIVACY_URL="https://github.com/Ladirp/MusicSquare/blob/main/PRIVACY.md"
 
-./gradlew :app:bundleRelease
+./gradlew :app:bundlePlayRelease
 ```
 
 Výsledný soubor pro nahrání do Google Play Console bude:
-`app/build/outputs/bundle/release/app-release.aab`
+`app/build/outputs/bundle/playRelease/app-play-release.aab`
 
 *(Poznámka: `applicationId` je nastaven na `cz.musicsquare`. Pokud již máte na Google Play jiné ID, upravte ho před prvním vydáním v `app/build.gradle.kts`.)*
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texty jen pro verzi z Google Play (přepisují app/src/main/res) -->
+<resources>
+    <string name="help_update_body">• Atualizações chegam automaticamente pelo Google Play.\n• Convidar envia um link para o SquarePlayer.</string>
+    <string name="support_card_desc">O SquarePlayer é gratuito, sem anúncios e respeita sua privacidade. Você pode apoiar com uma doação voluntária ou avaliação.</string>
+    <string name="support_url_not_configured">Nenhum link de doação foi configurado nesta versão ainda. Você ainda pode compartilhar ou avaliar o app!</string>
+</resources>

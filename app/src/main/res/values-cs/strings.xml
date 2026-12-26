@@ -61,7 +61,7 @@
     <string name="album_art">Obal alba</string>
     <string name="invite_text1">Ahoj! Zkus aplikaci SquarePlayer – stačí ťuknout do barevného čtverce podle nálady nebo charakteru a pustí se ti hudba, která k ní sedí. 🎵</string>
     <string name="invite_text2">Stáhni si ji tady (Android):</string>
-    <string name="invite_text3">Dostupné na Google Play.</string>
+    <string name="invite_text3">Na stránce ťukni na soubor .apk, po stažení ho otevři a povol „Instalovat neznámé aplikace“ pro prohlížeč nebo Soubory.</string>
     <string name="invite_subject">Pozvánka do aplikace SquarePlayer</string>
     <string name="invite_friend">Pozvat přítele</string>
     <string name="perm_welcome">Vítejte v aplikaci SquarePlayer</string>
@@ -305,7 +305,7 @@
     <string name="help_ha_title">Home Assistant místo NAS</string>
     <string name="help_ha_body">Pokud máte Home Assistant (HA OS), může vaši hudbu sdílet stejně jako NAS.\n1. V Home Assistant otevřete Nastavení → Doplňky → Obchod s doplňky a nainstalujte oficiální doplněk Samba share.\n2. Na kartě Konfigurace doplňku nastavte uživatelské jméno a heslo a uložte. Pak doplněk spusťte.\n3. Hudbu nahrajte do složky media (např. z počítače přes smb://homeassistant.local/media, ve Windows \\\\homeassistant.local\\media nebo přes Média v Home Assistant).\n4. V SquarePlayeru v záložce NAS zadejte adresu homeassistant.local (nebo IP adresu HA), sdílenou složku media a jméno a heslo z kroku 2.\nTip: pokud se název homeassistant.local nenajde, použijte IP adresu, kterou HA ukazuje v Nastavení → Systém → Síť.</string>
     <string name="help_update_title">Aktualizace a pozvání přátel</string>
-    <string name="help_update_body">• Aktualizace zajišťuje automaticky Google Play.\n• Tlačítkem Pozvat v Knihovně pošlete přátelům odkaz na SquarePlayer.</string>
+    <string name="help_update_body">• Když vyjde nová verze, aplikace sama nabídne aktualizaci. Android se zeptá na povolení instalace z tohoto zdroje.\n• Tlačítkem Pozvat v Knihovně pošlete přátelům odkaz ke stažení.</string>
     <string name="help_trouble_title">Když něco nefunguje</string>
     <string name="help_trouble_body">• NAS není dostupný: je telefon ve stejné síti? Zkuste IP adresu místo názvu, vypněte VPN v telefonu, ověřte zapnuté SMB 2/3 na NAS.\n• Špatné jméno nebo heslo: zkuste se stejnými údaji přihlásit z počítače. U Synology bývá potřeba uživatel s právem čtení dané složky.\n• Skladby WMA z NAS zatím nehrají, z telefonu ano.\n• Rádio nehraje: stanice může být dočasně mimo provoz, zkuste jinou.\n• Ve čtverci nejsou body: v Knihovně ťukněte na Analyzovat a nechte rozbor doběhnout.</string>
     <string name="send_music">Poslat hudbu</string>
@@ -451,12 +451,12 @@
     <string name="help_playback_title">Přechody a vyrovnání hlasitosti</string>
     <string name="help_playback_body">Obojí nastavíte v Knihovně → ⚙ Nastavení.\n• Plynulé přechody: konec skladby se ztiší a další zesílí (2–12 s). Skladby, které na sebe navazují na stejném albu, hrají dál bez mezery, jak je album nahrané.\n• Vyrovnání hlasitosti srovná skladby nahrané různě nahlas. Podle skladby: každá skladba hraje podobně nahlas. Podle alba: vyrovnávají se celá alba.\n• Vyrovnání používá hodnoty ReplayGain z tagů souboru; skladby bez nich vyrovná podle vlastního rozboru zvuku. Hlasité skladby jen ztiší, takže hudba celkově může hrát o něco tišeji.</string>
     <string name="support_title">Podpořit vývoj</string>
-    <string name="support_card_desc">SquarePlayer je zdarma, bez reklam a respektuje vaše soukromí. Pokud se vám líbí, můžete podpořit další vývoj dobrovolným darem nebo hodnocením.</string>
+    <string name="support_card_desc">SquarePlayer je zdarma, bez reklam a respektuje vaše soukromí. Pokud se vám líbí, můžete podpořit další vývoj dobrovolným darem nebo sdílením.</string>
     <string name="support_button">Přispět</string>
     <string name="support_dialog_title">Podpořit SquarePlayer</string>
     <string name="support_dialog_body">Děkujeme, že posloucháte se SquarePlayerem! Každý dobrovolný příspěvek pomáhá s vývojem, testováním a přidáváním nových funkcí.</string>
     <string name="support_voluntary_note">Příspěvek je zcela dobrovolný a otevírá se v prohlížeči. Všechny funkce SquarePlayeru zůstávají zdarma pro všechny.</string>
-    <string name="support_url_not_configured">Vývojář v tomto sestavení ještě nenastavil odkaz pro dary. Aplikaci můžete podpořit sdílením nebo hodnocením!</string>
+    <string name="support_url_not_configured">Vývojář v tomto sestavení ještě nenastavil odkaz pro dary. Aplikaci můžete podpořit sdílením!</string>
     <string name="support_open_page">Otevřít stránku podpory</string>
     <string name="support_open_failed">Odkaz se nepodařilo otevřít.</string>
     <string name="support_rate">Ohodnotit na Play</string>
@@ -494,12 +494,13 @@
     <string name="stats_reset">Smazat statistiky</string>
     <string name="stats_reset_confirm">Smazat všechny lokální statistiky poslechu a mapu nálad?</string>
     <string name="backup_title">Záloha a obnovení</string>
-    <string name="backup_desc">Uložte nebo obnovte playlisty, oblíbené, ruční umístění ve čtverci, skryté položky, ekvalizér i oblíbená rádia.</string>
+    <string name="backup_desc">Uložte nebo obnovte playlisty, oblíbené, ruční umístění ve čtverci, skryté položky, ekvalizér, oblíbená rádia, budík a připojení k NAS. Skladby se dohledají i v jiném telefonu. Heslo k NAS se neukládá.</string>
     <string name="backup_export">Uložit zálohu</string>
     <string name="backup_import">Obnovit ze zálohy</string>
     <string name="backup_export_ok">Záloha byla uložena</string>
     <string name="backup_export_fail">Zálohu se nepodařilo uložit</string>
     <string name="backup_import_ok">Záloha byla obnovena</string>
+    <string name="backup_import_missing">Záloha byla obnovena. Skladby, které v telefonu chybí: %1$d. Nahrajte je do telefonu a obnovte zálohu znovu.</string>
     <string name="backup_import_invalid">Neplatný nebo nepodporovaný soubor zálohy</string>
     <string name="backup_import_fail">Soubor zálohy se nepodařilo přečíst</string>
     <string name="onboard_1_title">Hudba podle nálady</string>

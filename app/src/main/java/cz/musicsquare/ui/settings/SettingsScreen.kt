@@ -432,11 +432,13 @@ private fun BackupRestoreCard() {
             scope.launch {
                 val res = cz.musicsquare.data.BackupManager.importFromUri(context, container, uri)
                 val msg = when (res) {
-                    is cz.musicsquare.data.BackupResult.Success -> R.string.backup_import_ok
-                    cz.musicsquare.data.BackupResult.InvalidFile -> R.string.backup_import_invalid
-                    cz.musicsquare.data.BackupResult.IoError -> R.string.backup_import_fail
+                    is cz.musicsquare.data.BackupResult.Success ->
+                        if (res.missingTracks == 0) str(R.string.backup_import_ok)
+                        else str(R.string.backup_import_missing, res.missingTracks)
+                    cz.musicsquare.data.BackupResult.InvalidFile -> str(R.string.backup_import_invalid)
+                    cz.musicsquare.data.BackupResult.IoError -> str(R.string.backup_import_fail)
                 }
-                android.widget.Toast.makeText(context, str(msg), android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }

@@ -23,6 +23,8 @@ data class NasConfig(
     val user: String = "",
     val password: String = "",
     val domain: String = "",
+    /** Připojení obnovené ze zálohy: heslo v ní není, uživatel ho musí zadat znovu. */
+    val needsPassword: Boolean = false,
 ) {
     val label: String get() = "$host/$share"
 }
@@ -46,6 +48,7 @@ class NasSettings(context: Context) {
             user = prefs.getString("user", "").orEmpty(),
             password = password,
             domain = prefs.getString("domain", "").orEmpty(),
+            needsPassword = prefs.getBoolean("needsPassword", false),
         )
     }
 
@@ -55,6 +58,7 @@ class NasSettings(context: Context) {
             .putString("share", config.share)
             .putString("user", config.user)
             .putString("domain", config.domain)
+            .putBoolean("needsPassword", config.needsPassword)
             .putString("password", if (config.password.isEmpty()) "" else encrypt(config.password))
             .apply()
         _config.value = config

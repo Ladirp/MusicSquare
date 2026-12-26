@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texty jen pro verzi z Google Play (přepisují app/src/main/res) -->
+<resources>
+    <string name="help_update_body">• Aktualizace zajišťuje automaticky Google Play.\n• Tlačítkem Pozvat v Knihovně pošlete přátelům odkaz na SquarePlayer.</string>
+    <string name="support_card_desc">SquarePlayer je zdarma, bez reklam a respektuje vaše soukromí. Pokud se vám líbí, můžete podpořit další vývoj dobrovolným darem nebo hodnocením.</string>
+    <string name="support_url_not_configured">Vývojář v tomto sestavení ještě nenastavil odkaz pro dary. Aplikaci můžete podpořit sdílením nebo hodnocením!</string>
+</resources>

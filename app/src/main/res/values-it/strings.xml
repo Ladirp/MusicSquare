@@ -61,7 +61,7 @@
     <string name="album_art">Copertina album</string>
     <string name="invite_text1">Ciao! Prova SquarePlayer: tocca il quadrato colorato in base al tuo umore e parte la musica giusta. 🎵</string>
     <string name="invite_text2">Scaricala qui (Android):</string>
-    <string name="invite_text3">Disponibile su Google Play.</string>
+    <string name="invite_text3">Nella pagina tocca il file .apk, aprilo dopo il download e consenti «Installa app sconosciute» per il browser o File.</string>
     <string name="invite_subject">Invito a SquarePlayer</string>
     <string name="invite_friend">Invita un amico</string>
     <string name="perm_welcome">Benvenuto in SquarePlayer</string>
@@ -299,7 +299,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">Attiva Samba share e usa homeassistant.local con la cartella media.</string>
     <string name="help_update_title">Aggiornamenti e inviti</string>
-    <string name="help_update_body">• Gli aggiornamenti arrivano automaticamente tramite Google Play.\n• Invita condivide un link a SquarePlayer.</string>
+    <string name="help_update_body">• Quando esce una nuova versione, l\'app propone l\'aggiornamento. Android chiede di consentire l\'installazione da questa origine.\n• Il pulsante Invita manda agli amici un link per il download.</string>
     <string name="help_trouble_title">Risoluzione problemi</string>
     <string name="help_trouble_body">• Verifica IP e SMB 2/3 per il NAS.\n• Premi Analizza se il quadrato è vuoto.</string>
     <string name="send_music">Invia musica</string>
@@ -440,12 +440,12 @@
     <string name="help_playback_title">Transizioni e volume</string>
     <string name="help_playback_body">• Configurabile in ⚙ Impostazioni.</string>
     <string name="support_title">Supporta lo sviluppo</string>
-    <string name="support_card_desc">SquarePlayer è gratuito, senza pubblicità e rispetta la tua privacy. Puoi supportarlo con una donazione volontaria o una recensione.</string>
+    <string name="support_card_desc">SquarePlayer è gratuito, senza pubblicità e rispetta la tua privacy. Puoi supportarlo con una donazione volontaria o condividendolo.</string>
     <string name="support_button">Dona</string>
     <string name="support_dialog_title">Supporta SquarePlayer</string>
     <string name="support_dialog_body">Grazie per ascoltare con SquarePlayer! Ogni contributo volontario aiuta a migliorare l\'app.</string>
     <string name="support_voluntary_note">I contributi sono facoltativi e si aprono nel browser. Tutte le funzioni restano gratuite.</string>
-    <string name="support_url_not_configured">Il link di donazione non è ancora configurato in questa build. Puoi comunque condividere o valutare l\'app!</string>
+    <string name="support_url_not_configured">Il link di donazione non è ancora configurato in questa build. Puoi comunque condividere l\'app!</string>
     <string name="support_open_page">Apri pagina di supporto</string>
     <string name="support_open_failed">Impossibile aprire il link.</string>
     <string name="support_rate">Valuta su Play</string>
@@ -483,12 +483,13 @@
     <string name="stats_reset">Azzera statistiche</string>
     <string name="stats_reset_confirm">Eliminare tutte le statistiche di ascolto locali?</string>
     <string name="backup_title">Backup e ripristino</string>
-    <string name="backup_desc">Salva o ripristina playlist, preferiti, posizioni, elementi nascosti, equalizzatore e radio.</string>
+    <string name="backup_desc">Salva o ripristina playlist, preferiti, posizioni, elementi nascosti, equalizzatore, radio, sveglia e connessione NAS. I brani vengono ritrovati anche su un altro telefono. La password del NAS non viene salvata.</string>
     <string name="backup_export">Esporta backup</string>
     <string name="backup_import">Ripristina backup</string>
     <string name="backup_export_ok">Backup salvato</string>
     <string name="backup_export_fail">Impossibile salvare il backup</string>
     <string name="backup_import_ok">Backup ripristinato</string>
+    <string name="backup_import_missing">Backup ripristinato. Brani mancanti su questo telefono: %1$d. Copiali sul telefono e ripristina di nuovo.</string>
     <string name="backup_import_invalid">File di backup non valido</string>
     <string name="backup_import_fail">Impossibile leggere il backup</string>
     <string name="onboard_1_title">Musica per umore</string>

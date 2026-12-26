@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verze z GitHubu: přesný budík hned po instalaci, bez ručního povolování.
+     Android 13+ používá USE_EXACT_ALARM (uděluje se samo), Android 12 SCHEDULE_EXACT_ALARM.
+     Verze pro Google Play má kvůli pravidlům obchodu jen SCHEDULE_EXACT_ALARM (viz main). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+</manifest>

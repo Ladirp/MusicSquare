@@ -36,14 +36,23 @@ class NasViewModel(private val c: AppContainer) : ViewModel() {
     private val nas = c.nasClient
 
     private val _state = MutableStateFlow(
-        NasUiState(config = settings.config.value, editing = settings.config.value == null)
+        settings.config.value.let { NasUiState(config = it, editing = it == null || it.needsPassword) }
     )
     val state: StateFlow<NasUiState> = _state.asStateFlow()
 
     private var loadJob: Job? = null
 
     init {
-        if (settings.config.value != null) open("")
+        if (!_state.value.editing) open("")
+        // Nastavení se může změnit i mimo tuto obrazovku (obnovení ze zálohy)
+        viewModelScope.launch {
+            settings.config.collect { cfg ->
+                if (cfg == _state.value.config) return@collect
+                loadJob?.cancel()
+                _state.value = NasUiState(config = cfg, editing = cfg == null || cfg.needsPassword)
+                if (!_state.value.editing) open("")
+            }
+        }
     }
 
     fun edit() { _state.value = _state.value.copy(editing = true, formError = null) }
@@ -68,8 +77,8 @@ class NasViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val result = runCatching { nas.test(cfg) }
             result.onSuccess {
-                settings.save(cfg)
                 _state.value = _state.value.copy(config = cfg, editing = false, connecting = false)
+                settings.save(cfg)
                 open("")
             }.onFailure { e ->
                 withContext(Dispatchers.IO) { nas.closeQuietly() }

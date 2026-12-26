@@ -62,7 +62,7 @@
     <string name="album_art">Album art</string>
     <string name="invite_text1">Hi! Try SquarePlayer – just tap the colourful square by mood or character and it plays music that fits. 🎵</string>
     <string name="invite_text2">Download it here (Android):</string>
-    <string name="invite_text3">Available on Google Play.</string>
+    <string name="invite_text3">On the page tap the .apk file, open it after downloading and allow “Install unknown apps” for your browser or Files.</string>
     <string name="invite_subject">Invitation to SquarePlayer</string>
     <string name="invite_friend">Invite a friend</string>
     <string name="perm_welcome">Welcome to SquarePlayer</string>
@@ -300,7 +300,7 @@
     <string name="help_ha_title">Home Assistant instead of a NAS</string>
     <string name="help_ha_body">If you run Home Assistant (HA OS), it can share your music just like a NAS.\n1. In Home Assistant open Settings → Add-ons → Add-on store and install the official Samba share add-on.\n2. On the add-on\'s Configuration tab set a user name and password and save. Then start the add-on.\n3. Put your music into the media folder (e.g. from a computer via smb://homeassistant.local/media, on Windows \\\\homeassistant.local\\media or through Media in Home Assistant).\n4. In SquarePlayer\'s NAS tab enter the address homeassistant.local (or HA\'s IP address), the shared folder media, and the user name and password from step 2.\nTip: if homeassistant.local cannot be found, use the IP address shown in Settings → System → Network.</string>
     <string name="help_update_title">Updates and inviting friends</string>
-    <string name="help_update_body">• Updates are delivered automatically through Google Play.\n• The Invite button in the Library sends friends a link to SquarePlayer.</string>
+    <string name="help_update_body">• When a new version is out, the app offers the update itself. Android asks you to allow installs from this source.\n• The Invite button in the Library sends friends a download link.</string>
     <string name="help_trouble_title">When something does not work</string>
     <string name="help_trouble_body">• NAS unreachable: is the phone on the same network? Try the IP address instead of the name, turn off any VPN on the phone, check that SMB 2/3 is enabled on the NAS.\n• Wrong user name or password: try the same details from a computer. Synology needs a user with read permission for that folder.\n• WMA files from a NAS do not play yet; from the phone they do.\n• A radio station does not play: it may be temporarily offline, try another one.\n• No dots in the square: tap Analyse in the Library and let the analysis finish.</string>
     <string name="send_music">Send music</string>
@@ -446,12 +446,12 @@
     <string name="help_playback_title">Transitions and volume levelling</string>
     <string name="help_playback_body">Set both in Library → ⚙ Settings.\n• Smooth transitions: the end of a track fades out and the next one fades in (2–12 s). Tracks that follow each other on the same album keep playing without a gap, as the album was recorded.\n• Volume levelling evens out tracks recorded at different volumes. Per track: every track plays at a similar volume. Per album: albums are levelled as a whole.\n• Levelling uses ReplayGain values from the file tags; tracks without them use the app\'s own sound analysis. It only turns loud tracks down, so overall the music may be a bit quieter.</string>
     <string name="support_title">Support development</string>
-    <string name="support_card_desc">SquarePlayer is free, ad-free and respects your privacy. If you enjoy it, you can support future development with a voluntary tip or rating.</string>
+    <string name="support_card_desc">SquarePlayer is free, ad-free and respects your privacy. If you enjoy it, you can support future development with a voluntary tip or by sharing it.</string>
     <string name="support_button">Donate</string>
     <string name="support_dialog_title">Support SquarePlayer</string>
     <string name="support_dialog_body">Thank you for listening with SquarePlayer! Every voluntary contribution helps cover development, testing and new features.</string>
     <string name="support_voluntary_note">Contributions are completely optional and open in your browser. All features of SquarePlayer remain free for everyone.</string>
-    <string name="support_url_not_configured">The developer has not configured a donation link in this build yet. You can still support SquarePlayer by sharing or rating it!</string>
+    <string name="support_url_not_configured">The developer has not configured a donation link in this build yet. You can still support SquarePlayer by sharing it!</string>
     <string name="support_open_page">Open support page</string>
     <string name="support_open_failed">Could not open the link.</string>
     <string name="support_rate">Rate on Play</string>
@@ -489,12 +489,13 @@
     <string name="stats_reset">Reset statistics</string>
     <string name="stats_reset_confirm">Clear all local listening statistics and your mood heatmap?</string>
     <string name="backup_title">Backup &amp; restore</string>
-    <string name="backup_desc">Save or restore playlists, favorites, square placements, hidden items, equalizer presets, and favorite radios.</string>
+    <string name="backup_desc">Save or restore playlists, favorites, square placements, hidden items, equalizer presets, favorite radios, the alarm and the NAS connection. Songs are matched on another phone too. The NAS password is not saved.</string>
     <string name="backup_export">Export backup</string>
     <string name="backup_import">Restore backup</string>
     <string name="backup_export_ok">Backup saved</string>
     <string name="backup_export_fail">Could not save backup file</string>
     <string name="backup_import_ok">Backup restored</string>
+    <string name="backup_import_missing">Backup restored. Tracks not found on this phone: %1$d. Copy them to the phone and restore again.</string>
     <string name="backup_import_invalid">Invalid or unsupported backup file</string>
     <string name="backup_import_fail">Could not read backup file</string>
     <string name="onboard_1_title">Music by mood</string>

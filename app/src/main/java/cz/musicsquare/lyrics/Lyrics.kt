@@ -151,8 +151,8 @@ class LyricsRepository(private val context: Context) {
         if (title.isBlank()) return@withContext null
         val raw = LrcLibClient.fetch(title, artist, album, durationMs) ?: return@withContext null
         val parsed = LrcParser.parse(raw) ?: return@withContext null
+        // Bez zvýšení version: výsledek dostane volající, text by se jinak načetl podruhé
         writeCached(title, artist, raw)
-        version.value++
         parsed.copy(source = Lyrics.Source.ONLINE)
     }
 

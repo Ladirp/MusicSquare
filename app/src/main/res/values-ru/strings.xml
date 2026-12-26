@@ -61,7 +61,7 @@
     <string name="album_art">Обложка альбома</string>
     <string name="invite_text1">Привет! Попробуй SquarePlayer — просто нажми на цветной квадрат по настроению, и заиграет подходящая музыка. 🎵</string>
     <string name="invite_text2">Скачать здесь (Android):</string>
-    <string name="invite_text3">Доступно в Google Play.</string>
+    <string name="invite_text3">На странице нажмите на файл .apk, откройте его после загрузки и разрешите «Установку неизвестных приложений» для браузера или Файлов.</string>
     <string name="invite_subject">Приглашение в SquarePlayer</string>
     <string name="invite_friend">Пригласить друга</string>
     <string name="perm_welcome">Добро пожаловать в SquarePlayer</string>
@@ -305,7 +305,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">Включите Samba share и укажите homeassistant.local / media.</string>
     <string name="help_update_title">Обновления и приглашения</string>
-    <string name="help_update_body">• Обновления приходят автоматически через Google Play.\n• Кнопка Пригласить отправляет ссылку на SquarePlayer.</string>
+    <string name="help_update_body">• Когда выходит новая версия, приложение само предлагает обновление. Android попросит разрешить установку из этого источника.\n• Кнопка Пригласить отправляет друзьям ссылку для скачивания.</string>
     <string name="help_trouble_title">Устранение неполадок</string>
     <string name="help_trouble_body">Проверьте IP и SMB 2/3 для NAS; нажмите Анализировать, если квадрат пуст.</string>
     <string name="send_music">Отправить музыку</string>
@@ -446,12 +446,12 @@
     <string name="help_playback_title">Переходы и громкость</string>
     <string name="help_playback_body">Настраивается в ⚙ Настройки.</string>
     <string name="support_title">Поддержать разработку</string>
-    <string name="support_card_desc">SquarePlayer бесплатен, без рекламы и бережёт конфиденциальность. Вы можете поддержать проект добровольным пожертвованием или оценкой.</string>
+    <string name="support_card_desc">SquarePlayer бесплатен, без рекламы и бережёт конфиденциальность. Вы можете поддержать проект добровольным пожертвованием или поделившись им.</string>
     <string name="support_button">Поддержать</string>
     <string name="support_dialog_title">Поддержать SquarePlayer</string>
     <string name="support_dialog_body">Спасибо, что слушаете музыку со SquarePlayer! Каждый добровольный взнос помогает развивать приложение.</string>
     <string name="support_voluntary_note">Пожертвования добровольны и открываются в браузере. Все функции остаются бесплатными.</string>
-    <string name="support_url_not_configured">Ссылка для пожертвований ещё не настроена в этой сборке. Вы можете поделиться приложением или оценить его!</string>
+    <string name="support_url_not_configured">Ссылка для пожертвований ещё не настроена в этой сборке. Вы можете поделиться приложением!</string>
     <string name="support_open_page">Открыть страницу поддержки</string>
     <string name="support_open_failed">Не удалось открыть ссылку.</string>
     <string name="support_rate">Оценить в Play</string>
@@ -489,12 +489,13 @@
     <string name="stats_reset">Сбросить статистику</string>
     <string name="stats_reset_confirm">Удалить всю локальную статистику прослушиваний?</string>
     <string name="backup_title">Резервная копия</string>
-    <string name="backup_desc">Сохраняйте и восстанавливайте плейлисты, избранное, позиции, скрытые, эквалайзер и радио.</string>
+    <string name="backup_desc">Сохраняйте и восстанавливайте плейлисты, избранное, позиции, скрытые, эквалайзер, радио, будильник и подключение к NAS. Треки находятся и на другом телефоне. Пароль NAS не сохраняется.</string>
     <string name="backup_export">Экспорт копии</string>
     <string name="backup_import">Восстановить</string>
     <string name="backup_export_ok">Копия сохранена</string>
     <string name="backup_export_fail">Не удалось сохранить копию</string>
     <string name="backup_import_ok">Копия восстановлена</string>
+    <string name="backup_import_missing">Копия восстановлена. Треков нет на этом телефоне: %1$d. Скопируйте их на телефон и восстановите ещё раз.</string>
     <string name="backup_import_invalid">Неверный файл резервной копии</string>
     <string name="backup_import_fail">Не удалось прочитать файл</string>
     <string name="onboard_1_title">Музыка по настроению</string>

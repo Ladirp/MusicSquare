@@ -61,7 +61,7 @@
     <string name="album_art">アルバムアート</string>
     <string name="invite_text1">SquarePlayerを試してみて！気分に合わせてカラフルなスクエアをタップするだけで、ぴったりの音楽が流れます。🎵</string>
     <string name="invite_text2">ダウンロードはこちら（Android）：</string>
-    <string name="invite_text3">Google Playで配信中。</string>
+    <string name="invite_text3">ページで .apk ファイルをタップし、ダウンロード後に開いて、ブラウザまたは「ファイル」に「不明なアプリのインストール」を許可してください。</string>
     <string name="invite_subject">SquarePlayerへの招待</string>
     <string name="invite_friend">友達を招待</string>
     <string name="perm_welcome">SquarePlayerへようこそ</string>
@@ -296,7 +296,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">Samba shareアドオンを有効にし、homeassistant.localとmediaを入力してください。</string>
     <string name="help_update_title">更新と招待</string>
-    <string name="help_update_body">• 更新はGoogle Playから自動配信されます。\n• 招待ボタンでリンクを共有できます。</string>
+    <string name="help_update_body">• 新しいバージョンが出ると、アプリが更新を案内します。Androidがこの提供元からのインストール許可を求めます。\n• 招待ボタンで友だちにダウンロードリンクを送れます。</string>
     <string name="help_trouble_title">トラブルシューティング</string>
     <string name="help_trouble_body">NASのIPとSMB 2/3を確認してください。点がない場合は分析をタップ。</string>
     <string name="send_music">音楽を送る</string>
@@ -437,12 +437,12 @@
     <string name="help_playback_title">クロスフェードと音量</string>
     <string name="help_playback_body">⚙ 設定から変更できます。</string>
     <string name="support_title">開発を支援</string>
-    <string name="support_card_desc">SquarePlayerは無料・広告なしでプライバシーを守ります。気に入ったら任意の寄付や評価で開発を応援できます。</string>
+    <string name="support_card_desc">SquarePlayerは無料・広告なしでプライバシーを守ります。気に入ったら任意の寄付や共有で開発を応援できます。</string>
     <string name="support_button">寄付する</string>
     <string name="support_dialog_title">SquarePlayerを支援</string>
     <string name="support_dialog_body">SquarePlayerをご利用いただきありがとうございます！任意の支援は開発・テスト・新機能に役立てられます。</string>
     <string name="support_voluntary_note">寄付は完全に任意でブラウザで開きます。すべての機能は引き続き無料で使えます。</string>
-    <string name="support_url_not_configured">このビルドには寄付リンクがまだ設定されていません。共有や評価で応援いただけます！</string>
+    <string name="support_url_not_configured">このビルドには寄付リンクがまだ設定されていません。共有で応援いただけます！</string>
     <string name="support_open_page">支援ページを開く</string>
     <string name="support_open_failed">リンクを開けませんでした。</string>
     <string name="support_rate">Playで評価</string>
@@ -480,12 +480,13 @@
     <string name="stats_reset">統計をリセット</string>
     <string name="stats_reset_confirm">ローカルの再生統計とムードマップを削除しますか？</string>
     <string name="backup_title">バックアップと復元</string>
-    <string name="backup_desc">プレイリスト、お気に入り、配置、非表示項目、イコライザー、お気に入りラジオを保存・復元。</string>
+    <string name="backup_desc">プレイリスト、お気に入り、配置、非表示項目、イコライザー、お気に入りラジオ、アラーム、NAS接続を保存・復元。別の端末でも同じ曲を探します。NASのパスワードは保存されません。</string>
     <string name="backup_export">エクスポート</string>
     <string name="backup_import">復元</string>
     <string name="backup_export_ok">バックアップを保存しました</string>
     <string name="backup_export_fail">バックアップを保存できませんでした</string>
     <string name="backup_import_ok">バックアップを復元しました</string>
+    <string name="backup_import_missing">バックアップを復元しました。この端末にない曲：%1$d。端末にコピーしてからもう一度復元してください。</string>
     <string name="backup_import_invalid">無効なバックアップファイルです</string>
     <string name="backup_import_fail">バックアップを読み込めませんでした</string>
     <string name="onboard_1_title">気分で音楽を選ぶ</string>

@@ -117,13 +117,16 @@ fun SupportDeveloperCard() {
                     Spacer(Modifier.width(8.dp))
                     Text(str(R.string.support_button))
                 }
-                OutlinedButton(
-                    onClick = { openPlayStoreListing(context) },
-                    modifier = Modifier.testTag("rate_app_button"),
-                ) {
-                    Icon(Icons.Filled.StarRate, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(str(R.string.support_rate))
+                // Hodnotit jde jen ve verzi z Google Play (APK z GitHubu v obchodě není)
+                if (!BuildConfig.SELF_UPDATE) {
+                    OutlinedButton(
+                        onClick = { openPlayStoreListing(context) },
+                        modifier = Modifier.testTag("rate_app_button"),
+                    ) {
+                        Icon(Icons.Filled.StarRate, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(str(R.string.support_rate))
+                    }
                 }
                 OutlinedButton(
                     onClick = {
@@ -211,7 +214,7 @@ fun SupportDialog(onDismiss: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Text(str(R.string.support_open_page))
                 }
-            } else {
+            } else if (!BuildConfig.SELF_UPDATE) {
                 TextButton(
                     onClick = {
                         openPlayStoreListing(context)
