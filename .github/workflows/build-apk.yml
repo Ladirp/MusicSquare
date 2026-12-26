@@ -107,8 +107,11 @@ jobs:
           done
 
           "$BT/aapt2" dump resources "$APK" > resources.txt
-          grep -A 14 -E "string/(help_update_body|invite_text3)( |$)" resources.txt > texts.txt || fail "Texty nápovědy a pozvánky nenalezeny"
-          sed '/string\/help_update_body/,/resource /!d' resources.txt | grep -q "Google Play" && fail "Nápověda ve verzi z GitHubu mluví o Google Play"
+          for T in help_update_body invite_text3; do
+            sed "/string\\/$T/,/resource /!d" resources.txt > text.txt
+            [ -s text.txt ] || fail "Text $T v APK nenalezen"
+            if grep -q "Google Play" text.txt; then fail "Text $T ve verzi z GitHubu mluví o Google Play"; fi
+          done
 
           "$BT/apksigner" verify --print-certs "$APK" | tee cert.txt
           if [ -z "${SIGNING_KEYSTORE_PATH:-}" ]; then
@@ -118,7 +121,7 @@ jobs:
 
           PLAY=$(find app/build/intermediates -path '*playRelease*' -name AndroidManifest.xml | grep merged_manifest/ | head -n 1)
           [ -n "$PLAY" ] || fail "Manifest verze pro Google Play nenalezen"
-          grep -qE "REQUEST_INSTALL_PACKAGES|USE_EXACT_ALARM" "$PLAY" && fail "Verze pro Google Play má zakázané oprávnění"
+          if grep -qE "REQUEST_INSTALL_PACKAGES|USE_EXACT_ALARM" "$PLAY"; then fail "Verze pro Google Play má zakázané oprávnění"; fi
           echo "Kontrola APK v pořádku."
 
       - name: Uložení APK jako artefakt
