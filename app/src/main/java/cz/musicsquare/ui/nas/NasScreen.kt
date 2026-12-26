@@ -73,10 +73,10 @@ fun NasScreen(vm: NasViewModel, currentMediaId: String?, isPlaying: Boolean, onH
 @Composable
 private fun NasForm(state: NasUiState, vm: NasViewModel, onHelp: (String) -> Unit) {
     val cfg = state.config
-    var host by rememberSaveable { mutableStateOf(cfg?.host.orEmpty()) }
-    var share by rememberSaveable { mutableStateOf(cfg?.share.orEmpty()) }
-    var user by rememberSaveable { mutableStateOf(cfg?.user.orEmpty()) }
-    var password by rememberSaveable { mutableStateOf(cfg?.password.orEmpty()) }
+    var host by rememberSaveable(cfg) { mutableStateOf(cfg?.host.orEmpty()) }
+    var share by rememberSaveable(cfg) { mutableStateOf(cfg?.share.orEmpty()) }
+    var user by rememberSaveable(cfg) { mutableStateOf(cfg?.user.orEmpty()) }
+    var password by rememberSaveable(cfg) { mutableStateOf(cfg?.password.orEmpty()) }
     var showPassword by rememberSaveable { mutableStateOf(false) }
 
     if (cfg != null) BackHandler { vm.cancelEdit() }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texty jen pro verzi z Google Play (přepisují app/src/main/res) -->
+<resources>
+    <string name="help_update_body">• अपडेट Google Play से स्वचालित रूप से मिलते हैं।\n• आमंत्रित बटन से लिंक साझा करें।</string>
+    <string name="support_card_desc">SquarePlayer मुफ़्त, विज्ञापन-रहित और गोपनीयता-अनुकूल है। आप स्वैच्छिक दान या रेटिंग देकर समर्थन कर सकते हैं।</string>
+    <string name="support_url_not_configured">इस बिल्ड में अभी दान लिंक सेट नहीं किया गया है। आप ऐप को शेयर या रेट करके समर्थन कर सकते हैं!</string>
+</resources>

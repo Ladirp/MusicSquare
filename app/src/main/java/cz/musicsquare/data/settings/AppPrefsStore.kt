@@ -11,6 +11,13 @@ class AppPrefsStore(context: Context) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    init {
+        // Kdo aplikaci jen aktualizoval, průvodce nepotřebuje (v Nastavení si ho může pustit znovu)
+        if (!prefs.contains(KEY_ONBOARDING_DONE) && wasUpdated(context)) {
+            prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
+        }
+    }
+
     private val _onboardingDone = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDING_DONE, false))
     val onboardingDone: StateFlow<Boolean> = _onboardingDone.asStateFlow()
 
@@ -47,6 +54,11 @@ class AppPrefsStore(context: Context) {
         prefs.edit().putBoolean(KEY_RATING_FOREVER, true).apply()
         _ratingDismissedForever.value = true
     }
+
+    private fun wasUpdated(context: Context): Boolean = runCatching {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        info.lastUpdateTime > info.firstInstallTime
+    }.getOrDefault(false)
 
     private companion object {
         const val PREFS_NAME = "app_ux_prefs"

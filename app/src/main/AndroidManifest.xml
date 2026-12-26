@@ -14,7 +14,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Internetová rádia, kontrola a stažení nové verze z GitHubu, instalace aktualizace -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Budík (používá SCHEDULE_EXACT_ALARM s bezpečným fallbackem pro kompatibilitu s Google Play) -->
+    <!-- Budík; verze z GitHubu přidává USE_EXACT_ALARM (app/src/github/AndroidManifest.xml) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />

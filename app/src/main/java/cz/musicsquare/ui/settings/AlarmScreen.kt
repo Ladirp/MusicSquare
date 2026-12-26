@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import cz.musicsquare.MusicSquareApp
 import cz.musicsquare.alarm.AlarmScheduler
 import cz.musicsquare.alarm.AlarmSettings
@@ -86,6 +87,11 @@ fun AlarmScreen(tracks: List<TrackEntity>, onBack: () -> Unit) {
     val favorites by container.radioRepository.favorites.collectAsState()
     var pickTrack by remember { mutableStateOf(false) }
     var exactOk by remember { mutableStateOf(AlarmScheduler.canScheduleExact(context)) }
+    // Po návratu z nastavení telefonu upozornění zmizí samo
+    LifecycleResumeEffect(Unit) {
+        exactOk = AlarmScheduler.canScheduleExact(context)
+        onPauseOrDispose { }
+    }
 
     fun save(transform: (AlarmSettings) -> AlarmSettings) {
         val n = store.update(transform)
@@ -140,7 +146,6 @@ fun AlarmScreen(tracks: List<TrackEntity>, onBack: () -> Unit) {
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 )
                             }
-                            exactOk = AlarmScheduler.canScheduleExact(context)
                         }) { Text(str(R.string.open_settings_short)) }
                     }
                 }

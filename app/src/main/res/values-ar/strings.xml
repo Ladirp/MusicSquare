@@ -61,7 +61,7 @@
     <string name="album_art">غلاف الألبوم</string>
     <string name="invite_text1">مرحباً! جرّب SquarePlayer – المس المربع الملون حسب مزاجك وستبدأ الموسيقى المناسبة فوراً. 🎵</string>
     <string name="invite_text2">حمّله هنا (Android):</string>
-    <string name="invite_text3">متاح على Google Play.</string>
+    <string name="invite_text3">في الصفحة اضغط على ملف ‎.apk وافتحه بعد التنزيل واسمح بـ«تثبيت التطبيقات غير المعروفة» للمتصفح أو الملفات.</string>
     <string name="invite_subject">دعوة إلى SquarePlayer</string>
     <string name="invite_friend">دعوة صديق</string>
     <string name="perm_welcome">مرحباً بك في SquarePlayer</string>
@@ -311,7 +311,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">فعّل إضافة Samba share واستخدم homeassistant.local / media.</string>
     <string name="help_update_title">التحديثات والدعوات</string>
-    <string name="help_update_body">• تصل التحديثات تلقائياً عبر Google Play.\n• زر الدعوة يشارك رابط التطبيق.</string>
+    <string name="help_update_body">• عند صدور نسخة جديدة يعرض التطبيق التحديث بنفسه. سيطلب Android السماح بالتثبيت من هذا المصدر.\n• زر الدعوة يرسل لأصدقائك رابط التنزيل.</string>
     <string name="help_trouble_title">استكشاف الأخطاء</string>
     <string name="help_trouble_body">تحقق من عنوان IP وSMB 2/3 لجهاز NAS، واضغط تحليل إذا كان المربع فارغاً.</string>
     <string name="send_music">إرسال موسيقى</string>
@@ -452,12 +452,12 @@
     <string name="help_playback_title">الانتقالات والصوت</string>
     <string name="help_playback_body">اضبطها من ⚙ الإعدادات.</string>
     <string name="support_title">دعم التطوير</string>
-    <string name="support_card_desc">SquarePlayer مجاني وبدون إعلانات ويحترم خصوصيتك. يمكنك دعمه بتبرع اختياري أو تقييم.</string>
+    <string name="support_card_desc">SquarePlayer مجاني وبدون إعلانات ويحترم خصوصيتك. يمكنك دعمه بتبرع اختياري أو بمشاركته.</string>
     <string name="support_button">تبرّع</string>
     <string name="support_dialog_title">ادعم SquarePlayer</string>
     <string name="support_dialog_body">شكراً لاستخدامك SquarePlayer! كل مساهمة اختيارية تساعد في تطوير التطبيق وإضافة ميزات جديدة.</string>
     <string name="support_voluntary_note">المساهمات اختيارية تماماً وتُفتح في المتصفح. تبقى جميع الميزات مجانية للجميع.</string>
-    <string name="support_url_not_configured">لم يقم المطور بإعداد رابط تبرع في هذه النسخة بعد. يمكنك دعمنا بالمشاركة أو التقييم!</string>
+    <string name="support_url_not_configured">لم يقم المطور بإعداد رابط تبرع في هذه النسخة بعد. يمكنك دعمنا بالمشاركة!</string>
     <string name="support_open_page">فتح صفحة الدعم</string>
     <string name="support_open_failed">تعذر فتح الرابط.</string>
     <string name="support_rate">قيّم على Play</string>
@@ -495,12 +495,13 @@
     <string name="stats_reset">إعادة تعيين الإحصائيات</string>
     <string name="stats_reset_confirm">هل تريد مسح جميع إحصائيات الاستماع المحلية؟</string>
     <string name="backup_title">النسخ الاحتياطي والاستعادة</string>
-    <string name="backup_desc">احفظ أو استعد قوائم التشغيل والمفضلة والمواقع والمخفية ومعادل الصوت والراديو.</string>
+    <string name="backup_desc">احفظ أو استعد قوائم التشغيل والمفضلة والمواقع والمخفية ومعادل الصوت والراديو والمنبه واتصال NAS. يتم العثور على المقاطع في هاتف آخر أيضًا. لا يتم حفظ كلمة مرور NAS.</string>
     <string name="backup_export">تصدير النسخة</string>
     <string name="backup_import">استعادة النسخة</string>
     <string name="backup_export_ok">تم حفظ النسخة الاحتياطية</string>
     <string name="backup_export_fail">تعذر حفظ ملف النسخة الاحتياطية</string>
     <string name="backup_import_ok">تمت الاستعادة بنجاح</string>
+    <string name="backup_import_missing">تمت الاستعادة. مقاطع غير موجودة على هذا الهاتف: %1$d. انسخها إلى الهاتف ثم أعد الاستعادة.</string>
     <string name="backup_import_invalid">ملف نسخة احتياطية غير صالح</string>
     <string name="backup_import_fail">تعذرت قراءة ملف النسخة الاحتياطية</string>
     <string name="onboard_1_title">موسيقى حسب المزاج</string>

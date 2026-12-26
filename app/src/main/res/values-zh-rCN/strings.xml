@@ -61,7 +61,7 @@
     <string name="album_art">专辑封面</string>
     <string name="invite_text1">嗨！试试 SquarePlayer —— 点击彩色心情方块即可播放契合当下氛围的音乐。🎵</string>
     <string name="invite_text2">在此下载（Android）：</string>
-    <string name="invite_text3">已在 Google Play 上架。</string>
+    <string name="invite_text3">在页面上点按 .apk 文件，下载后打开，并为浏览器或“文件”允许“安装未知应用”。</string>
     <string name="invite_subject">SquarePlayer 邀请</string>
     <string name="invite_friend">邀请好友</string>
     <string name="perm_welcome">欢迎使用 SquarePlayer</string>
@@ -296,7 +296,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">启用 Samba share 并使用 homeassistant.local / media。</string>
     <string name="help_update_title">更新与邀请</string>
-    <string name="help_update_body">• 更新通过 Google Play 自动推送。\n• 点击邀请可分享 SquarePlayer 链接。</string>
+    <string name="help_update_body">• 有新版本时，应用会自动提示更新。Android 会要求允许从此来源安装。\n• 点击邀请可向朋友发送下载链接。</string>
     <string name="help_trouble_title">故障排除</string>
     <string name="help_trouble_body">检查 NAS 的 IP 和 SMB 2/3 设置；如方块为空请点击分析。</string>
     <string name="send_music">发送音乐</string>
@@ -437,12 +437,12 @@
     <string name="help_playback_title">过渡与音量</string>
     <string name="help_playback_body">在 ⚙ 设置 中调整。</string>
     <string name="support_title">支持开发</string>
-    <string name="support_card_desc">SquarePlayer 免费、无广告且尊重隐私。如果喜欢，可以通过自愿捐赠或评分支持开发。</string>
+    <string name="support_card_desc">SquarePlayer 免费、无广告且尊重隐私。如果喜欢，可以通过自愿捐赠或分享支持开发。</string>
     <string name="support_button">捐赠</string>
     <string name="support_dialog_title">支持 SquarePlayer</string>
     <string name="support_dialog_body">感谢使用 SquarePlayer！每一份自愿支持都将帮助我们持续改进并带来新功能。</string>
     <string name="support_voluntary_note">捐赠完全自愿，将在浏览器中打开。所有功能对所有用户保持免费。</string>
-    <string name="support_url_not_configured">开发者尚未在此版本中配置捐赠链接。您仍可通过分享或评分支持我们！</string>
+    <string name="support_url_not_configured">开发者尚未在此版本中配置捐赠链接。您仍可通过分享支持我们！</string>
     <string name="support_open_page">打开支持页面</string>
     <string name="support_open_failed">无法打开链接。</string>
     <string name="support_rate">前往 Play 评分</string>
@@ -480,12 +480,13 @@
     <string name="stats_reset">重置统计</string>
     <string name="stats_reset_confirm">清除所有本地收听统计和心情热力图？</string>
     <string name="backup_title">备份与恢复</string>
-    <string name="backup_desc">保存或恢复歌单、收藏、方格位置、隐藏项目、均衡器和收藏电台。</string>
+    <string name="backup_desc">保存或恢复歌单、收藏、方格位置、隐藏项目、均衡器、收藏电台、闹钟和 NAS 连接。换手机后也能找到相同的歌曲。NAS 密码不会保存。</string>
     <string name="backup_export">导出备份</string>
     <string name="backup_import">恢复备份</string>
     <string name="backup_export_ok">备份已保存</string>
     <string name="backup_export_fail">无法保存备份文件</string>
     <string name="backup_import_ok">备份已恢复</string>
+    <string name="backup_import_missing">备份已恢复。此手机上缺少的歌曲：%1$d。请将它们复制到手机后重新恢复。</string>
     <string name="backup_import_invalid">无效或不支持的备份文件</string>
     <string name="backup_import_fail">无法读取备份文件</string>
     <string name="onboard_1_title">按心情选歌</string>

@@ -69,6 +69,8 @@ fun LyricsView(state: PlayerUiState, onSeek: (Long) -> Unit, modifier: Modifier 
 
     LaunchedEffect(mediaId, folder, version, state.title, state.artist) {
         localChecked = false
+        // Předchozí stahování mohlo být přerušeno (např. mezitím dorazil text z tagu)
+        fetching = false
         val found = mediaId?.let { repo.load(it, trackIdOf(it), state.title, state.artist) }
         loaded = found
         localChecked = true

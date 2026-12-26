@@ -90,6 +90,40 @@ jobs:
           echo "path=${OUT}" >> "$GITHUB_OUTPUT"
           ls -la dist
 
+      # Pojistka: hotové balíčky mají správná oprávnění, texty a podpis (jinak se nic nevydá)
+      - name: Kontrola APK
+        shell: bash
+        run: |
+          APK="${{ steps.apk.outputs.path }}"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          fail() { echo "::error::$1"; exit 1; }
+
+          "$BT/aapt2" dump badging "$APK" > badging.txt
+          grep -E "^(package|minSdk|sdkVersion|targetSdk|uses-permission|native-code)" badging.txt
+          grep -q "^package: name='cz.musicsquare' versionCode='${GITHUB_RUN_NUMBER}'" badging.txt || fail "Špatný název balíčku nebo versionCode"
+          grep -q "native-code: 'arm64-v8a'" badging.txt || fail "Chybí knihovny arm64-v8a"
+          for P in REQUEST_INSTALL_PACKAGES USE_EXACT_ALARM READ_MEDIA_AUDIO FOREGROUND_SERVICE_MEDIA_PLAYBACK; do
+            grep -q "name='android.permission.$P'" badging.txt || fail "Ve verzi z GitHubu chybí oprávnění $P"
+          done
+
+          "$BT/aapt2" dump resources "$APK" > resources.txt
+          for T in help_update_body invite_text3; do
+            sed "/string\\/$T/,/resource /!d" resources.txt > text.txt
+            [ -s text.txt ] || fail "Text $T v APK nenalezen"
+            if grep -q "Google Play" text.txt; then fail "Text $T ve verzi z GitHubu mluví o Google Play"; fi
+          done
+
+          "$BT/apksigner" verify --print-certs "$APK" | tee cert.txt
+          if [ -z "${SIGNING_KEYSTORE_PATH:-}" ]; then
+            WANT=$(keytool -exportcert -keystore app/ci-debug.keystore -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+            grep -qi "$WANT" cert.txt || fail "APK je podepsané jiným klíčem, telefon by aktualizaci odmítl"
+          fi
+
+          PLAY=$(find app/build/intermediates -path '*playRelease*' -name AndroidManifest.xml | grep merged_manifest/ | head -n 1)
+          [ -n "$PLAY" ] || fail "Manifest verze pro Google Play nenalezen"
+          if grep -E 'android:name="android.permission.(REQUEST_INSTALL_PACKAGES|USE_EXACT_ALARM)"' "$PLAY"; then fail "Verze pro Google Play má zakázané oprávnění"; fi
+          echo "Kontrola APK v pořádku."
+
       - name: Uložení APK jako artefakt
         uses: actions/upload-artifact@v4
         with:

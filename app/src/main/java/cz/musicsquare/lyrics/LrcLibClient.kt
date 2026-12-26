@@ -83,7 +83,8 @@ object LrcLibClient {
             requestMethod = "GET"
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
-            instanceFollowRedirects = false
+            // Přesměrování jen v rámci HTTPS (HttpURLConnection protokol nikdy nemění)
+            instanceFollowRedirects = true
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Accept", "application/json")
         }
