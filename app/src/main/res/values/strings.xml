@@ -288,7 +288,7 @@
     <string name="help_square_title">Mood and Character squares</string>
     <string name="help_square_body">• The Mood square has exciting, joyful, passionate and calm music in its corners.\n• The Character square separates fast and slow, soft and hard music.\n• Genres is a square where each genre (rock, pop, electronic, hip-hop, jazz, classical) has its own coloured edge and slice. Genres with no tracks are left out. Calmer tracks sit near the centre, more energetic ones at the edge. The genre comes from the file tag, otherwise it is estimated from the sound.\n• Tap or drag your finger across the square to play the tracks that match that spot best.\n• Glowing dots are your tracks. An empty square means the analysis has not run yet.\n• In the ⋮ menu you can use your own picture instead of the colours; Reset colours brings them back.\n• Disagree with a placement? The shapes icon (in the full player for a track, on an album page for the whole album) lets you choose the genre, Mood corner and Character side yourself.</string>
     <string name="help_library_title">Library</string>
-    <string name="help_library_body">• Tabs Tracks, Playlists, Albums, Artists, Folders, Genres, Areas and NAS.\n• The search at the top looks through titles, artists and albums.\n• Track sorting can be combined (e.g. artist, then album).\n• Tap a track to play the whole list from it. The ⋮ button next to a track (or holding it) offers Play next, Add to queue, Favourites and playlists.</string>
+    <string name="help_library_body">• Tabs Tracks, Playlists, Albums, Artists, Folders, Genres, Areas and NAS.\n• Playlists also has lists that build themselves: Most played, Not played for a while (30 days) and Recently added.\n• The search at the top looks through titles, artists and albums.\n• Track sorting can be combined (e.g. artist, then album).\n• Tap a track to play the whole list from it. The ⋮ button next to a track (or holding it) offers Play next, Add to queue, Favourites and playlists.</string>
     <string name="help_player_title">Player</string>
     <string name="help_player_body">• Tap the bar at the bottom to open the full player.\n• Shuffle, repeat and seeking are below the cover.\n• Sleep timer (bed icon): music fades out and stops after 15–90 minutes or at the end of the track.\n• The app remembers your queue and position. After restarting just press play; it also works from headphones or the car.\n• A track stored on the phone can be deleted (the system asks first).\n• Send (arrow icon): send the track from the full player, or a whole album from its page, to another phone. See Sending music to friends.\n• The eye (next to the bin) hides a track, e.g. a podcast or recording that is not music. Hide a folder with the eye on its Library page. Bring it back in ⚙ Settings → Hidden.\n• Below the controls are the heart (Favourites), add to playlist, the queue and lyrics.</string>
     <string name="help_radio_title">Radio</string>
@@ -302,7 +302,7 @@
     <string name="help_update_title">Updates and inviting friends</string>
     <string name="help_update_body">• When a new version is out, the app offers the update itself. Android asks you to allow installs from this source.\n• The Invite button in the Library sends friends a download link.</string>
     <string name="help_trouble_title">When something does not work</string>
-    <string name="help_trouble_body">• NAS unreachable: is the phone on the same network? Try the IP address instead of the name, turn off any VPN on the phone, check that SMB 2/3 is enabled on the NAS.\n• Wrong user name or password: try the same details from a computer. Synology needs a user with read permission for that folder.\n• WMA files from a NAS do not play yet; from the phone they do.\n• A radio station does not play: it may be temporarily offline, try another one.\n• No dots in the square: tap Analyse in the Library and let the analysis finish.</string>
+    <string name="help_trouble_body">• NAS unreachable: is the phone on the same network? Try the IP address instead of the name, turn off any VPN on the phone, check that SMB 2/3 is enabled on the NAS.\n• Wrong user name or password: try the same details from a computer. Synology needs a user with read permission for that folder.\n• WMA files from a NAS start after a moment: the app downloads and converts them first.\n• A radio station does not play: it may be temporarily offline, try another one.\n• No dots in the square: tap Analyse in the Library and let the analysis finish.</string>
     <string name="send_music">Send music</string>
     <string name="send_track">Send track</string>
     <string name="send_album">Send album</string>
@@ -405,6 +405,10 @@
     <string name="playlist_delete_q">Delete playlist %1$s?</string>
     <string name="playlist_delete_desc">Only the list is deleted. The music stays on your phone.</string>
     <string name="playlists_help">Add tracks with the ⋮ button next to a track (or hold the track), whole albums with the playlist icon on the album page.</string>
+    <string name="smart_most_played">Most played</string>
+    <string name="smart_long_unplayed">Not played for a while</string>
+    <string name="smart_recently_added">Recently added</string>
+    <string name="smart_empty">Nothing here yet. The list fills up by itself as you listen.</string>
     <string name="move_up">Move up</string>
     <string name="queue">Queue</string>
     <string name="queue_help">Tap a track to play it now, ↑ moves it earlier, ✕ removes it.</string>
@@ -489,13 +493,13 @@
     <string name="stats_reset">Reset statistics</string>
     <string name="stats_reset_confirm">Clear all local listening statistics and your mood heatmap?</string>
     <string name="backup_title">Backup &amp; restore</string>
-    <string name="backup_desc">Save or restore playlists, favorites, square placements, hidden items, equalizer presets, favorite radios, the alarm and the NAS connection. Songs are matched on another phone too. The NAS password is not saved.</string>
+    <string name="backup_desc">Save or restore playlists, favorites, square placements, hidden items, equalizer presets, favorite radios, the alarm, listening statistics and the NAS connection. Songs are matched on another phone too. The NAS password is not saved.</string>
     <string name="backup_export">Export backup</string>
     <string name="backup_import">Restore backup</string>
     <string name="backup_export_ok">Backup saved</string>
     <string name="backup_export_fail">Could not save backup file</string>
     <string name="backup_import_ok">Backup restored</string>
-    <string name="backup_import_missing">Backup restored. Tracks not found on this phone: %1$d. Copy them to the phone and restore again.</string>
+    <string name="backup_import_missing">Backup restored. Tracks not found on this phone: %1$d. They will join the playlists once you copy them to the phone and tap ↻ in the Library.</string>
     <string name="backup_import_invalid">Invalid or unsupported backup file</string>
     <string name="backup_import_fail">Could not read backup file</string>
     <string name="onboard_1_title">Music by mood</string>

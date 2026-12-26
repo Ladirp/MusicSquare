@@ -293,7 +293,7 @@
     <string name="help_square_title">Čtverce Nálada a Charakter</string>
     <string name="help_square_body">• Čtverec Nálada má v rozích hudbu vzrušující, radostnou, vášnivou a klidnou.\n• Čtverec Charakter rozlišuje hudbu rychlou a pomalou, jemnou a tvrdou.\n• Žánry jsou čtverec, kde každý žánr (rock, pop, elektronická, hip-hop, jazz, klasická) má svou barevnou hranu a výseč. Žánry, ve kterých nemáte žádnou skladbu, se nezobrazí. U středu jsou klidnější, u okraje energičtější skladby. Žánr se bere ze štítku souboru, jinak se odhadne ze zvuku.\n• Klepněte nebo táhněte prstem po čtverci: přehraje se fronta skladeb, které zvolenému místu odpovídají nejvíc.\n• Svítící body jsou vaše skladby. Když čtverec zeje prázdnotou, rozbor ještě neproběhl.\n• V nabídce ⋮ si můžete místo barev dát vlastní obrázek, tlačítkem Vrátit barvy se vrátíte zpět.\n• Nesouhlasíte se zařazením? Ikona tvarů (ve velkém přehrávači u skladby, na stránce alba u celého alba) umožní ručně zvolit žánr, roh Nálady a stranu Charakteru.</string>
     <string name="help_library_title">Knihovna</string>
-    <string name="help_library_body">• Záložky Skladby, Playlisty, Alba, Interpreti, Složky, Žánry, Oblasti a NAS.\n• Hledání nahoře prohledává názvy, interprety i alba.\n• U skladeb lze řazení kombinovat (např. interpret, pak album).\n• Ťuknutím na skladbu se přehraje celý seznam od ní. Tlačítko ⋮ vedle skladby (nebo její podržení) nabídne Hrát další, Přidat do fronty, Oblíbené a playlisty.</string>
+    <string name="help_library_body">• Záložky Skladby, Playlisty, Alba, Interpreti, Složky, Žánry, Oblasti a NAS.\n• V Playlistech jsou i seznamy, které se skládají samy: Nejhranější, Dlouho nehrané (30 dní) a Nově přidané.\n• Hledání nahoře prohledává názvy, interprety i alba.\n• U skladeb lze řazení kombinovat (např. interpret, pak album).\n• Ťuknutím na skladbu se přehraje celý seznam od ní. Tlačítko ⋮ vedle skladby (nebo její podržení) nabídne Hrát další, Přidat do fronty, Oblíbené a playlisty.</string>
     <string name="help_player_title">Přehrávač</string>
     <string name="help_player_body">• Ťuknutím na lištu dole otevřete velký přehrávač.\n• Náhodné pořadí, opakování a posun v skladbě najdete pod obalem.\n• Časovač vypnutí (ikona postele): hudba se po 15–90 minutách nebo na konci skladby ztiší a zastaví.\n• Aplikace si pamatuje frontu a místo, kde jste skončili. Po novém spuštění stačí stisknout přehrát, funguje to i ze sluchátek nebo z auta.\n• Skladbu z telefonu lze i smazat (systém se nejprve zeptá).\n• Poslat (ikona šipky): skladbu z velkého přehrávače nebo celé album z jeho stránky pošlete jinému telefonu. Podrobnosti v části Posílání hudby kamarádům.\n• Oko (vedle koše) skladbu skryje, třeba podcast nebo nahrávku, která není hudba. Složku skryjete okem na její stránce v Knihovně. Vrátit jde v ⚙ Nastavení → Skryté.\n• Pod ovládáním je srdíčko (Oblíbené), přidání do playlistu, fronta a text písně.</string>
     <string name="help_radio_title">Rádia</string>
@@ -307,7 +307,7 @@
     <string name="help_update_title">Aktualizace a pozvání přátel</string>
     <string name="help_update_body">• Když vyjde nová verze, aplikace sama nabídne aktualizaci. Android se zeptá na povolení instalace z tohoto zdroje.\n• Tlačítkem Pozvat v Knihovně pošlete přátelům odkaz ke stažení.</string>
     <string name="help_trouble_title">Když něco nefunguje</string>
-    <string name="help_trouble_body">• NAS není dostupný: je telefon ve stejné síti? Zkuste IP adresu místo názvu, vypněte VPN v telefonu, ověřte zapnuté SMB 2/3 na NAS.\n• Špatné jméno nebo heslo: zkuste se stejnými údaji přihlásit z počítače. U Synology bývá potřeba uživatel s právem čtení dané složky.\n• Skladby WMA z NAS zatím nehrají, z telefonu ano.\n• Rádio nehraje: stanice může být dočasně mimo provoz, zkuste jinou.\n• Ve čtverci nejsou body: v Knihovně ťukněte na Analyzovat a nechte rozbor doběhnout.</string>
+    <string name="help_trouble_body">• NAS není dostupný: je telefon ve stejné síti? Zkuste IP adresu místo názvu, vypněte VPN v telefonu, ověřte zapnuté SMB 2/3 na NAS.\n• Špatné jméno nebo heslo: zkuste se stejnými údaji přihlásit z počítače. U Synology bývá potřeba uživatel s právem čtení dané složky.\n• Skladby WMA z NAS začnou hrát až po chvíli, aplikace je nejdřív stáhne a převede.\n• Rádio nehraje: stanice může být dočasně mimo provoz, zkuste jinou.\n• Ve čtverci nejsou body: v Knihovně ťukněte na Analyzovat a nechte rozbor doběhnout.</string>
     <string name="send_music">Poslat hudbu</string>
     <string name="send_track">Poslat skladbu</string>
     <string name="send_album">Poslat album</string>
@@ -410,6 +410,10 @@
     <string name="playlist_delete_q">Smazat playlist %1$s?</string>
     <string name="playlist_delete_desc">Smaže se jen seznam, hudba v telefonu zůstane.</string>
     <string name="playlists_help">Skladby přidáte tlačítkem ⋮ vedle skladby (nebo podržením skladby), celá alba ikonou playlistu na stránce alba.</string>
+    <string name="smart_most_played">Nejhranější</string>
+    <string name="smart_long_unplayed">Dlouho nehrané</string>
+    <string name="smart_recently_added">Nově přidané</string>
+    <string name="smart_empty">Zatím tu nic není. Seznam se plní sám podle poslechu.</string>
     <string name="move_up">Posunout výš</string>
     <string name="queue">Fronta</string>
     <string name="queue_help">Ťuknutím skladbu hned přehrajete, ↑ ji posune dřív, ✕ ji odebere.</string>
@@ -494,13 +498,13 @@
     <string name="stats_reset">Smazat statistiky</string>
     <string name="stats_reset_confirm">Smazat všechny lokální statistiky poslechu a mapu nálad?</string>
     <string name="backup_title">Záloha a obnovení</string>
-    <string name="backup_desc">Uložte nebo obnovte playlisty, oblíbené, ruční umístění ve čtverci, skryté položky, ekvalizér, oblíbená rádia, budík a připojení k NAS. Skladby se dohledají i v jiném telefonu. Heslo k NAS se neukládá.</string>
+    <string name="backup_desc">Uložte nebo obnovte playlisty, oblíbené, ruční umístění ve čtverci, skryté položky, ekvalizér, oblíbená rádia, budík, statistiky poslechu a připojení k NAS. Skladby se dohledají i v jiném telefonu. Heslo k NAS se neukládá.</string>
     <string name="backup_export">Uložit zálohu</string>
     <string name="backup_import">Obnovit ze zálohy</string>
     <string name="backup_export_ok">Záloha byla uložena</string>
     <string name="backup_export_fail">Zálohu se nepodařilo uložit</string>
     <string name="backup_import_ok">Záloha byla obnovena</string>
-    <string name="backup_import_missing">Záloha byla obnovena. Skladby, které v telefonu chybí: %1$d. Nahrajte je do telefonu a obnovte zálohu znovu.</string>
+    <string name="backup_import_missing">Záloha byla obnovena. Skladby, které v telefonu chybí: %1$d. Až je do telefonu nahrajete a v Knihovně ťuknete na ↻, samy se doplní.</string>
     <string name="backup_import_invalid">Neplatný nebo nepodporovaný soubor zálohy</string>
     <string name="backup_import_fail">Soubor zálohy se nepodařilo přečíst</string>
     <string name="onboard_1_title">Hudba podle nálady</string>

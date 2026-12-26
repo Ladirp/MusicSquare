@@ -38,6 +38,8 @@ class LibraryScanWorker(
         } catch (se: SecurityException) {
             return Result.failure()
         }
+        // Nově nalezené skladby připojit k playlistům, které na ně čekají (záloha z jiného telefonu)
+        runCatching { container.trackLinks.sync() }
 
         val pending = repo.getUnanalyzed()
         val total = pending.size

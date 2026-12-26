@@ -2,12 +2,15 @@ package cz.musicsquare.compat
 
 import android.content.Context
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import android.util.Log
+import cz.musicsquare.nas.NasClient
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
 import java.io.File
+import java.io.InterruptedIOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -17,12 +20,17 @@ import java.util.concurrent.TimeUnit
  * ExoPlayer neumí otevřít kontejner ASF (.wma). Proto WMA soubor jednorázově převedeme
  * pomocí LibVLC na nekomprimovaný WAV v mezipaměti aplikace a ten pak přehraje ExoPlayer
  * – včetně ekvalizéru, ovládání na zamčené obrazovce, Bluetooth i Android Auto.
+ * Soubor z NAS (smb://) se nejdřív celý stáhne do mezipaměti, po převodu se stažená kopie smaže.
  * Převod běží rychleji než v reálném čase a výsledek se ukládá (LRU, max. [MAX_CACHE_BYTES]).
  */
-class WmaTranscoder(context: Context) {
+class WmaTranscoder(context: Context, private val nas: NasClient) {
 
     private val appContext = context.applicationContext
-    private val cacheDir = File(appContext.cacheDir, "wma").apply { mkdirs() }
+    private val cacheDir = File(appContext.cacheDir, "wma").apply {
+        mkdirs()
+        // Zbytky po převodu přerušeném ukončením aplikace
+        listFiles { f -> f.name.endsWith(".part.wav") || f.name.endsWith(DOWNLOAD_EXT) }?.forEach { it.delete() }
+    }
     private val lock = Any()
 
     private val libVlc: LibVLC by lazy {
@@ -31,7 +39,7 @@ class WmaTranscoder(context: Context) {
 
     /** Je soubor na této URI ve formátu WMA? */
     fun isWma(uri: Uri, mimeHint: String? = null): Boolean {
-        if (uri.scheme == "file") return uri.path?.endsWith(".wma", ignoreCase = true) == true
+        if (uri.scheme == "file" || uri.scheme == NasClient.SCHEME) return uri.path?.endsWith(".wma", ignoreCase = true) == true
         if (uri.scheme != "content") return false
         val mime = (mimeHint ?: runCatching { appContext.contentResolver.getType(uri) }.getOrNull())
             ?.lowercase().orEmpty()
@@ -57,8 +65,19 @@ class WmaTranscoder(context: Context) {
         val tmp = File(cacheDir, "$key.part.wav")
         tmp.delete()
 
-        val pfd = runCatching { appContext.contentResolver.openFileDescriptor(uri, "r") }.getOrNull()
-            ?: return@synchronized null
+        val download = if (uri.scheme == NasClient.SCHEME) File(cacheDir, key + DOWNLOAD_EXT) else null
+        val pfd = try {
+            if (download != null) {
+                downloadFromNas(uri, download)
+                ParcelFileDescriptor.open(download, ParcelFileDescriptor.MODE_READ_ONLY)
+            } else {
+                appContext.contentResolver.openFileDescriptor(uri, "r")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Soubor WMA nejde otevřít: $uri", e)
+            download?.delete()
+            null
+        } ?: return@synchronized null
         var media: Media? = null
         var player: MediaPlayer? = null
         try {
@@ -107,12 +126,36 @@ class WmaTranscoder(context: Context) {
             runCatching { player?.release() }
             runCatching { media?.release() }
             runCatching { pfd.close() }
+            download?.delete()
+        }
+    }
+
+    private fun downloadFromNas(uri: Uri, target: File) {
+        val src = nas.openFile(NasClient.pathOf(uri))
+        try {
+            target.outputStream().use { out ->
+                val buf = ByteArray(256 * 1024)
+                var pos = 0L
+                while (true) {
+                    // Uživatel mezitím přeskočil na jinou skladbu
+                    if (Thread.currentThread().isInterrupted) throw InterruptedIOException()
+                    val n = src.read(buf, pos, 0, buf.size)
+                    if (n <= 0) break
+                    out.write(buf, 0, n)
+                    pos += n
+                }
+            }
+        } finally {
+            runCatching { src.close() }
         }
     }
 
     private fun cacheKey(uri: Uri): String {
         // Klíč zahrnuje i velikost souboru – když se soubor změní, převede se znovu.
-        val size = runCatching {
+        val size = if (uri.scheme == NasClient.SCHEME) runCatching {
+            val f = nas.openFile(NasClient.pathOf(uri))
+            try { f.fileInformation.standardInformation.endOfFile } finally { f.close() }
+        }.getOrNull() ?: 0L else runCatching {
             appContext.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         }.getOrNull() ?: 0L
@@ -131,6 +174,7 @@ class WmaTranscoder(context: Context) {
     }
 
     companion object {
+        private const val DOWNLOAD_EXT = ".download.wma"
         private const val TAG = "WmaTranscoder"
         private const val MIN_VALID_BYTES = 4_096L
         private const val CONVERT_TIMEOUT_MIN = 5L

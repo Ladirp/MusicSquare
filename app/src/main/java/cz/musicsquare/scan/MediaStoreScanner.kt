@@ -22,6 +22,16 @@ class MediaStoreScanner(private val context: Context) {
             arrayOf(MIN_DURATION_MS.toString()),
         )
 
+    /** Čísla skladeb seřazená od naposledy přidané do telefonu. */
+    fun recentlyAddedIds(): List<Long> = buildList {
+        context.contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Audio.Media._ID),
+            "${MediaStore.Audio.Media.IS_MUSIC} != 0", null,
+            "${MediaStore.Audio.Media.DATE_ADDED} DESC, ${MediaStore.Audio.Media._ID} DESC",
+        )?.use { c -> while (c.moveToNext()) add(c.getLong(0)) }
+    }
+
     private fun queryAudio(selection: String, args: Array<String>): List<TrackEntity> {
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,

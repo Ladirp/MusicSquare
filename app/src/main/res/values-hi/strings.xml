@@ -403,6 +403,10 @@
     <string name="playlist_delete_q">प्लेलिस्ट %1$s हटाएँ?</string>
     <string name="playlist_delete_desc">केवल सूची हटेगी, फ़ाइलें सुरक्षित रहेंगी।</string>
     <string name="playlists_help">⋮ मेनू से गाने या एल्बम जोड़ें।</string>
+    <string name="smart_most_played">सबसे ज़्यादा सुने गए</string>
+    <string name="smart_long_unplayed">लंबे समय से नहीं सुने</string>
+    <string name="smart_recently_added">हाल में जोड़े गए</string>
+    <string name="smart_empty">अभी यहाँ कुछ नहीं है। सुनने के साथ सूची अपने आप भरती है।</string>
     <string name="move_up">ऊपर ले जाएँ</string>
     <string name="queue">कतार</string>
     <string name="queue_help">चलाने के लिए टैप करें, ↑ ऊपर, ✕ हटाएँ।</string>
@@ -483,13 +487,13 @@
     <string name="stats_reset">आँकड़े रीसेट करें</string>
     <string name="stats_reset_confirm">क्या सभी स्थानीय सुनने के आँकड़े हटाना चाहते हैं?</string>
     <string name="backup_title">बैकअप और रीस्टोर</string>
-    <string name="backup_desc">प्लेलिस्ट, पसंदीदा, स्थान, छिपी वस्तुएँ, इक्वलाइज़र, पसंदीदा रेडियो, अलार्म और NAS कनेक्शन सहेजें या पुनर्स्थापित करें। गाने दूसरे फ़ोन पर भी ढूँढ लिए जाते हैं। NAS पासवर्ड सहेजा नहीं जाता।</string>
+    <string name="backup_desc">प्लेलिस्ट, पसंदीदा, स्थान, छिपी वस्तुएँ, इक्वलाइज़र, पसंदीदा रेडियो, अलार्म, सुनने के आँकड़े और NAS कनेक्शन सहेजें या पुनर्स्थापित करें। गाने दूसरे फ़ोन पर भी ढूँढ लिए जाते हैं। NAS पासवर्ड सहेजा नहीं जाता।</string>
     <string name="backup_export">बैकअप सहेजें</string>
     <string name="backup_import">बैकअप रीस्टोर करें</string>
     <string name="backup_export_ok">बैकअप सहेजा गया</string>
     <string name="backup_export_fail">बैकअप फ़ाइल सहेजी नहीं जा सकी</string>
     <string name="backup_import_ok">बैकअप पुनर्स्थापित हो गया</string>
-    <string name="backup_import_missing">बैकअप पुनर्स्थापित हो गया। इस फ़ोन पर नहीं मिले गाने: %1$d। उन्हें फ़ोन पर कॉपी करके फिर से पुनर्स्थापित करें।</string>
+    <string name="backup_import_missing">बैकअप पुनर्स्थापित हो गया। इस फ़ोन पर नहीं मिले गाने: %1$d। उन्हें फ़ोन पर कॉपी करके लाइब्रेरी में ↻ पर टैप करने पर वे अपने आप जुड़ जाएँगे।</string>
     <string name="backup_import_invalid">अमान्य बैकअप फ़ाइल</string>
     <string name="backup_import_fail">बैकअप फ़ाइल पढ़ी नहीं जा सकी</string>
     <string name="onboard_1_title">मूड के अनुसार संगीत</string>

@@ -41,14 +41,15 @@ class NasSettings(context: Context) {
     private fun load(): NasConfig? {
         val host = prefs.getString("host", null)?.takeIf { it.isNotBlank() } ?: return null
         val share = prefs.getString("share", null)?.takeIf { it.isNotBlank() } ?: return null
-        val password = prefs.getString("password", null)?.let { runCatching { decrypt(it) }.getOrNull() }.orEmpty()
+        // Klíč k heslu zůstává v původním telefonu: po obnově zálohy Androidu heslo přečíst nejde
+        val password = prefs.getString("password", null)?.let { runCatching { decrypt(it) }.getOrNull() ?: UNREADABLE }.orEmpty()
         return NasConfig(
             host = host,
             share = share,
             user = prefs.getString("user", "").orEmpty(),
-            password = password,
+            password = if (password == UNREADABLE) "" else password,
             domain = prefs.getString("domain", "").orEmpty(),
-            needsPassword = prefs.getBoolean("needsPassword", false),
+            needsPassword = password == UNREADABLE || prefs.getBoolean("needsPassword", false),
         )
     }
 
@@ -100,6 +101,7 @@ class NasSettings(context: Context) {
     private fun b64(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
 
     private companion object {
+        const val UNREADABLE = "\u0000"
         const val KEY_ALIAS = "squareplayer_nas"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
     }

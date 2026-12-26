@@ -400,6 +400,10 @@
     <string name="playlist_delete_q">プレイリスト %1$s を削除しますか？</string>
     <string name="playlist_delete_desc">リストのみ削除され、曲ファイルは残ります。</string>
     <string name="playlists_help">⋮メニューから曲やアルバムを追加できます。</string>
+    <string name="smart_most_played">よく聴く曲</string>
+    <string name="smart_long_unplayed">しばらく聴いていない曲</string>
+    <string name="smart_recently_added">最近追加した曲</string>
+    <string name="smart_empty">まだ何もありません。聴くと自動で増えていきます。</string>
     <string name="move_up">上へ移動</string>
     <string name="queue">キュー</string>
     <string name="queue_help">タップで再生、↑で上へ、✕で削除。</string>
@@ -480,13 +484,13 @@
     <string name="stats_reset">統計をリセット</string>
     <string name="stats_reset_confirm">ローカルの再生統計とムードマップを削除しますか？</string>
     <string name="backup_title">バックアップと復元</string>
-    <string name="backup_desc">プレイリスト、お気に入り、配置、非表示項目、イコライザー、お気に入りラジオ、アラーム、NAS接続を保存・復元。別の端末でも同じ曲を探します。NASのパスワードは保存されません。</string>
+    <string name="backup_desc">プレイリスト、お気に入り、配置、非表示項目、イコライザー、お気に入りラジオ、アラーム、再生統計、NAS接続を保存・復元。別の端末でも同じ曲を探します。NASのパスワードは保存されません。</string>
     <string name="backup_export">エクスポート</string>
     <string name="backup_import">復元</string>
     <string name="backup_export_ok">バックアップを保存しました</string>
     <string name="backup_export_fail">バックアップを保存できませんでした</string>
     <string name="backup_import_ok">バックアップを復元しました</string>
-    <string name="backup_import_missing">バックアップを復元しました。この端末にない曲：%1$d。端末にコピーしてからもう一度復元してください。</string>
+    <string name="backup_import_missing">バックアップを復元しました。この端末にない曲：%1$d。端末にコピーしてライブラリの ↻ をタップすると、自動で追加されます。</string>
     <string name="backup_import_invalid">無効なバックアップファイルです</string>
     <string name="backup_import_fail">バックアップを読み込めませんでした</string>
     <string name="onboard_1_title">気分で音楽を選ぶ</string>

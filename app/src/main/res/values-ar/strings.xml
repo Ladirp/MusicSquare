@@ -415,6 +415,10 @@
     <string name="playlist_delete_q">حذف القائمة %1$s؟</string>
     <string name="playlist_delete_desc">تُحذف القائمة فقط وتبقى الملفات.</string>
     <string name="playlists_help">أضف مقاطع عبر القائمة ⋮ أو ألبومات كاملة.</string>
+    <string name="smart_most_played">الأكثر تشغيلًا</string>
+    <string name="smart_long_unplayed">لم تُشغَّل منذ مدة</string>
+    <string name="smart_recently_added">أضيفت مؤخرًا</string>
+    <string name="smart_empty">لا شيء هنا بعد. تمتلئ القائمة تلقائيًا أثناء الاستماع.</string>
     <string name="move_up">نقل للأعلى</string>
     <string name="queue">قائمة الانتظار</string>
     <string name="queue_help">اضغط للتشغيل، ↑ للأعلى، ✕ للإزالة.</string>
@@ -495,13 +499,13 @@
     <string name="stats_reset">إعادة تعيين الإحصائيات</string>
     <string name="stats_reset_confirm">هل تريد مسح جميع إحصائيات الاستماع المحلية؟</string>
     <string name="backup_title">النسخ الاحتياطي والاستعادة</string>
-    <string name="backup_desc">احفظ أو استعد قوائم التشغيل والمفضلة والمواقع والمخفية ومعادل الصوت والراديو والمنبه واتصال NAS. يتم العثور على المقاطع في هاتف آخر أيضًا. لا يتم حفظ كلمة مرور NAS.</string>
+    <string name="backup_desc">احفظ أو استعد قوائم التشغيل والمفضلة والمواقع والمخفية ومعادل الصوت والراديو والمنبه وإحصاءات الاستماع واتصال NAS. يتم العثور على المقاطع في هاتف آخر أيضًا. لا يتم حفظ كلمة مرور NAS.</string>
     <string name="backup_export">تصدير النسخة</string>
     <string name="backup_import">استعادة النسخة</string>
     <string name="backup_export_ok">تم حفظ النسخة الاحتياطية</string>
     <string name="backup_export_fail">تعذر حفظ ملف النسخة الاحتياطية</string>
     <string name="backup_import_ok">تمت الاستعادة بنجاح</string>
-    <string name="backup_import_missing">تمت الاستعادة. مقاطع غير موجودة على هذا الهاتف: %1$d. انسخها إلى الهاتف ثم أعد الاستعادة.</string>
+    <string name="backup_import_missing">تمت الاستعادة. مقاطع غير موجودة على هذا الهاتف: %1$d. ستُضاف تلقائيًا بعد نسخها إلى الهاتف والضغط على ↻ في المكتبة.</string>
     <string name="backup_import_invalid">ملف نسخة احتياطية غير صالح</string>
     <string name="backup_import_fail">تعذرت قراءة ملف النسخة الاحتياطية</string>
     <string name="onboard_1_title">موسيقى حسب المزاج</string>

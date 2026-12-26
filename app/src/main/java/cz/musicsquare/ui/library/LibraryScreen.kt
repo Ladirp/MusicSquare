@@ -11,6 +11,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.NewReleases
+import cz.musicsquare.data.SmartPlaylist
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
@@ -283,7 +287,13 @@ fun LibraryScreen(
     val genres = remember(tracks) { groupGenres(tracks) }
     val container = cz.musicsquare.ui.components.rememberContainer()
     val playlistState by container.playlistStore.state.collectAsState()
-    val playlists = remember(tracks, playlistState) { groupPlaylists(tracks, playlistState) }
+    val stats by container.statsStore.state.collectAsState()
+    val addedOrder by androidx.compose.runtime.produceState(emptyList<Long>(), allCount) {
+        value = runCatching { container.trackRepository.recentlyAddedIds() }.getOrDefault(emptyList())
+    }
+    val playlists = remember(tracks, playlistState, stats.trackPlays, addedOrder) {
+        groupPlaylists(tracks, playlistState, stats.trackPlays, addedOrder)
+    }
 
     val openGroup: TrackGroup? = openGroupId?.let { id ->
         val kind = id.substringBefore('|')
@@ -489,16 +499,31 @@ private fun groupGenres(tracks: List<TrackEntity>): List<TrackGroup> {
 /** Klíč skupiny „Oblíbené“ mezi playlisty. */
 private const val FAVORITES_KEY = "favorites"
 
-/** Oblíbené + vlastní playlisty jako skupiny (ve skladbách jen ty, které jsou v knihovně). */
-private fun groupPlaylists(tracks: List<TrackEntity>, p: cz.musicsquare.data.settings.Playlists): List<TrackGroup> {
+/** Oblíbené + chytré + vlastní playlisty jako skupiny (ve skladbách jen ty, které jsou v knihovně). */
+private fun groupPlaylists(
+    tracks: List<TrackEntity>,
+    p: cz.musicsquare.data.settings.Playlists,
+    plays: Map<Long, cz.musicsquare.data.stats.TrackPlayCount>,
+    addedOrder: List<Long>,
+): List<TrackGroup> {
     val byId = tracks.associateBy { it.id }
     val fav = p.favorites.mapNotNull { byId[it] }
     return listOf(
         TrackGroup(FAVORITES_KEY, str(R.string.favorites), skladeb(fav.size), fav),
-    ) + p.lists.map { pl ->
+    ) + SmartPlaylist.entries.map { smart ->
+        val list = smart.select(tracks, plays, addedOrder)
+        TrackGroup(smart.key, str(smart.titleRes), skladeb(list.size), list)
+    } + p.lists.map { pl ->
         val list = pl.trackIds.mapNotNull { byId[it] }
         TrackGroup(pl.id, pl.name, skladeb(list.size), list)
     }
+}
+
+private fun playlistIcon(key: String): androidx.compose.ui.graphics.vector.ImageVector = when (SmartPlaylist.of(key)) {
+    SmartPlaylist.MostPlayed -> Icons.AutoMirrored.Filled.TrendingUp
+    SmartPlaylist.LongUnplayed -> Icons.Filled.History
+    SmartPlaylist.RecentlyAdded -> Icons.Filled.NewReleases
+    null -> if (key == FAVORITES_KEY) Icons.Filled.Favorite else Icons.AutoMirrored.Filled.QueueMusic
 }
 
 private fun groupMoods(tracks: List<TrackEntity>): List<TrackGroup> {
@@ -1094,7 +1119,7 @@ private fun PlaylistsTab(groups: List<TrackGroup>, onOpen: (TrackGroup) -> Unit)
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            if (g.key == FAVORITES_KEY) Icons.Filled.Favorite else Icons.AutoMirrored.Filled.QueueMusic,
+                            playlistIcon(g.key),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
@@ -1150,6 +1175,8 @@ private fun PlaylistDetail(
     val container = cz.musicsquare.ui.components.rememberContainer()
     val store = container.playlistStore
     val isFavorites = group.key == FAVORITES_KEY
+    // Chytré playlisty se skládají samy, nejde je přejmenovat, smazat ani přerovnat
+    val isSmart = SmartPlaylist.of(group.key) != null
     var renameOpen by remember { mutableStateOf(false) }
     var deleteOpen by remember { mutableStateOf(false) }
     LazyColumn(
@@ -1163,7 +1190,7 @@ private fun PlaylistDetail(
                 }
                 Text(str(R.string.lt_playlists), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 if (group.tracks.isNotEmpty()) GroupActionsButton(group)
-                if (!isFavorites) {
+                if (!isFavorites && !isSmart) {
                     IconButton(onClick = { renameOpen = true }) {
                         Icon(Icons.Filled.Edit, contentDescription = str(R.string.rename))
                     }
@@ -1180,7 +1207,7 @@ private fun PlaylistDetail(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        if (isFavorites) Icons.Filled.Favorite else Icons.AutoMirrored.Filled.QueueMusic,
+                        playlistIcon(group.key),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(48.dp),
@@ -1206,7 +1233,7 @@ private fun PlaylistDetail(
         if (group.tracks.isEmpty()) {
             item {
                 Text(
-                    str(if (isFavorites) R.string.favorites_empty else R.string.playlist_empty),
+                    str(if (isSmart) R.string.smart_empty else if (isFavorites) R.string.favorites_empty else R.string.playlist_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 16.dp),
@@ -1222,10 +1249,10 @@ private fun PlaylistDetail(
                     isPlaying = isPlaying,
                     showAlbum = true,
                     onClick = { onPlay(group.tracks, i) },
-                    onRemoveFromPlaylist = {
+                    onRemoveFromPlaylist = if (isSmart) null else ({
                         if (isFavorites) store.toggleFavorite(t.id) else store.remove(group.key, t.id)
-                    },
-                    onMoveUp = if (!isFavorites && i > 0) ({ store.move(group.key, t.id, -1) }) else null,
+                    }),
+                    onMoveUp = if (!isFavorites && !isSmart && i > 0) ({ store.move(group.key, t.id, -1) }) else null,
                 )
             }
         }

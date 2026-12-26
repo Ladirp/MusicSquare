@@ -51,6 +51,13 @@ class HiddenStore(context: Context) {
     fun showAll() = save(Hidden())
     fun replaceAll(h: Hidden) = save(h)
 
+    /** Přepíše čísla skladeb (viz TrackLinks); null = skladbu vyřadit. */
+    fun remap(target: (Long) -> Long?) {
+        val s = _state.value
+        val moved = buildMap { s.tracks.forEach { (id, title) -> target(id)?.let { put(it, title) } } }
+        if (moved != s.tracks) save(s.copy(tracks = moved))
+    }
+
     private companion object {
         const val KEY_TRACKS = "tracks"
         const val KEY_FOLDERS = "folders"

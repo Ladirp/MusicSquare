@@ -409,6 +409,10 @@
     <string name="playlist_delete_q">Удалить плейлист %1$s?</string>
     <string name="playlist_delete_desc">Удаляется только список, файлы остаются.</string>
     <string name="playlists_help">Добавляйте треки через меню ⋮ или альбомы целиком.</string>
+    <string name="smart_most_played">Часто слушаемые</string>
+    <string name="smart_long_unplayed">Давно не звучали</string>
+    <string name="smart_recently_added">Недавно добавленные</string>
+    <string name="smart_empty">Пока пусто. Список заполняется сам по мере прослушивания.</string>
     <string name="move_up">Поднять</string>
     <string name="queue">Очередь</string>
     <string name="queue_help">Нажмите для воспроизведения, ↑ поднять, ✕ удалить.</string>
@@ -489,13 +493,13 @@
     <string name="stats_reset">Сбросить статистику</string>
     <string name="stats_reset_confirm">Удалить всю локальную статистику прослушиваний?</string>
     <string name="backup_title">Резервная копия</string>
-    <string name="backup_desc">Сохраняйте и восстанавливайте плейлисты, избранное, позиции, скрытые, эквалайзер, радио, будильник и подключение к NAS. Треки находятся и на другом телефоне. Пароль NAS не сохраняется.</string>
+    <string name="backup_desc">Сохраняйте и восстанавливайте плейлисты, избранное, позиции, скрытые, эквалайзер, радио, будильник, статистику и подключение к NAS. Треки находятся и на другом телефоне. Пароль NAS не сохраняется.</string>
     <string name="backup_export">Экспорт копии</string>
     <string name="backup_import">Восстановить</string>
     <string name="backup_export_ok">Копия сохранена</string>
     <string name="backup_export_fail">Не удалось сохранить копию</string>
     <string name="backup_import_ok">Копия восстановлена</string>
-    <string name="backup_import_missing">Копия восстановлена. Треков нет на этом телефоне: %1$d. Скопируйте их на телефон и восстановите ещё раз.</string>
+    <string name="backup_import_missing">Копия восстановлена. Треков нет на этом телефоне: %1$d. Они добавятся сами, когда вы скопируете их на телефон и нажмёте ↻ в Библиотеке.</string>
     <string name="backup_import_invalid">Неверный файл резервной копии</string>
     <string name="backup_import_fail">Не удалось прочитать файл</string>
     <string name="onboard_1_title">Музыка по настроению</string>

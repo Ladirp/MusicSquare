@@ -403,6 +403,10 @@
     <string name="playlist_delete_q">Eliminare la playlist %1$s?</string>
     <string name="playlist_delete_desc">Viene eliminata solo la lista, non la musica.</string>
     <string name="playlists_help">Aggiungi brani dal menu ⋮ o interi album.</string>
+    <string name="smart_most_played">Più ascoltati</string>
+    <string name="smart_long_unplayed">Non ascoltati da tempo</string>
+    <string name="smart_recently_added">Aggiunti di recente</string>
+    <string name="smart_empty">Ancora niente. L\'elenco si riempie da solo con l\'ascolto.</string>
     <string name="move_up">Sposta su</string>
     <string name="queue">Coda</string>
     <string name="queue_help">Tocca per riprodurre, ↑ sposta su, ✕ rimuove.</string>
@@ -483,13 +487,13 @@
     <string name="stats_reset">Azzera statistiche</string>
     <string name="stats_reset_confirm">Eliminare tutte le statistiche di ascolto locali?</string>
     <string name="backup_title">Backup e ripristino</string>
-    <string name="backup_desc">Salva o ripristina playlist, preferiti, posizioni, elementi nascosti, equalizzatore, radio, sveglia e connessione NAS. I brani vengono ritrovati anche su un altro telefono. La password del NAS non viene salvata.</string>
+    <string name="backup_desc">Salva o ripristina playlist, preferiti, posizioni, elementi nascosti, equalizzatore, radio, sveglia, statistiche e connessione NAS. I brani vengono ritrovati anche su un altro telefono. La password del NAS non viene salvata.</string>
     <string name="backup_export">Esporta backup</string>
     <string name="backup_import">Ripristina backup</string>
     <string name="backup_export_ok">Backup salvato</string>
     <string name="backup_export_fail">Impossibile salvare il backup</string>
     <string name="backup_import_ok">Backup ripristinato</string>
-    <string name="backup_import_missing">Backup ripristinato. Brani mancanti su questo telefono: %1$d. Copiali sul telefono e ripristina di nuovo.</string>
+    <string name="backup_import_missing">Backup ripristinato. Brani mancanti su questo telefono: %1$d. Verranno aggiunti quando li copierai sul telefono e toccherai ↻ nella Libreria.</string>
     <string name="backup_import_invalid">File di backup non valido</string>
     <string name="backup_import_fail">Impossibile leggere il backup</string>
     <string name="onboard_1_title">Musica per umore</string>

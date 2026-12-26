@@ -409,6 +409,10 @@
     <string name="playlist_delete_q">Usunąć playlistę %1$s?</string>
     <string name="playlist_delete_desc">Usuwana jest tylko lista, muzyka zostaje.</string>
     <string name="playlists_help">Dodawaj utwory menu ⋮ lub całe albumy.</string>
+    <string name="smart_most_played">Najczęściej odtwarzane</string>
+    <string name="smart_long_unplayed">Dawno niesłuchane</string>
+    <string name="smart_recently_added">Ostatnio dodane</string>
+    <string name="smart_empty">Na razie pusto. Lista wypełnia się sama podczas słuchania.</string>
     <string name="move_up">Przesuń wyżej</string>
     <string name="queue">Kolejka</string>
     <string name="queue_help">Dotknij, aby odtworzyć, ↑ przesuwa wyżej, ✕ usuwa.</string>
@@ -489,13 +493,13 @@
     <string name="stats_reset">Resetuj statystyki</string>
     <string name="stats_reset_confirm">Usunąć wszystkie lokalne statystyki słuchania?</string>
     <string name="backup_title">Kopia i przywracanie</string>
-    <string name="backup_desc">Zapisz lub przywróć playlisty, ulubione, rozmieszczenie, ukryte, korektor, radia, budzik i połączenie z NAS. Utwory zostaną odnalezione także na innym telefonie. Hasło do NAS nie jest zapisywane.</string>
+    <string name="backup_desc">Zapisz lub przywróć playlisty, ulubione, rozmieszczenie, ukryte, korektor, radia, budzik, statystyki i połączenie z NAS. Utwory zostaną odnalezione także na innym telefonie. Hasło do NAS nie jest zapisywane.</string>
     <string name="backup_export">Eksportuj kopię</string>
     <string name="backup_import">Przywróć kopię</string>
     <string name="backup_export_ok">Zapisano kopię</string>
     <string name="backup_export_fail">Nie udało się zapisać kopii</string>
     <string name="backup_import_ok">Przywrócono kopię</string>
-    <string name="backup_import_missing">Przywrócono kopię. Utwory, których brakuje w telefonie: %1$d. Skopiuj je do telefonu i przywróć ponownie.</string>
+    <string name="backup_import_missing">Przywrócono kopię. Utwory, których brakuje w telefonie: %1$d. Dołączą same, gdy skopiujesz je do telefonu i stukniesz ↻ w Bibliotece.</string>
     <string name="backup_import_invalid">Nieprawidłowy plik kopii</string>
     <string name="backup_import_fail">Nie udało się odczytać pliku</string>
     <string name="onboard_1_title">Muzyka według nastroju</string>

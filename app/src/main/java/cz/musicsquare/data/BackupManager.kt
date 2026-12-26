@@ -6,7 +6,6 @@ import cz.musicsquare.AppContainer
 import cz.musicsquare.alarm.AlarmScheduler
 import cz.musicsquare.alarm.AlarmSettings
 import cz.musicsquare.alarm.AlarmSource
-import cz.musicsquare.data.db.TrackEntity
 import cz.musicsquare.data.settings.AudioEffectsState
 import cz.musicsquare.data.settings.BuiltInPresets
 import cz.musicsquare.data.settings.EQ_BAND_FREQUENCIES
@@ -39,7 +38,7 @@ sealed interface BackupResult {
 /**
  * Exports and imports a versioned JSON backup of user settings, playlists, favorites,
  * manual square placements, hidden items, equalizer presets, favorite radio stations,
- * the alarm and the NAS connection (without its password).
+ * the alarm, listening statistics and the NAS connection (without its password).
  *
  * MediaStore track IDs differ on every phone, so since version 2 the file also describes each
  * referenced track ("tracks") and the import looks up the same songs on this phone.
@@ -149,21 +148,14 @@ object BackupManager {
                     },
                 )
 
-                val used = buildSet {
-                    addAll(pl.favorites)
-                    pl.lists.forEach { addAll(it.trackIds) }
-                    addAll(hidden.tracks.keys)
-                    addAll(placements.keys)
-                    if (alarm.trackId != 0L) add(alarm.trackId)
-                }
-                put(
-                    "tracks",
-                    JSONObject().apply {
-                        container.trackRepository.allKnownTracks().filter { it.id in used }.forEach { t ->
-                            put(t.id.toString(), t.toRef().toJson())
-                        }
-                    },
+                put("stats", container.statsStore.toJson())
+
+                val used = TrackLinks.usedIds(
+                    pl, hidden, placements.keys, alarm.trackId, container.statsStore.state.value.trackPlays.keys,
                 )
+                val known = container.trackLinks.knownRefs() +
+                    container.trackRepository.allKnownTracks().associate { it.id to it.toRef() }
+                put("tracks", TrackRefJson.write(known.filterKeys { it in used }))
 
                 val eq = container.audioSettings.state.first()
                 put(
@@ -233,16 +225,18 @@ object BackupManager {
         }
 
         // Nejdřív najít skladby v tomto telefonu, teprve pak něco měnit
-        val refs = root.optJSONObject("tracks")?.let(::parseRefs)
+        val refs = root.optJSONObject("tracks")?.let(TrackRefJson::read)
         val idMap = if (refs.isNullOrEmpty()) emptyMap() else {
             val device = runCatching { container.trackRepository.deviceTracks() }.getOrNull()
                 ?: return@withContext BackupResult.IoError
             TrackMatcher.match(refs, device.associate { it.id to it.toRef() })
         }
+        // Skladby, které v telefonu nejsou, počkají pod záporným číslem, než se objeví (viz TrackLinks)
+        val waiting = container.trackLinks.addMissing(refs.orEmpty().filterKeys { it !in idMap })
         val missing = HashSet<Long>()
-        /** Číslo skladby v tomto telefonu; null = není tu. Zálohy verze 1 popis skladeb nemají, platí čísla z nich. */
+        /** Číslo skladby v tomto telefonu; null = neznámá. Zálohy verze 1 popis skladeb nemají, platí čísla z nich. */
         fun localId(id: Long): Long? =
-            if (refs == null) id else idMap[id].also { if (it == null) missing += id }
+            if (refs == null) id else idMap[id] ?: waiting[id].also { missing += id }
 
         return@withContext runCatching {
             root.optString("look").takeIf { it.isNotBlank() }?.let { name ->
@@ -264,14 +258,14 @@ object BackupManager {
 
             root.optJSONObject("playlists")?.let { plObj ->
                 val favArr = plObj.optJSONArray("favorites") ?: JSONArray()
-                val favs = (0 until favArr.length()).mapNotNull { favArr.optLong(it, -1L).takeIf { id -> id >= 0 }?.let(::localId) }
+                val favs = (0 until favArr.length()).mapNotNull { favArr.optLong(it, 0L).takeIf { id -> id != 0L }?.let(::localId) }
                 val listsArr = plObj.optJSONArray("lists") ?: JSONArray()
                 val lists = (0 until listsArr.length()).mapNotNull { i ->
                     val o = listsArr.optJSONObject(i) ?: return@mapNotNull null
                     val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     val name = o.optString("name").trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     val tArr = o.optJSONArray("tracks") ?: JSONArray()
-                    val tIds = (0 until tArr.length()).mapNotNull { j -> tArr.optLong(j, -1L).takeIf { it >= 0 }?.let(::localId) }
+                    val tIds = (0 until tArr.length()).mapNotNull { j -> tArr.optLong(j, 0L).takeIf { it != 0L }?.let(::localId) }
                     Playlist(id, name, tIds.distinct())
                 }
                 container.playlistStore.replaceAll(Playlists(favs.distinct(), lists))
@@ -372,6 +366,11 @@ object BackupManager {
                 AlarmScheduler.reschedule(context, restored)
             }
 
+            // Chybějící skladby ve statistikách se nehlásí, často jde o dávno smazané
+            root.optJSONObject("stats")?.let { sObj ->
+                container.statsStore.restore(sObj) { id -> if (refs == null) id else idMap[id] ?: waiting[id] }
+            }
+
             root.optJSONObject("nas")?.let { nObj ->
                 val host = nObj.optString("host").trim()
                 val share = nObj.optString("share").trim()
@@ -388,33 +387,5 @@ object BackupManager {
 
             BackupResult.Success(missing.size)
         }.getOrElse { BackupResult.InvalidFile }
-    }
-
-    private fun TrackEntity.toRef() = TrackRef(title, artist, album, durationMs, sizeBytes, relativePath)
-
-    private fun TrackRef.toJson(): JSONObject = JSONObject()
-        .put("title", title)
-        .put("artist", artist)
-        .put("album", album)
-        .put("durationMs", durationMs)
-        .put("sizeBytes", sizeBytes)
-        .put("path", path)
-
-    private fun parseRefs(obj: JSONObject): Map<Long, TrackRef> = buildMap {
-        obj.keys().forEach { k ->
-            val id = k.toLongOrNull() ?: return@forEach
-            val o = obj.optJSONObject(k) ?: return@forEach
-            put(
-                id,
-                TrackRef(
-                    title = o.optString("title"),
-                    artist = o.optString("artist"),
-                    album = o.optString("album"),
-                    durationMs = o.optLong("durationMs"),
-                    sizeBytes = o.optLong("sizeBytes"),
-                    path = o.optString("path"),
-                ),
-            )
-        }
     }
 }

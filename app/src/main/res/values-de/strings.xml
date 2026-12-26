@@ -301,7 +301,7 @@
     <string name="help_update_title">Updates und Freunde einladen</string>
     <string name="help_update_body">• Gibt es eine neue Version, bietet die App das Update selbst an. Android fragt nach der Erlaubnis zur Installation aus dieser Quelle.\n• Mit Einladen in der Mediathek sendest du Freunden einen Download-Link.</string>
     <string name="help_trouble_title">Wenn etwas nicht funktioniert</string>
-    <string name="help_trouble_body">• NAS nicht erreichbar: gleiches WLAN prüfen, IP testen, VPN deaktivieren, SMB 2/3 prüfen.\n• WMA vom NAS wird derzeit nicht unterstützt; lokal vom Gerät schon.\n• Radiosender stumm: eventuell vorübergehend offline.\n• Keine Punkte im Quadrat: tippe in der Mediathek auf Analysieren.</string>
+    <string name="help_trouble_body">• NAS nicht erreichbar: gleiches WLAN prüfen, IP testen, VPN deaktivieren, SMB 2/3 prüfen.\n• WMA vom NAS startet nach einem Moment: Die App lädt und konvertiert die Datei zuerst.\n• Radiosender stumm: eventuell vorübergehend offline.\n• Keine Punkte im Quadrat: tippe in der Mediathek auf Analysieren.</string>
     <string name="send_music">Musik senden</string>
     <string name="send_track">Titel senden</string>
     <string name="send_album">Album senden</string>
@@ -403,6 +403,10 @@
     <string name="playlist_delete_q">Playlist %1$s löschen?</string>
     <string name="playlist_delete_desc">Nur die Liste wird gelöscht. Die Musik bleibt erhalten.</string>
     <string name="playlists_help">Füge Titel über ⋮ hinzu oder ganze Alben über das Playlist-Symbol.</string>
+    <string name="smart_most_played">Meistgespielt</string>
+    <string name="smart_long_unplayed">Lange nicht gehört</string>
+    <string name="smart_recently_added">Neu hinzugefügt</string>
+    <string name="smart_empty">Noch nichts hier. Die Liste füllt sich beim Hören von selbst.</string>
     <string name="move_up">Nach oben</string>
     <string name="queue">Warteschlange</string>
     <string name="queue_help">Tippen spielt sofort, ↑ schiebt nach oben, ✕ entfernt.</string>
@@ -483,13 +487,13 @@
     <string name="stats_reset">Statistiken zurücksetzen</string>
     <string name="stats_reset_confirm">Alle lokalen Hörstatistiken und die Stimmungskarte löschen?</string>
     <string name="backup_title">Sicherung &amp; Wiederherstellung</string>
-    <string name="backup_desc">Playlists, Favoriten, Positionen im Quadrat, ausgeblendete Elemente, Equalizer, Lieblingsradios, Wecker und NAS-Verbindung sichern. Titel werden auch auf einem anderen Telefon wiedergefunden. Das NAS-Passwort wird nicht gespeichert.</string>
+    <string name="backup_desc">Playlists, Favoriten, Positionen im Quadrat, ausgeblendete Elemente, Equalizer, Lieblingsradios, Wecker, Hörstatistik und NAS-Verbindung sichern. Titel werden auch auf einem anderen Telefon wiedergefunden. Das NAS-Passwort wird nicht gespeichert.</string>
     <string name="backup_export">Sicherung exportieren</string>
     <string name="backup_import">Sicherung wiederherstellen</string>
     <string name="backup_export_ok">Sicherung gespeichert</string>
     <string name="backup_export_fail">Sicherung konnte nicht gespeichert werden</string>
     <string name="backup_import_ok">Sicherung wiederhergestellt</string>
-    <string name="backup_import_missing">Sicherung wiederhergestellt. Auf diesem Telefon fehlende Titel: %1$d. Kopiere sie auf das Telefon und stelle erneut wieder her.</string>
+    <string name="backup_import_missing">Sicherung wiederhergestellt. Auf diesem Telefon fehlende Titel: %1$d. Sobald du sie auf das Telefon kopierst und in der Mediathek auf ↻ tippst, werden sie ergänzt.</string>
     <string name="backup_import_invalid">Ungültige Sicherungsdatei</string>
     <string name="backup_import_fail">Sicherungsdatei konnte nicht gelesen werden</string>
     <string name="onboard_1_title">Musik nach Stimmung</string>

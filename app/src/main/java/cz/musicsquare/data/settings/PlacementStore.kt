@@ -56,6 +56,13 @@ class PlacementStore(context: Context) {
         _state.value = map
     }
 
+    /** Přepíše čísla skladeb (viz TrackLinks); null = skladbu vyřadit. */
+    fun remap(target: (Long) -> Long?) {
+        val s = _state.value
+        val moved = buildMap { s.forEach { (id, p) -> target(id)?.let { put(it, p) } } }
+        if (moved != s) replaceAll(moved)
+    }
+
     fun replaceAll(entries: Map<Long, Placement>) {
         val e = prefs.edit().clear()
         val clean = entries.filterValues { !it.isEmpty }

@@ -39,6 +39,9 @@ class TrackRepository(
     /** Hudba, která je právě teď v telefonu (přímo z MediaStore, i skrytá). */
     suspend fun deviceTracks(): List<TrackEntity> = withContext(Dispatchers.IO) { scanner.queryAudio() }
 
+    /** Čísla skladeb od naposledy přidané do telefonu. */
+    suspend fun recentlyAddedIds(): List<Long> = withContext(Dispatchers.IO) { scanner.recentlyAddedIds() }
+
     /** Všechny známé skladby včetně skrytých, bez ručního zařazení (pro zálohu). */
     suspend fun allKnownTracks(): List<TrackEntity> =
         (dao.getAll() + deviceTracks()).associateBy { it.id }.values.toList()

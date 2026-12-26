@@ -403,6 +403,10 @@
     <string name="playlist_delete_q">Supprimer la playlist %1$s ?</string>
     <string name="playlist_delete_desc">Seule la liste est supprimée, pas vos fichiers.</string>
     <string name="playlists_help">Ajoutez des titres via ⋮ ou des albums entiers.</string>
+    <string name="smart_most_played">Les plus écoutés</string>
+    <string name="smart_long_unplayed">Pas écoutés depuis longtemps</string>
+    <string name="smart_recently_added">Ajoutés récemment</string>
+    <string name="smart_empty">Rien pour l\'instant. La liste se remplit toute seule au fil de l\'écoute.</string>
     <string name="move_up">Monter</string>
     <string name="queue">File d\'attente</string>
     <string name="queue_help">Touchez pour lire, ↑ pour monter, ✕ pour retirer.</string>
@@ -483,13 +487,13 @@
     <string name="stats_reset">Réinitialiser les statistiques</string>
     <string name="stats_reset_confirm">Effacer toutes les statistiques d\'écoute locales ?</string>
     <string name="backup_title">Sauvegarde et restauration</string>
-    <string name="backup_desc">Sauvegardez ou restaurez playlists, favoris, placements, éléments masqués, égaliseur, radios, réveil et connexion NAS. Les titres sont aussi retrouvés sur un autre téléphone. Le mot de passe du NAS n\'est pas enregistré.</string>
+    <string name="backup_desc">Sauvegardez ou restaurez playlists, favoris, placements, éléments masqués, égaliseur, radios, réveil, statistiques et connexion NAS. Les titres sont aussi retrouvés sur un autre téléphone. Le mot de passe du NAS n\'est pas enregistré.</string>
     <string name="backup_export">Exporter</string>
     <string name="backup_import">Restaurer</string>
     <string name="backup_export_ok">Sauvegarde enregistrée</string>
     <string name="backup_export_fail">Échec de la sauvegarde</string>
     <string name="backup_import_ok">Sauvegarde restaurée</string>
-    <string name="backup_import_missing">Sauvegarde restaurée. Titres absents de ce téléphone : %1$d. Copiez-les sur le téléphone et restaurez à nouveau.</string>
+    <string name="backup_import_missing">Sauvegarde restaurée. Titres absents de ce téléphone : %1$d. Ils seront ajoutés dès que vous les copierez sur le téléphone et toucherez ↻ dans la Bibliothèque.</string>
     <string name="backup_import_invalid">Fichier de sauvegarde invalide</string>
     <string name="backup_import_fail">Impossible de lire le fichier</string>
     <string name="onboard_1_title">La musique selon l\'humeur</string>

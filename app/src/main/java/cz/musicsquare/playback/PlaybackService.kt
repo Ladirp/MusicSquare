@@ -33,6 +33,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import cz.musicsquare.MainActivity
 import cz.musicsquare.MusicSquareApp
 import cz.musicsquare.R
+import cz.musicsquare.data.SmartPlaylist
 import cz.musicsquare.data.TrackRepository
 import cz.musicsquare.data.db.TrackEntity
 import kotlinx.coroutines.CoroutineScope
@@ -262,7 +263,7 @@ class PlaybackService : MediaLibraryService() {
             } else if (parentId == MOODS_ID) {
                 FOLDERS.filter { it.x != null }.map { browsableFolder(it.id, str(it.title), it.subtitle?.let { s -> str(s) }) }
             } else if (parentId == PLAYLISTS_ID) {
-                container.playlistStore.state.value.lists.map {
+                SmartPlaylist.entries.map { browsableFolder(it.key, str(it.titleRes)) } + container.playlistStore.state.value.lists.map {
                     browsableFolder(PLAYLIST_PREFIX + it.id, it.name, plural(R.plurals.tracks, it.trackIds.size))
                 }
             } else if (parentId == RADIO_FOLDER_ID) {
@@ -393,7 +394,7 @@ class PlaybackService : MediaLibraryService() {
         id == MOODS_ID -> browsableFolder(MOODS_ID, str(R.string.lt_moods))
         id.startsWith(PLAYLIST_PREFIX) ->
             container.playlistStore.state.value.byId(id.removePrefix(PLAYLIST_PREFIX))?.let { browsableFolder(id, it.name) }
-        else -> null
+        else -> SmartPlaylist.of(id)?.let { browsableFolder(id, str(it.titleRes)) }
     }
 
     private suspend fun search(query: String): List<TrackEntity> {
@@ -434,6 +435,10 @@ class PlaybackService : MediaLibraryService() {
             return container.trackRepository.getByIds(ids)
         }
         val all = container.trackRepository.getAll()
+        SmartPlaylist.of(parentId)?.let { smart ->
+            val added = if (smart == SmartPlaylist.RecentlyAdded) container.trackRepository.recentlyAddedIds() else emptyList()
+            return smart.select(all, container.statsStore.state.value.trackPlays, added)
+        }
         val folder = FOLDERS.firstOrNull { it.id == parentId } ?: return emptyList()
         return if (folder.x == null || folder.y == null) {
             all.sortedBy { it.title.lowercase() }.take(500)

@@ -33,6 +33,11 @@ class AppContainer(context: Context) {
     val playlistStore: cz.musicsquare.data.settings.PlaylistStore by lazy {
         cz.musicsquare.data.settings.PlaylistStore(appContext)
     }
+    val trackLinks: cz.musicsquare.data.TrackLinks by lazy {
+        cz.musicsquare.data.TrackLinks(
+            appContext, trackRepository, playlistStore, hiddenStore, placementStore, alarmStore, statsStore, appScope,
+        )
+    }
     val audioSettings: AudioSettingsStore by lazy { AudioSettingsStore(appContext) }
     val effectsManager: AudioEffectsManager by lazy { AudioEffectsManager(audioSettings, appScope) }
     val scanManager: ScanManager by lazy { ScanManager(appContext) }
@@ -60,7 +65,7 @@ class AppContainer(context: Context) {
     val playbackMemory: cz.musicsquare.playback.PlaybackMemory by lazy {
         cz.musicsquare.playback.PlaybackMemory(appContext, trackRepository)
     }
-    val wmaTranscoder: WmaTranscoder by lazy { WmaTranscoder(appContext) }
+    val wmaTranscoder: WmaTranscoder by lazy { WmaTranscoder(appContext, nasClient) }
     val nearbyTransfer: cz.musicsquare.share.NearbyTransfer by lazy {
         cz.musicsquare.share.NearbyTransfer(appContext, trackRepository, appScope)
     }

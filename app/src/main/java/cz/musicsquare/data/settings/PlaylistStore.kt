@@ -108,6 +108,14 @@ class PlaylistStore(context: Context) {
 
     fun replaceAll(p: Playlists) = save(p)
 
+    /** Přepíše čísla skladeb (viz TrackLinks); null = skladbu vyřadit. */
+    fun remap(target: (Long) -> Long?) {
+        val s = _state.value
+        fun List<Long>.moved() = mapNotNull(target).distinct()
+        val next = Playlists(s.favorites.moved(), s.lists.map { it.copy(trackIds = it.trackIds.moved()) })
+        if (next != s) save(next)
+    }
+
     private fun update(id: String, block: (Playlist) -> Playlist) {
         val s = _state.value
         save(s.copy(lists = s.lists.map { if (it.id == id) block(it) else it }))
