@@ -79,6 +79,8 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             if (c.trackRepository.isEmpty()) c.scanManager.startScan()
         }
+        // Playlisty a další údaje přenesené z jiného telefonu připojit k místním skladbám
+        viewModelScope.launch { runCatching { c.trackLinks.sync() } }
     }
 
     fun rescan() = c.scanManager.startScan(force = true)

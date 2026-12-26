@@ -14,6 +14,8 @@ data class TrackPlayCount(
     val title: String,
     val artist: String,
     val count: Int,
+    /** Kdy skladba naposledy hrála (ms). */
+    val lastPlayedAt: Long = 0L,
 )
 
 data class ListeningStats(
@@ -44,6 +46,9 @@ data class ListeningStats(
 class ListeningStatsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val lock = Any()
+
+    /** Poslouchaný čas, který ještě není zapsaný (zapisuje se po [FLUSH_MS], při pauze a s další skladbou). */
+    private var pendingMs = 0L
 
     private val _state = MutableStateFlow(load())
     val state: StateFlow<ListeningStats> = _state.asStateFlow()
@@ -78,11 +83,13 @@ class ListeningStatsStore(context: Context) {
                     title = title.trim(),
                     artist = cleanArtist,
                     count = (prev?.count ?: 0) + 1,
+                    lastPlayedAt = System.currentTimeMillis(),
                 )
                 val map = cur.trackPlays.toMutableMap()
                 map[trackId] = updated
                 if (map.size > MAX_TRACKS) {
-                    val oldest = map.entries.minByOrNull { it.value.count }?.key
+                    val oldest = map.entries.filter { it.key != trackId }
+                        .minWithOrNull(compareBy({ it.value.count }, { it.value.lastPlayedAt }))?.key
                     if (oldest != null) map.remove(oldest)
                 }
                 map
@@ -103,12 +110,13 @@ class ListeningStatsStore(context: Context) {
 
             val next = ListeningStats(
                 totalPlays = cur.totalPlays + 1,
-                totalListeningMs = cur.totalListeningMs + listenedMs.coerceAtLeast(0L),
+                totalListeningMs = cur.totalListeningMs + pendingMs + listenedMs.coerceAtLeast(0L),
                 artistCounts = newArtists,
                 genreCounts = newGenres,
                 trackPlays = newTracks,
                 moodPoints = newMoods,
             )
+            pendingMs = 0L
             save(next)
             _state.value = next
         }
@@ -118,15 +126,80 @@ class ListeningStatsStore(context: Context) {
     fun addListeningTime(deltaMs: Long) {
         if (deltaMs <= 0L) return
         synchronized(lock) {
+            pendingMs += deltaMs.coerceAtMost(60_000L)
+            if (pendingMs >= FLUSH_MS) flush()
+        }
+    }
+
+    /** Zapíše dosud nezapsaný čas (při pauze). */
+    fun flush() {
+        synchronized(lock) {
+            if (pendingMs <= 0L) return
             val cur = _state.value
-            val next = cur.copy(totalListeningMs = cur.totalListeningMs + deltaMs.coerceAtMost(60_000L))
+            val next = cur.copy(totalListeningMs = cur.totalListeningMs + pendingMs)
+            pendingMs = 0L
             prefs.edit().putLong(KEY_TOTAL_MS, next.totalListeningMs).apply()
             _state.value = next
         }
     }
 
+    /** Přepíše čísla skladeb (viz TrackLinks); null = skladbu vyřadit, součty zůstanou. */
+    fun remap(target: (Long) -> Long?) {
+        synchronized(lock) {
+            val next = _state.value.copy(trackPlays = remapped(_state.value.trackPlays, target))
+            if (next.trackPlays == _state.value.trackPlays) return
+            save(next)
+            _state.value = next
+        }
+    }
+
+    /** Statistiky pro soubor zálohy. */
+    fun toJson(): JSONObject {
+        flush()
+        val s = _state.value
+        return JSONObject()
+            .put("totalPlays", s.totalPlays)
+            .put("totalMs", s.totalListeningMs)
+            .put("artists", JSONObject(s.artistCounts))
+            .put("genres", JSONObject(s.genreCounts))
+            .put("tracks", tracksJson(s))
+            .put("moods", moodsJson(s))
+    }
+
+    /** Nahradí statistiky těmi ze zálohy. */
+    fun restore(o: JSONObject, target: (Long) -> Long?) {
+        val s = ListeningStats(
+            totalPlays = o.optInt("totalPlays").coerceAtLeast(0),
+            totalListeningMs = o.optLong("totalMs").coerceAtLeast(0L),
+            artistCounts = countsFrom(o.optJSONObject("artists")),
+            genreCounts = countsFrom(o.optJSONObject("genres")),
+            trackPlays = remapped(tracksFrom(o.optJSONArray("tracks")), target),
+            moodPoints = moodsFrom(o.optJSONArray("moods")),
+        )
+        synchronized(lock) {
+            pendingMs = 0L
+            save(s)
+            _state.value = s
+        }
+    }
+
+    private fun remapped(map: Map<Long, TrackPlayCount>, target: (Long) -> Long?): Map<Long, TrackPlayCount> {
+        val out = LinkedHashMap<Long, TrackPlayCount>()
+        for ((id, t) in map) {
+            val new = target(id) ?: continue
+            val same = out[new]
+            out[new] = t.copy(
+                id = new,
+                count = t.count + (same?.count ?: 0),
+                lastPlayedAt = maxOf(t.lastPlayedAt, same?.lastPlayedAt ?: 0L),
+            )
+        }
+        return out
+    }
+
     fun reset() {
         synchronized(lock) {
+            pendingMs = 0L
             prefs.edit().clear().apply()
             _state.value = ListeningStats()
         }
@@ -136,48 +209,12 @@ class ListeningStatsStore(context: Context) {
         val totalPlays = prefs.getInt(KEY_TOTAL_PLAYS, 0)
         val totalMs = prefs.getLong(KEY_TOTAL_MS, 0L)
 
-        val artists = mutableMapOf<String, Int>()
-        prefs.getString(KEY_ARTISTS, null)?.let { raw ->
-            val obj = JSONObject(raw)
-            obj.keys().forEach { k -> artists[k] = obj.optInt(k, 0) }
-        }
-
-        val genres = mutableMapOf<String, Int>()
-        prefs.getString(KEY_GENRES, null)?.let { raw ->
-            val obj = JSONObject(raw)
-            obj.keys().forEach { k -> genres[k] = obj.optInt(k, 0) }
-        }
-
-        val tracks = mutableMapOf<Long, TrackPlayCount>()
-        prefs.getString(KEY_TRACKS, null)?.let { raw ->
-            val arr = JSONArray(raw)
-            for (i in 0 until arr.length()) {
-                val o = arr.optJSONObject(i) ?: continue
-                val id = o.optLong("id", -1L)
-                if (id < 0) continue
-                tracks[id] = TrackPlayCount(
-                    id = id,
-                    title = o.optString("title"),
-                    artist = o.optString("artist"),
-                    count = o.optInt("count", 1),
-                )
-            }
-        }
-
-        val moods = mutableListOf<MoodPoint>()
-        prefs.getString(KEY_MOODS, null)?.let { raw ->
-            val arr = JSONArray(raw)
-            for (i in 0 until arr.length()) {
-                val o = arr.optJSONObject(i) ?: continue
-                moods += MoodPoint(
-                    x = o.optDouble("x", 0.0).toFloat(),
-                    y = o.optDouble("y", 0.0).toFloat(),
-                    plays = o.optInt("p", 1),
-                )
-            }
-        }
-
-        ListeningStats(totalPlays, totalMs, artists, genres, tracks, moods)
+        fun obj(key: String) = prefs.getString(key, null)?.let { JSONObject(it) }
+        fun arr(key: String) = prefs.getString(key, null)?.let { JSONArray(it) }
+        ListeningStats(
+            totalPlays, totalMs, countsFrom(obj(KEY_ARTISTS)), countsFrom(obj(KEY_GENRES)),
+            tracksFrom(arr(KEY_TRACKS)), moodsFrom(arr(KEY_MOODS)),
+        )
     }.getOrDefault(ListeningStats())
 
     private fun save(stats: ListeningStats) {
@@ -188,27 +225,54 @@ class ListeningStatsStore(context: Context) {
         val genresObj = JSONObject()
         stats.genreCounts.forEach { (k, v) -> genresObj.put(k, v) }
 
-        val tracksArr = JSONArray()
-        stats.trackPlays.values.forEach { t ->
-            tracksArr.put(JSONObject().put("id", t.id).put("title", t.title).put("artist", t.artist).put("count", t.count))
-        }
-
-        val moodsArr = JSONArray()
-        stats.moodPoints.forEach { m ->
-            moodsArr.put(JSONObject().put("x", m.x.toDouble()).put("y", m.y.toDouble()).put("p", m.plays))
-        }
-
         prefs.edit()
             .putInt(KEY_TOTAL_PLAYS, stats.totalPlays)
             .putLong(KEY_TOTAL_MS, stats.totalListeningMs)
             .putString(KEY_ARTISTS, artistsObj.toString())
             .putString(KEY_GENRES, genresObj.toString())
-            .putString(KEY_TRACKS, tracksArr.toString())
-            .putString(KEY_MOODS, moodsArr.toString())
+            .putString(KEY_TRACKS, tracksJson(stats).toString())
+            .putString(KEY_MOODS, moodsJson(stats).toString())
             .apply()
     }
 
+    private fun countsFrom(o: JSONObject?): Map<String, Int> = buildMap {
+        o?.keys()?.forEach { k -> put(k, o.optInt(k, 0)) }
+    }
+
+    private fun tracksFrom(arr: JSONArray?): Map<Long, TrackPlayCount> = buildMap {
+        // Starší záznamy čas posledního přehrání nemají; vznikly nedávno, proto se berou jako čerstvé
+        val now = System.currentTimeMillis()
+        for (i in 0 until (arr?.length() ?: 0)) {
+            val o = arr?.optJSONObject(i) ?: continue
+            val id = o.optLong("id", 0L)
+            if (id == 0L) continue
+            put(id, TrackPlayCount(id, o.optString("title"), o.optString("artist"), o.optInt("count", 1), o.optLong("last", now)))
+        }
+    }
+
+    private fun moodsFrom(arr: JSONArray?): List<MoodPoint> = buildList {
+        for (i in 0 until (arr?.length() ?: 0)) {
+            val o = arr?.optJSONObject(i) ?: continue
+            add(MoodPoint(o.optDouble("x", 0.0).toFloat(), o.optDouble("y", 0.0).toFloat(), o.optInt("p", 1)))
+        }
+    }
+
+    private fun tracksJson(s: ListeningStats) = JSONArray().apply {
+        s.trackPlays.values.forEach { t ->
+            put(
+                JSONObject().put("id", t.id).put("title", t.title).put("artist", t.artist)
+                    .put("count", t.count).put("last", t.lastPlayedAt),
+            )
+        }
+    }
+
+    private fun moodsJson(s: ListeningStats) = JSONArray().apply {
+        s.moodPoints.forEach { m -> put(JSONObject().put("x", m.x.toDouble()).put("y", m.y.toDouble()).put("p", m.plays)) }
+    }
+
     private companion object {
+        /** Častější zápis by zbytečně budil úložiště a vybíjel baterii. */
+        const val FLUSH_MS = 15_000L
         const val PREFS_NAME = "listening_stats"
         const val KEY_TOTAL_PLAYS = "total_plays"
         const val KEY_TOTAL_MS = "total_ms"
@@ -217,7 +281,7 @@ class ListeningStatsStore(context: Context) {
         const val KEY_TRACKS = "tracks"
         const val KEY_MOODS = "moods"
         const val MAX_ARTISTS = 150
-        const val MAX_TRACKS = 200
+        const val MAX_TRACKS = 2_000
         const val MAX_MOOD_BUCKETS = 121
     }
 }

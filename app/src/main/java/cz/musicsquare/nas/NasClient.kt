@@ -130,9 +130,9 @@ class NasClient(private val settings: NasSettings) {
     companion object {
         const val SCHEME = "smb"
 
-        /** Formáty, které přehrávač umí (WMA ze sítě zatím ne – převádí se jen z telefonu). */
+        /** Formáty, které přehrávač umí (WMA se před přehráním stáhne a převede, viz WmaTranscoder). */
         private val AUDIO_EXT = setOf(
-            "mp3", "flac", "m4a", "aac", "ogg", "oga", "opus", "wav", "aif", "aiff", "ape", "wv", "mka", "alac",
+            "mp3", "flac", "m4a", "aac", "ogg", "oga", "opus", "wav", "aif", "aiff", "ape", "wv", "mka", "alac", "wma",
         )
 
         fun isAudio(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in AUDIO_EXT

@@ -403,6 +403,10 @@
     <string name="playlist_delete_q">Excluir playlist %1$s?</string>
     <string name="playlist_delete_desc">Apenas a lista é removida; a música permanece.</string>
     <string name="playlists_help">Adicione faixas pelo menu ⋮ ou álbuns inteiros.</string>
+    <string name="smart_most_played">Mais tocadas</string>
+    <string name="smart_long_unplayed">Sem tocar há tempos</string>
+    <string name="smart_recently_added">Adicionadas recentemente</string>
+    <string name="smart_empty">Ainda não há nada aqui. A lista se preenche sozinha enquanto você ouve.</string>
     <string name="move_up">Mover para cima</string>
     <string name="queue">Fila</string>
     <string name="queue_help">Toque para tocar, ↑ sobe, ✕ remove.</string>
@@ -483,13 +487,13 @@
     <string name="stats_reset">Zerar estatísticas</string>
     <string name="stats_reset_confirm">Apagar todas as estatísticas locais e o mapa de humor?</string>
     <string name="backup_title">Backup e restauração</string>
-    <string name="backup_desc">Salve ou restaure playlists, favoritos, posições, ocultos, equalizador, rádios, alarme e conexão NAS. As músicas também são encontradas em outro telefone. A senha do NAS não é salva.</string>
+    <string name="backup_desc">Salve ou restaure playlists, favoritos, posições, ocultos, equalizador, rádios, alarme, estatísticas e conexão NAS. As músicas também são encontradas em outro telefone. A senha do NAS não é salva.</string>
     <string name="backup_export">Exportar backup</string>
     <string name="backup_import">Restaurar backup</string>
     <string name="backup_export_ok">Backup salvo</string>
     <string name="backup_export_fail">Não foi possível salvar o backup</string>
     <string name="backup_import_ok">Backup restaurado</string>
-    <string name="backup_import_missing">Backup restaurado. Músicas que faltam neste telefone: %1$d. Copie-as para o telefone e restaure novamente.</string>
+    <string name="backup_import_missing">Backup restaurado. Músicas que faltam neste telefone: %1$d. Elas entram sozinhas quando você copiá-las para o telefone e tocar em ↻ na Biblioteca.</string>
     <string name="backup_import_invalid">Arquivo de backup inválido</string>
     <string name="backup_import_fail">Não foi possível ler o arquivo</string>
     <string name="onboard_1_title">Música pelo humor</string>

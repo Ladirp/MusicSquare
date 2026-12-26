@@ -375,6 +375,7 @@ class PlayerConnection(
         tickerJob?.cancel()
         tickerJob = null
         lastTickAtMs = 0L
+        statsStore?.flush()
     }
 
     private fun trackStatsTick(player: Player) {

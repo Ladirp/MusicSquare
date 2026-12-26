@@ -400,6 +400,10 @@
     <string name="playlist_delete_q">플레이리스트 %1$s을(를) 삭제할까요?</string>
     <string name="playlist_delete_desc">목록만 삭제되며 음악 파일은 유지됩니다.</string>
     <string name="playlists_help">⋮ 메뉴에서 곡이나 앨범을 추가하세요.</string>
+    <string name="smart_most_played">많이 들은 곡</string>
+    <string name="smart_long_unplayed">오래 안 들은 곡</string>
+    <string name="smart_recently_added">최근 추가한 곡</string>
+    <string name="smart_empty">아직 비어 있습니다. 음악을 들으면 저절로 채워집니다.</string>
     <string name="move_up">위로 이동</string>
     <string name="queue">대기열</string>
     <string name="queue_help">탭하여 재생, ↑로 이동, ✕로 제거.</string>
@@ -480,13 +484,13 @@
     <string name="stats_reset">통계 초기화</string>
     <string name="stats_reset_confirm">모든 로컬 청취 통계를 삭제하시겠습니까?</string>
     <string name="backup_title">백업 및 복원</string>
-    <string name="backup_desc">플레이리스트, 즐겨찾기, 배치, 숨김 항목, 이퀄라이저, 라디오, 알람, NAS 연결을 저장하거나 복원합니다. 다른 휴대전화에서도 같은 곡을 찾습니다. NAS 비밀번호는 저장되지 않습니다.</string>
+    <string name="backup_desc">플레이리스트, 즐겨찾기, 배치, 숨김 항목, 이퀄라이저, 라디오, 알람, 청취 통계, NAS 연결을 저장하거나 복원합니다. 다른 휴대전화에서도 같은 곡을 찾습니다. NAS 비밀번호는 저장되지 않습니다.</string>
     <string name="backup_export">백업 내보내기</string>
     <string name="backup_import">백업 복원</string>
     <string name="backup_export_ok">백업이 저장되었습니다</string>
     <string name="backup_export_fail">백업을 저장할 수 없습니다</string>
     <string name="backup_import_ok">백업이 복원되었습니다</string>
-    <string name="backup_import_missing">백업이 복원되었습니다. 이 휴대전화에 없는 곡: %1$d. 휴대전화에 복사한 뒤 다시 복원하세요.</string>
+    <string name="backup_import_missing">백업이 복원되었습니다. 이 휴대전화에 없는 곡: %1$d. 휴대전화에 복사하고 라이브러리에서 ↻를 누르면 자동으로 추가됩니다.</string>
     <string name="backup_import_invalid">잘못된 백업 파일입니다</string>
     <string name="backup_import_fail">파일을 읽을 수 없습니다</string>
     <string name="onboard_1_title">기분 따라 듣는 음악</string>

@@ -403,6 +403,10 @@
     <string name="playlist_delete_q">¿Eliminar la lista %1$s?</string>
     <string name="playlist_delete_desc">Solo se borra la lista; la música permanece en tu teléfono.</string>
     <string name="playlists_help">Añade canciones desde ⋮ o álbumes completos desde su página.</string>
+    <string name="smart_most_played">Más escuchadas</string>
+    <string name="smart_long_unplayed">Hace tiempo sin escuchar</string>
+    <string name="smart_recently_added">Añadidas recientemente</string>
+    <string name="smart_empty">Aún no hay nada. La lista se llena sola mientras escuchas.</string>
     <string name="move_up">Subir</string>
     <string name="queue">Cola</string>
     <string name="queue_help">Toca para reproducir, ↑ para subir, ✕ para quitar.</string>
@@ -483,13 +487,13 @@
     <string name="stats_reset">Restablecer estadísticas</string>
     <string name="stats_reset_confirm">¿Borrar todas las estadísticas locales y el mapa de ánimo?</string>
     <string name="backup_title">Copia y restauración</string>
-    <string name="backup_desc">Guarda o restaura playlists, favoritos, ubicaciones, ocultos, ecualizador, radios favoritas, alarma y conexión NAS. Las canciones se encuentran también en otro teléfono. La contraseña del NAS no se guarda.</string>
+    <string name="backup_desc">Guarda o restaura playlists, favoritos, ubicaciones, ocultos, ecualizador, radios favoritas, alarma, estadísticas y conexión NAS. Las canciones se encuentran también en otro teléfono. La contraseña del NAS no se guarda.</string>
     <string name="backup_export">Exportar copia</string>
     <string name="backup_import">Restaurar copia</string>
     <string name="backup_export_ok">Copia guardada</string>
     <string name="backup_export_fail">No se pudo guardar la copia</string>
     <string name="backup_import_ok">Copia restaurada</string>
-    <string name="backup_import_missing">Copia restaurada. Canciones que faltan en este teléfono: %1$d. Cópialas al teléfono y restaura de nuevo.</string>
+    <string name="backup_import_missing">Copia restaurada. Canciones que faltan en este teléfono: %1$d. Se añadirán solas cuando las copies al teléfono y pulses ↻ en la Biblioteca.</string>
     <string name="backup_import_invalid">Archivo de copia no válido</string>
     <string name="backup_import_fail">No se pudo leer el archivo de copia</string>
     <string name="onboard_1_title">Música según tu ánimo</string>

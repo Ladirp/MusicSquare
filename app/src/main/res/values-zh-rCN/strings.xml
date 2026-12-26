@@ -400,6 +400,10 @@
     <string name="playlist_delete_q">删除歌单 %1$s？</string>
     <string name="playlist_delete_desc">仅删除列表，不会删除音乐文件。</string>
     <string name="playlists_help">通过 ⋮ 菜单添加曲目或整张专辑。</string>
+    <string name="smart_most_played">最常播放</string>
+    <string name="smart_long_unplayed">很久没听</string>
+    <string name="smart_recently_added">最近添加</string>
+    <string name="smart_empty">这里还没有内容。列表会随着收听自动填充。</string>
     <string name="move_up">上移</string>
     <string name="queue">播放队列</string>
     <string name="queue_help">点击立即播放，↑ 上移，✕ 移除。</string>
@@ -480,13 +484,13 @@
     <string name="stats_reset">重置统计</string>
     <string name="stats_reset_confirm">清除所有本地收听统计和心情热力图？</string>
     <string name="backup_title">备份与恢复</string>
-    <string name="backup_desc">保存或恢复歌单、收藏、方格位置、隐藏项目、均衡器、收藏电台、闹钟和 NAS 连接。换手机后也能找到相同的歌曲。NAS 密码不会保存。</string>
+    <string name="backup_desc">保存或恢复歌单、收藏、方格位置、隐藏项目、均衡器、收藏电台、闹钟、收听统计和 NAS 连接。换手机后也能找到相同的歌曲。NAS 密码不会保存。</string>
     <string name="backup_export">导出备份</string>
     <string name="backup_import">恢复备份</string>
     <string name="backup_export_ok">备份已保存</string>
     <string name="backup_export_fail">无法保存备份文件</string>
     <string name="backup_import_ok">备份已恢复</string>
-    <string name="backup_import_missing">备份已恢复。此手机上缺少的歌曲：%1$d。请将它们复制到手机后重新恢复。</string>
+    <string name="backup_import_missing">备份已恢复。此手机上缺少的歌曲：%1$d。将它们复制到手机并在音乐库点按 ↻ 后，会自动补上。</string>
     <string name="backup_import_invalid">无效或不支持的备份文件</string>
     <string name="backup_import_fail">无法读取备份文件</string>
     <string name="onboard_1_title">按心情选歌</string>

@@ -51,7 +51,7 @@ Tlačítko **Pozvat** (na obrazovce čtverce a v knihovně) otevře systémové 
 | MP3, AAC/M4A, FLAC, OGG/Vorbis, OPUS, WAV | ✅ |
 | ALAC (v M4A) | ✅ (FFmpeg dekodér) |
 | AIFF | ⚠️ záleží na verzi Media3 a zařízení – nemusí jít přehrát |
-| WMA | ✅ přes LibVLC: při prvním přehrání se soubor převede na WAV do mezipaměti (max. 1,5 GB), pak hraje přes ExoPlayer včetně ekvalizéru |
+| WMA | ✅ přes LibVLC: při prvním přehrání se soubor převede na WAV do mezipaměti (max. 1,5 GB), pak hraje přes ExoPlayer včetně ekvalizéru; z NAS se soubor nejdřív stáhne |
 | APE | ❌ nepodporováno |
 
 ## Struktura projektu
