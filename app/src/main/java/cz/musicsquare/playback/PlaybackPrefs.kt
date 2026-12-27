@@ -11,6 +11,8 @@ enum class VolumeLeveling { OFF, TRACK, ALBUM }
 data class PlaybackSettings(
     /** Délka plynulého přechodu mezi skladbami v sekundách, 0 = vypnuto. */
     val crossfadeSec: Int = 0,
+    /** Skladby po sobě na stejném albu hrát bez přechodu (gapless). */
+    val gaplessAlbums: Boolean = true,
     val leveling: VolumeLeveling = VolumeLeveling.OFF,
 )
 
@@ -21,23 +23,44 @@ class PlaybackPrefs(context: Context) {
 
     private fun load() = PlaybackSettings(
         crossfadeSec = prefs.getInt(KEY_CROSSFADE, 0),
+        gaplessAlbums = prefs.getBoolean(KEY_GAPLESS_ALBUMS, true),
         leveling = runCatching { VolumeLeveling.valueOf(prefs.getString(KEY_LEVELING, null) ?: "OFF") }
             .getOrDefault(VolumeLeveling.OFF),
     )
 
+    fun lastCrossfadeSec(): Int = prefs.getInt(KEY_LAST_CROSSFADE, 4).coerceIn(2, 12)
+
+    fun lastLevelingMode(): VolumeLeveling =
+        runCatching { VolumeLeveling.valueOf(prefs.getString(KEY_LAST_LEVELING, null) ?: VolumeLeveling.TRACK.name) }
+            .getOrDefault(VolumeLeveling.TRACK)
+            .takeIf { it != VolumeLeveling.OFF } ?: VolumeLeveling.TRACK
+
     fun setCrossfade(sec: Int) {
-        prefs.edit().putInt(KEY_CROSSFADE, sec).apply()
-        _state.value = _state.value.copy(crossfadeSec = sec)
+        val clamped = sec.coerceIn(0, 12)
+        val edit = prefs.edit().putInt(KEY_CROSSFADE, clamped)
+        if (clamped > 0) edit.putInt(KEY_LAST_CROSSFADE, clamped)
+        edit.apply()
+        _state.value = _state.value.copy(crossfadeSec = clamped)
+    }
+
+    fun setGaplessAlbums(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_GAPLESS_ALBUMS, enabled).apply()
+        _state.value = _state.value.copy(gaplessAlbums = enabled)
     }
 
     fun setLeveling(l: VolumeLeveling) {
-        prefs.edit().putString(KEY_LEVELING, l.name).apply()
+        val edit = prefs.edit().putString(KEY_LEVELING, l.name)
+        if (l != VolumeLeveling.OFF) edit.putString(KEY_LAST_LEVELING, l.name)
+        edit.apply()
         _state.value = _state.value.copy(leveling = l)
     }
 
     private companion object {
         const val KEY_CROSSFADE = "crossfade_sec"
+        const val KEY_LAST_CROSSFADE = "last_crossfade_sec"
+        const val KEY_GAPLESS_ALBUMS = "gapless_albums"
         const val KEY_LEVELING = "leveling"
+        const val KEY_LAST_LEVELING = "last_leveling"
     }
 }
 

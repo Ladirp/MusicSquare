@@ -12,11 +12,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.staticCompositionLocalOf
+import cz.musicsquare.R
 
 /** Barvy rohů Hudebního čtverce (používají se i v ikonách a akcentech). */
 object MoodColors {
@@ -153,15 +156,29 @@ private val GtwShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp),
 )
 
-/** Písmo: systémové, nadpisy polotučné (650 v CSS). */
-private val GtwTypography = Typography().let { t ->
+/** Local bundled font families with clean fallback for non-Latin scripts. */
+val DisplayFontFamily = FontFamily(Font(R.font.space_grotesk, FontWeight.Normal))
+val BodyFontFamily = FontFamily(Font(R.font.plus_jakarta_sans, FontWeight.Normal))
+val MonoFontFamily = FontFamily(Font(R.font.jetbrains_mono, FontWeight.Normal))
+
+/** Písmo: Space Grotesk pro nadpisy, Plus Jakarta Sans pro text (systémové pro e-ink). */
+private val AppTypography = Typography().let { t ->
     t.copy(
-        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        titleSmall = t.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-        labelLarge = t.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        displayLarge = t.displayLarge.copy(fontFamily = DisplayFontFamily, fontWeight = FontWeight.SemiBold),
+        displayMedium = t.displayMedium.copy(fontFamily = DisplayFontFamily, fontWeight = FontWeight.SemiBold),
+        displaySmall = t.displaySmall.copy(fontFamily = DisplayFontFamily, fontWeight = FontWeight.SemiBold),
+        headlineLarge = t.headlineLarge.copy(fontFamily = DisplayFontFamily, fontWeight = FontWeight.SemiBold),
+        headlineMedium = t.headlineMedium.copy(fontFamily = DisplayFontFamily, fontWeight = FontWeight.SemiBold),
+        headlineSmall = t.headlineSmall.copy(fontFamily = DisplayFontFamily, fontWeight = FontWeight.SemiBold),
+        titleLarge = t.titleLarge.copy(fontFamily = DisplayFontFamily, fontWeight = FontWeight.SemiBold),
+        titleMedium = t.titleMedium.copy(fontFamily = BodyFontFamily, fontWeight = FontWeight.SemiBold),
+        titleSmall = t.titleSmall.copy(fontFamily = BodyFontFamily, fontWeight = FontWeight.SemiBold),
+        bodyLarge = t.bodyLarge.copy(fontFamily = BodyFontFamily),
+        bodyMedium = t.bodyMedium.copy(fontFamily = BodyFontFamily),
+        bodySmall = t.bodySmall.copy(fontFamily = BodyFontFamily),
+        labelLarge = t.labelLarge.copy(fontFamily = BodyFontFamily, fontWeight = FontWeight.SemiBold),
+        labelMedium = t.labelMedium.copy(fontFamily = BodyFontFamily),
+        labelSmall = t.labelSmall.copy(fontFamily = BodyFontFamily),
     )
 }
 
@@ -249,7 +266,7 @@ fun MusicSquareTheme(
     CompositionLocalProvider(LocalEInk provides eInk, LocalAppColors provides extra) {
         MaterialTheme(
             colorScheme = scheme,
-            typography = if (newStyle) GtwTypography else Typography(),
+            typography = if (eInk) Typography() else AppTypography,
             shapes = if (newStyle) GtwShapes else Shapes(),
             content = content,
         )

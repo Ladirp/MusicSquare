@@ -4,8 +4,10 @@ import cz.musicsquare.R
 import cz.musicsquare.str
 
 import cz.musicsquare.BuildConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URL
@@ -23,7 +25,7 @@ class RadioBrowserApi {
     private suspend fun servers(): List<String> = servers ?: withContext(Dispatchers.IO) {
         val found = runCatching {
             InetAddress.getAllByName("all.api.radio-browser.info")
-                .mapNotNull { addr -> addr.canonicalHostName.takeIf { it.endsWith("radio-browser.info") } }
+                .mapNotNull { addr -> addr.canonicalHostName?.takeIf { it.endsWith(".radio-browser.info", ignoreCase = true) } }
                 .distinct()
                 .shuffled()
         }.getOrDefault(emptyList())
@@ -102,14 +104,29 @@ class RadioBrowserApi {
                 val conn = URL("https://$host$pathAndQuery").openConnection() as HttpURLConnection
                 conn.connectTimeout = 8_000
                 conn.readTimeout = 12_000
+                conn.instanceFollowRedirects = false
                 conn.setRequestProperty("User-Agent", "SquarePlayer/${BuildConfig.VERSION_NAME}")
                 conn.setRequestProperty("Accept", "application/json")
                 try {
                     if (conn.responseCode != 200) throw java.io.IOException("HTTP ${conn.responseCode}")
-                    return@withContext conn.inputStream.bufferedReader().use { it.readText() }
+                    return@withContext conn.inputStream.use { input ->
+                        val out = ByteArrayOutputStream()
+                        val buf = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            total += n
+                            if (total > MAX_RESPONSE_BYTES) throw java.io.IOException("Response too large")
+                            out.write(buf, 0, n)
+                        }
+                        out.toString(Charsets.UTF_8.name())
+                    }
                 } finally {
                     conn.disconnect()
                 }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 last = e
                 // přednostně příště použijeme jiný server
@@ -122,6 +139,7 @@ class RadioBrowserApi {
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
     companion object {
+        private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
         private val FALLBACK_SERVERS = listOf(
             "de2.api.radio-browser.info",
             "fi1.api.radio-browser.info",

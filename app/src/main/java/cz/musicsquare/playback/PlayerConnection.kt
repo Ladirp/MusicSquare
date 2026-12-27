@@ -47,6 +47,11 @@ data class PlayerUiState(
     val sleepAt: Long? = null,
     /** Časovač vypnutí: zastavit na konci aktuální skladby. */
     val sleepAtEndOfTrack: Boolean = false,
+    /** Rychlost přehrávání (0.5×–2.0×). */
+    val playbackSpeed: Float = 1f,
+    /** Smyčka A–B (ms), null = nenastaveno. */
+    val loopA: Long? = null,
+    val loopB: Long? = null,
     /** Fronta: co hraje teď a co bude následovat (v pořadí přehrávání). */
     val upcoming: List<QueueEntry> = emptyList(),
 )
@@ -71,6 +76,7 @@ class PlayerConnection(
     private val mixer: VolumeMixer,
     private val statsStore: cz.musicsquare.data.stats.ListeningStatsStore? = null,
     private val trackLookup: (suspend (Long) -> TrackEntity?)? = null,
+    private val onRadioTrackHeard: ((stationUuid: String, stationName: String, title: String) -> Unit)? = null,
 ) {
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -119,6 +125,9 @@ class PlayerConnection(
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (_state.value.loopA != null || _state.value.loopB != null) {
+                _state.value = _state.value.copy(loopA = null, loopB = null)
+            }
             if (_state.value.sleepAtEndOfTrack &&
                 (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
             ) {
@@ -261,6 +270,36 @@ class PlayerConnection(
         }
     }
 
+    /** Nastaví rychlost přehrávání v bezpečném rozsahu 0.5×–2.0×. */
+    fun setPlaybackSpeed(speed: Float) {
+        val clamped = speed.coerceIn(0.5f, 2.0f)
+        _state.value = _state.value.copy(playbackSpeed = clamped)
+        withController { it.setPlaybackSpeed(clamped) }
+    }
+
+    /** Přepíná body smyčky A–B: první klik uloží A, druhý B a spustí smyčku, třetí ji zruší. */
+    fun toggleAbLoop() = withController { c ->
+        if (isRadioId(c.currentMediaItem?.mediaId)) return@withController
+        val pos = c.currentPosition.coerceAtLeast(0L)
+        val s = _state.value
+        when {
+            s.loopA == null -> _state.value = s.copy(loopA = pos, loopB = null)
+            s.loopB == null -> {
+                if (pos > s.loopA + 500L) {
+                    _state.value = s.copy(loopB = pos)
+                    c.seekTo(s.loopA)
+                } else {
+                    _state.value = s.copy(loopA = pos, loopB = null)
+                }
+            }
+            else -> _state.value = s.copy(loopA = null, loopB = null)
+        }
+    }
+
+    fun clearAbLoop() {
+        _state.value = _state.value.copy(loopA = null, loopB = null)
+    }
+
     /** Odebere z fronty všechny položky dané skladby (přehrávání pokračuje další skladbou). */
     fun removeTrack(trackId: Long) = withController { c ->
         for (i in c.mediaItemCount - 1 downTo 0) {
@@ -308,6 +347,20 @@ class PlayerConnection(
         else withController { c -> QueueOps.moveEarlier(c, index) }
     }
 
+    /** Přesune položku fronty na novou pozici (přetažením prstem). */
+    fun moveItem(fromIndex: Int, toIndex: Int) {
+        val direct = PlayerHolder.player
+        if (direct != null) QueueOps.moveItem(direct, fromIndex, toIndex)
+        else withController { c -> QueueOps.moveItem(c, fromIndex, toIndex) }
+    }
+
+    /** Odebere z fronty všechny následující skladby. */
+    fun clearUpcoming() {
+        val direct = PlayerHolder.player
+        if (direct != null) QueueOps.clearUpcoming(direct)
+        else withController { c -> QueueOps.clearUpcoming(c) }
+    }
+
     private fun refreshQueue(player: Player) {
         val order = QueueOps.shuffledOrder(player)
         val cur = player.currentMediaItemIndex
@@ -336,6 +389,11 @@ class PlayerConnection(
         // U rádia: title = právě hraná skladba z proudu (ICY), artist = název stanice
         val streamTitle = md.title?.toString()?.trim().orEmpty()
         val station = md.artist?.toString().orEmpty()
+        if (radio && streamTitle.isNotBlank() && streamTitle != station) {
+            val uuid = item?.mediaId?.removePrefix(RADIO_PREFIX).orEmpty()
+            if (uuid.isNotBlank()) onRadioTrackHeard?.invoke(uuid, station, streamTitle)
+        }
+        val speed = if (radio) 1f else player.playbackParameters.speed.coerceIn(0.5f, 2.0f)
         _state.value = _state.value.copy(
             connected = true,
             hasMedia = item != null,
@@ -352,6 +410,7 @@ class PlayerConnection(
             durationMs = player.duration.takeIf { it > 0 } ?: 0,
             shuffle = player.shuffleModeEnabled,
             repeatMode = player.repeatMode,
+            playbackSpeed = speed,
             queueIndex = player.currentMediaItemIndex,
             queueSize = player.mediaItemCount,
         )
@@ -362,11 +421,17 @@ class PlayerConnection(
         lastTickAtMs = android.os.SystemClock.elapsedRealtime()
         tickerJob = scope.launch {
             while (isActive) {
-                currentController?.let {
-                    refresh(it)
-                    trackStatsTick(it)
+                currentController?.let { c ->
+                    val a = _state.value.loopA
+                    val b = _state.value.loopB
+                    if (a != null && b != null && !isRadioId(c.currentMediaItem?.mediaId) && c.currentPosition >= b) {
+                        c.seekTo(a)
+                    }
+                    refresh(c)
+                    trackStatsTick(c)
                 }
-                delay(500)
+                val loopActive = _state.value.loopA != null && _state.value.loopB != null
+                delay(if (loopActive) 250 else 500)
             }
         }
     }

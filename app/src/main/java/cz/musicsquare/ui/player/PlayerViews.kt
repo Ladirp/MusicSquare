@@ -20,8 +20,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,8 +70,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.ui.platform.testTag
 import cz.musicsquare.playback.PlayerUiState
 import cz.musicsquare.ui.theme.LocalEInk
+import cz.musicsquare.ui.theme.MonoFontFamily
 import cz.musicsquare.ui.components.Artwork
 import cz.musicsquare.ui.components.formatTime
 
@@ -147,6 +154,9 @@ fun FullPlayerScreen(
     onHide: (() -> Unit)? = null,
     onSleepTimer: ((Int) -> Unit)? = null,
     onSleepAtEndOfTrack: (() -> Unit)? = null,
+    onSpeedChange: ((Float) -> Unit)? = null,
+    onToggleLoop: (() -> Unit)? = null,
+    onClearLoop: (() -> Unit)? = null,
 ) {
     var dragPos by remember { mutableStateOf<Float?>(null) }
     var showLyrics by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -167,96 +177,72 @@ fun FullPlayerScreen(
         label = "playerAccent",
     )
     val bgColor = MaterialTheme.colorScheme.background
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                if (eInk) Brush.verticalGradient(listOf(bgColor, bgColor))
-                else Brush.verticalGradient(
-                    0f to animatedAccent.copy(alpha = 0.42f),
-                    0.52f to animatedAccent.copy(alpha = 0.14f),
-                    1f to bgColor,
-                )
-            )
-    ) {
-        Column(
-            Modifier.fillMaxSize().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = str(R.string.close_player))
-                }
-                Spacer(Modifier.weight(1f))
-                if (onSleepTimer != null && state.hasMedia) {
-                    SleepTimerButton(state, onSleepTimer, onSleepAtEndOfTrack)
-                }
-                if (onShare != null && state.hasMedia && !state.isRadio && !state.isNas) {
-                    IconButton(onClick = onShare) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = str(R.string.send_track))
-                    }
-                }
-                if (!state.isRadio && !state.isNas && state.hasMedia) {
-                    val id = cz.musicsquare.playback.trackIdOf(state.mediaId)
-                    if (id != null) {
-                        var placeOpen by remember { mutableStateOf(false) }
-                        IconButton(onClick = { placeOpen = true }) {
-                            Icon(Icons.Filled.Category, contentDescription = str(R.string.place_title))
-                        }
-                        if (placeOpen) {
-                            cz.musicsquare.ui.components.PlacementDialog(state.title, listOf(id)) { placeOpen = false }
-                        }
-                    }
-                }
-                if (onHide != null && state.hasMedia && !state.isRadio && !state.isNas) {
-                    IconButton(onClick = onHide) {
-                        Icon(Icons.Filled.VisibilityOff, contentDescription = str(R.string.hide_track))
-                    }
-                }
-                if (onDelete != null && state.hasMedia && !state.isRadio && !state.isNas) {
-                    IconButton(onClick = onDelete) {
-                        Icon(Icons.Filled.DeleteOutline, contentDescription = str(R.string.delete_track))
-                    }
-                }
+    val isWideTopBar: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = str(R.string.close_player))
             }
-
-            // Pořadí ve frontě pod lištou ikon (do řádku se s ikonami nevejde)
             Text(
                 if (state.isRadio) str(R.string.internet_radio)
                 else if (state.queueSize > 0) str(R.string.track_n_of, state.queueIndex + 1, state.queueSize) else str(R.string.player),
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
             )
-
-            if (showLyrics && !state.isRadio) {
-                LyricsView(
-                    state = state,
-                    onSeek = onSeek,
-                    modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f),
-                )
-            } else {
-                Artwork(
-                    state.artworkUri,
-                    size = 320.dp,
-                    corner = 24.dp,
-                    modifier = Modifier.widthIn(max = 360.dp).aspectRatio(1f),
-                )
+            if (onSleepTimer != null && state.hasMedia) {
+                SleepTimerButton(state, onSleepTimer, onSleepAtEndOfTrack)
             }
+            if (onShare != null && state.hasMedia && !state.isRadio && !state.isNas) {
+                IconButton(onClick = onShare) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = str(R.string.send_track))
+                }
+            }
+            if (!state.isRadio && !state.isNas && state.hasMedia) {
+                val id = cz.musicsquare.playback.trackIdOf(state.mediaId)
+                if (id != null) {
+                    var placeOpen by remember { mutableStateOf(false) }
+                    IconButton(onClick = { placeOpen = true }) {
+                        Icon(Icons.Filled.Category, contentDescription = str(R.string.place_title))
+                    }
+                    if (placeOpen) {
+                        cz.musicsquare.ui.components.PlacementDialog(state.title, listOf(id)) { placeOpen = false }
+                    }
+                }
+            }
+            if (onHide != null && state.hasMedia && !state.isRadio && !state.isNas) {
+                IconButton(onClick = onHide) {
+                    Icon(Icons.Filled.VisibilityOff, contentDescription = str(R.string.hide_track))
+                }
+            }
+            if (onDelete != null && state.hasMedia && !state.isRadio && !state.isNas) {
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Filled.DeleteOutline, contentDescription = str(R.string.delete_track))
+                }
+            }
+        }
+    }
 
+    val controlsPane: @Composable (Modifier) -> Unit = { mod ->
+        Column(
+            modifier = mod,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     state.title.ifBlank { str(R.string.nothing_playing) },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                 )
                 Text(
                     listOf(state.artist, state.album).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -281,10 +267,19 @@ fun FullPlayerScreen(
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         formatTime(dragPos?.let { (it * dur).toLong() } ?: state.positionMs),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = MonoFontFamily,
+                            fontFeatureSettings = "tnum",
+                        ),
                     )
                     Spacer(Modifier.weight(1f))
-                    Text(formatTime(state.durationMs), style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        formatTime(state.durationMs),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = MonoFontFamily,
+                            fontFeatureSettings = "tnum",
+                        ),
+                    )
                 }
             }
 
@@ -303,13 +298,13 @@ fun FullPlayerScreen(
                 }
                 FilledIconButton(
                     onClick = onToggle,
-                    modifier = Modifier.size(76.dp),
+                    modifier = Modifier.size(72.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary),
                 ) {
                     Icon(
                         if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         contentDescription = if (state.isPlaying) str(R.string.pause) else str(R.string.play),
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(40.dp),
                     )
                 }
                 if (!state.isRadio) IconButton(onClick = onNext, modifier = Modifier.size(56.dp)) {
@@ -334,8 +329,15 @@ fun FullPlayerScreen(
                     onLyrics = { showLyrics = !showLyrics },
                     onQueue = { showQueue = true },
                 )
+                if (onSpeedChange != null || onToggleLoop != null) {
+                    PlaybackToolsRow(
+                        state = state,
+                        onSpeedChange = onSpeedChange,
+                        onToggleLoop = onToggleLoop,
+                        onClearLoop = onClearLoop,
+                    )
+                }
             }
-            Spacer(Modifier.weight(1f))
             Text(
                 str(R.string.player_tip),
                 style = MaterialTheme.typography.bodySmall,
@@ -343,13 +345,93 @@ fun FullPlayerScreen(
                 textAlign = TextAlign.Center,
             )
         }
+    }
+
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(
+                if (eInk) Brush.verticalGradient(listOf(bgColor, bgColor))
+                else Brush.verticalGradient(
+                    0f to animatedAccent.copy(alpha = 0.42f),
+                    0.52f to animatedAccent.copy(alpha = 0.14f),
+                    1f to bgColor,
+                )
+            )
+    ) {
+        val isTwoPane = maxWidth >= 640.dp || (maxWidth > maxHeight && maxWidth >= 520.dp)
+        if (isTwoPane) {
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                isWideTopBar()
+                Row(
+                    Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(28.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.weight(1f).padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (showLyrics && !state.isRadio) {
+                            LyricsView(
+                                state = state,
+                                onSeek = onSeek,
+                                modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth().aspectRatio(1f),
+                            )
+                        } else {
+                            Artwork(
+                                state.artworkUri,
+                                size = 340.dp,
+                                corner = 24.dp,
+                                modifier = Modifier.widthIn(max = 380.dp).aspectRatio(1f),
+                            )
+                        }
+                    }
+                    controlsPane(
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                    )
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                isWideTopBar()
+                if (showLyrics && !state.isRadio) {
+                    LyricsView(
+                        state = state,
+                        onSeek = onSeek,
+                        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f),
+                    )
+                } else {
+                    Artwork(
+                        state.artworkUri,
+                        size = 320.dp,
+                        corner = 24.dp,
+                        modifier = Modifier.widthIn(max = 360.dp).aspectRatio(1f),
+                    )
+                }
+                controlsPane(Modifier.fillMaxWidth())
+            }
+        }
         if (showQueue) {
             QueueSheet(
                 upcoming = state.upcoming,
                 isPlaying = state.isPlaying,
                 onJump = { container.playerConnection.jumpTo(it) },
                 onRemove = { container.playerConnection.removeAt(it) },
-                onMoveEarlier = { container.playerConnection.moveEarlier(it) },
+                onMoveItem = { from, to -> container.playerConnection.moveItem(from, to) },
+                onClearUpcoming = { container.playerConnection.clearUpcoming() },
                 onDismiss = { showQueue = false },
             )
         }
@@ -397,6 +479,105 @@ private fun PlayerActionRow(
     }
     if (addOpen && trackId != null) {
         cz.musicsquare.ui.components.AddToPlaylistDialog(listOf(trackId), state.title) { addOpen = false }
+    }
+}
+
+private val SPEED_OPTIONS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
+
+private fun formatSpeed(speed: Float): String =
+    if (speed % 1f == 0f) "${speed.toInt()}" else "%.2f".format(speed).trimEnd('0')
+
+/** Kompaktní řádek pro rychlost přehrávání a A–B smyčku. */
+@Composable
+private fun PlaybackToolsRow(
+    state: PlayerUiState,
+    onSpeedChange: ((Float) -> Unit)?,
+    onToggleLoop: (() -> Unit)?,
+    onClearLoop: (() -> Unit)?,
+) {
+    var speedMenu by remember { mutableStateOf(false) }
+    val primary = MaterialTheme.colorScheme.primary
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+    val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onSpeedChange != null) {
+            val nonDefault = kotlin.math.abs(state.playbackSpeed - 1f) > 0.01f
+            Box {
+                AssistChip(
+                    onClick = { speedMenu = true },
+                    label = {
+                        Text(
+                            str(R.string.player_speed_label, formatSpeed(state.playbackSpeed)),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = MonoFontFamily,
+                                fontFeatureSettings = "tnum",
+                            ),
+                        )
+                    },
+                    colors = if (nonDefault) AssistChipDefaults.assistChipColors(
+                        containerColor = primaryContainer,
+                        labelColor = onPrimaryContainer,
+                    ) else AssistChipDefaults.assistChipColors(),
+                    modifier = Modifier.testTag("player_speed_chip"),
+                )
+                DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
+                    SPEED_OPTIONS.forEach { spd ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    str(R.string.player_speed_label, formatSpeed(spd)),
+                                    fontWeight = if (kotlin.math.abs(spd - state.playbackSpeed) < 0.01f) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (kotlin.math.abs(spd - state.playbackSpeed) < 0.01f) primary else MaterialTheme.colorScheme.onSurface,
+                                    fontFamily = MonoFontFamily,
+                                )
+                            },
+                            onClick = {
+                                speedMenu = false
+                                onSpeedChange(spd)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        if (onToggleLoop != null) {
+            val loopLabel = when {
+                state.loopA != null && state.loopB != null ->
+                    str(R.string.loop_ab_active, formatTime(state.loopA), formatTime(state.loopB))
+                state.loopA != null ->
+                    str(R.string.loop_a_active, formatTime(state.loopA))
+                else -> str(R.string.loop_set_a)
+            }
+            val loopActive = state.loopA != null
+            AssistChip(
+                onClick = onToggleLoop,
+                label = {
+                    Text(
+                        loopLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = MonoFontFamily,
+                            fontFeatureSettings = "tnum",
+                        ),
+                    )
+                },
+                colors = if (loopActive) AssistChipDefaults.assistChipColors(
+                    containerColor = primaryContainer,
+                    labelColor = onPrimaryContainer,
+                ) else AssistChipDefaults.assistChipColors(),
+                modifier = Modifier.testTag("player_ab_loop_chip"),
+            )
+            if (loopActive && onClearLoop != null) {
+                AssistChip(
+                    onClick = onClearLoop,
+                    label = { Text(str(R.string.loop_clear)) },
+                    modifier = Modifier.testTag("player_ab_loop_clear"),
+                )
+            }
+        }
     }
 }
 

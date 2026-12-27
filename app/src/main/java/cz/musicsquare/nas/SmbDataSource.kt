@@ -34,6 +34,9 @@ class SmbDataSource(private val nas: NasClient) : BaseDataSource(/* isNetwork = 
         val size = runCatching { f.fileInformation.standardInformation.endOfFile }.getOrDefault(C.LENGTH_UNSET.toLong())
         position = dataSpec.position
         if (size >= 0 && position > size) {
+            runCatching { f.close() }
+            file = null
+            uri = null
             throw DataSourceException(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)
         }
         bytesRemaining = when {

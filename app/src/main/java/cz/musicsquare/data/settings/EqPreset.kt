@@ -53,3 +53,40 @@ data class AudioEffectsState(
 ) {
     val allPresets: List<EqPreset> get() = BuiltInPresets.all + customPresets
 }
+
+/** Parser textových profilů AutoEq / GraphicEQ ("GraphicEQ: 25 -2.1; 50 0.5; ..."). */
+object AutoEqParser {
+    private val pairRegex = Regex("""(\d+(?:[.,]\d+)?)\s+([+-]?\d+(?:[.,]\d+)?)""")
+
+    fun parse(raw: String): List<Float>? {
+        val cleaned = raw.trim()
+        if (cleaned.isBlank() || cleaned.length > 20_000) return null
+        val body = cleaned.substringAfter("GraphicEQ:", missingDelimiterValue = cleaned)
+        val points = pairRegex.findAll(body).mapNotNull { m ->
+            val freq = m.groupValues[1].replace(',', '.').toFloatOrNull() ?: return@mapNotNull null
+            val gain = m.groupValues[2].replace(',', '.').toFloatOrNull() ?: return@mapNotNull null
+            if (freq !in 10f..40_000f || !gain.isFinite()) return@mapNotNull null
+            freq to gain.coerceIn(-EQ_MAX_DB, EQ_MAX_DB)
+        }.toList().sortedBy { it.first }
+        if (points.size < 2) return null
+
+        val logPoints = points.map { kotlin.math.ln(it.first) to it.second }
+        return EQ_BAND_FREQUENCIES.map { targetHz ->
+            val lt = kotlin.math.ln(targetHz)
+            when {
+                lt <= logPoints.first().first -> logPoints.first().second
+                lt >= logPoints.last().first -> logPoints.last().second
+                else -> {
+                    var i = 1
+                    while (i < logPoints.size - 1 && logPoints[i].first < lt) i++
+                    val (lx0, g0) = logPoints[i - 1]
+                    val (lx1, g1) = logPoints[i]
+                    val denom = (lx1 - lx0).takeIf { it > 1e-5f } ?: 1f
+                    val t = ((lt - lx0) / denom).coerceIn(0f, 1f)
+                    val interpolated = g0 + (g1 - g0) * t
+                    (kotlin.math.round(interpolated * 2f) / 2f).coerceIn(-EQ_MAX_DB, EQ_MAX_DB)
+                }
+            }
+        }
+    }
+}

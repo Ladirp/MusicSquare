@@ -446,7 +446,6 @@
     <string name="support_dialog_title">支持 SquarePlayer</string>
     <string name="support_dialog_body">感谢使用 SquarePlayer！每一份自愿支持都将帮助我们持续改进并带来新功能。</string>
     <string name="support_voluntary_note">捐赠完全自愿，将在浏览器中打开。所有功能对所有用户保持免费。</string>
-    <string name="support_url_not_configured">开发者尚未在此版本中配置捐赠链接。您仍可通过分享支持我们！</string>
     <string name="support_open_page">打开支持页面</string>
     <string name="support_open_failed">无法打开链接。</string>
     <string name="support_rate">前往 Play 评分</string>
@@ -506,4 +505,58 @@
     <string name="rate_prompt_title">喜欢 SquarePlayer 吗？</string>
     <string name="rate_prompt_body">在 Google Play 留下评分有助于更多人发现这款应用。</string>
     <string name="rate_prompt_later">稍后</string>
+    <!-- Synced strings -->
+    <string name="eq_import_autoeq">导入 AutoEq</string>
+    <string name="eq_import_autoeq_error">未找到有效的 GraphicEQ 频率/增益数据。</string>
+    <string name="eq_import_autoeq_hint">粘贴如下格式的一行：\nGraphicEQ: 25 -2.1; 50 0.5; 100 1.2; …</string>
+    <string name="eq_import_autoeq_title">导入 AutoEq / GraphicEQ</string>
+    <string name="eq_import_done">已导入预设 \"%1$s\"</string>
+    <string name="eq_import_name">导入的 AutoEq</string>
+    <string name="hide_password">隐藏密码</string>
+    <string name="loop_a_active">A: %1$s</string>
+    <string name="loop_ab_active">A–B: %1$s – %2$s</string>
+    <string name="loop_clear">清除循环</string>
+    <string name="loop_set_a">设为 A</string>
+    <string name="loop_set_b">设为 B</string>
+    <string name="player_speed">播放速度</string>
+    <string name="player_speed_label">%1$s×</string>
+    <string name="radio_add_custom">添加电台流</string>
+    <string name="radio_copied">已复制歌曲标题</string>
+    <string name="radio_copy_title">复制歌曲标题</string>
+    <string name="radio_custom_added">已添加到收藏</string>
+    <string name="radio_custom_invalid">请输入有效的 http:// 或 https:// 流地址。</string>
+    <string name="radio_custom_name">电台名称</string>
+    <string name="radio_custom_tag">自定义电台</string>
+    <string name="radio_custom_title">添加自定义电台</string>
+    <string name="radio_custom_url">流地址 (http:// 或 https://)</string>
+    <string name="radio_history">最近听到的电台曲目</string>
+    <string name="radio_history_clear">清除历史记录</string>
+    <string name="show_password">显示密码</string>
+    <string name="sq_mode_path">路径</string>
+    <string name="sq_mode_point">点选</string>
+    <string name="sq_path_hint">在方格上画出路径，按顺序体验平滑的情绪变化。</string>
+    <string name="sq_path_queue">路径播放 · %1$s</string>
+    <string name="support_amount_czk">%1$d CZK</string>
+    <string name="support_amount_label">自愿支持金额</string>
+    <string name="tile_paused">点击播放</string>
+    <string name="tile_playing">正在播放</string>
+    <string name="tile_quick_play">SquarePlayer</string>
+    <string name="wma_cache_clear">清除 WMA 缓存 (%1$s)</string>
+    <string name="wma_cache_cleared">已清除 WMA 缓存</string>
+    <!-- Google Play Billing support -->
+    <string name="support_billing_connecting">正在连接 Google Play…</string>
+    <string name="support_billing_error">无法完成 Google Play 支持付款，请稍后再试。</string>
+    <string name="support_billing_pay_amount">支持 (%1$s)</string>
+    <string name="support_billing_pending">您的支持正在 Google Play 处理中。感谢您！</string>
+    <string name="support_billing_thanks">感谢您支持 SquarePlayer！</string>
+    <string name="support_billing_unavailable">此版本中的 Google Play 支持功能尚未启用。您仍可通过评分或分享来支持 SquarePlayer！</string>
+    <!-- Queue drag/swipe & playback switches -->
+    <string name="gapless_albums_desc">连续播放同一专辑的曲目时不进行淡入淡出。</string>
+    <string name="gapless_albums_title">专辑无缝播放</string>
+    <string name="leveling_switch_desc">自动平衡响亮与轻柔曲目之间的音量。</string>
+    <string name="queue_clear">清空后续队列</string>
+    <string name="queue_drag_handle">拖动排序</string>
+    <string name="queue_drag_swipe_help">点击播放，拖动把手重新排序，或向左滑动移除。</string>
+    <string name="queue_save_playlist">将队列保存为播放列表</string>
+    <string name="queue_saved_playlist">已保存播放列表 \"%1$s\"</string>
 </resources>

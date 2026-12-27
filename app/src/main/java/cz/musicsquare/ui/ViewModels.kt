@@ -62,6 +62,9 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     /** Vybraný bod ve čtverci (x, y v rozsahu -1..1), null = nic nevybráno. */
     val selectedPoint = MutableStateFlow<Pair<Float, Float>?>(null)
 
+    /** Vybraná náladová cesta (posloupnost bodů v rozsahu -1..1). */
+    val selectedPath = MutableStateFlow<List<Pair<Float, Float>>>(emptyList())
+
     /** Zobrazený čtverec (Nálada / Charakter / Složitost). */
     val squareKind = MutableStateFlow(SquareKind.Mood)
 
@@ -69,6 +72,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
         if (squareKind.value != kind) {
             squareKind.value = kind
             selectedPoint.value = null
+            selectedPath.value = emptyList()
         }
     }
 
@@ -90,7 +94,21 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     /** Vygeneruje frontu seřazenou podle vzdálenosti od bodu a spustí ji. Vrací počet skladeb. */
     fun playMood(x: Float, y: Float): Int {
         selectedPoint.value = x to y
+        selectedPath.value = emptyList()
         val queue = TrackRepository.nearestTo(tracks.value, x, y, limit = 100, kind = squareKind.value)
+        c.playerConnection.playTracks(queue)
+        return queue.size
+    }
+
+    /** Vygeneruje plynulou frontu podél nakreslené cesty ve čtverci a spustí ji. Vrací počet skladeb. */
+    fun playMoodPath(points: List<Pair<Float, Float>>): Int {
+        if (points.size < 2) {
+            val first = points.firstOrNull() ?: return 0
+            return playMood(first.first, first.second)
+        }
+        selectedPoint.value = points.last()
+        selectedPath.value = points
+        val queue = TrackRepository.alongPath(tracks.value, points, limit = 100, kind = squareKind.value)
         c.playerConnection.playTracks(queue)
         return queue.size
     }
@@ -101,6 +119,9 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun seekTo(ms: Long) = c.playerConnection.seekTo(ms)
     fun toggleShuffle() = c.playerConnection.toggleShuffle()
     fun cycleRepeat() = c.playerConnection.cycleRepeat()
+    fun setPlaybackSpeed(speed: Float) = c.playerConnection.setPlaybackSpeed(speed)
+    fun toggleAbLoop() = c.playerConnection.toggleAbLoop()
+    fun clearAbLoop() = c.playerConnection.clearAbLoop()
     fun clearError() = c.playerConnection.clearError()
     fun setSleepTimer(minutes: Int) = c.playerConnection.setSleepTimer(minutes)
     fun setSleepAtEndOfTrack() = c.playerConnection.setSleepAtEndOfTrack()
@@ -199,6 +220,11 @@ class EqualizerViewModel(private val c: AppContainer) : ViewModel() {
 
     fun savePreset(name: String) = viewModelScope.launch {
         store.saveCustomPreset(name, liveGains.value ?: state.value.gains)
+    }
+
+    fun importPreset(name: String, gains: List<Float>) = viewModelScope.launch {
+        liveGains.value = null
+        store.saveCustomPreset(name, gains)
     }
 
     fun renamePreset(id: String, name: String) = viewModelScope.launch { store.renameCustomPreset(id, name) }

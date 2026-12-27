@@ -55,24 +55,52 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.musicsquare.playback.RADIO_PREFIX
 import cz.musicsquare.radio.RadioStation
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import android.widget.Toast
+import cz.musicsquare.radio.RadioHistoryEntry
 import cz.musicsquare.ui.components.Artwork
+import cz.musicsquare.ui.theme.MonoFontFamily
 
 /** Záložka Rádia: oblíbené stanice nahoře, pod nimi hledání v katalogu Radio Browser. */
 @Composable
 fun RadioScreen(vm: RadioViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val favorites by vm.favorites.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
     val player by vm.player.collectAsStateWithLifecycle()
     val playingUuid = player.mediaId?.takeIf { it.startsWith(RADIO_PREFIX) }?.removePrefix(RADIO_PREFIX)
     val favIds = favorites.map { it.uuid }.toSet()
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var showAddDialog by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
-        Text(
-            str(R.string.radio_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                str(R.string.radio_title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            FilledTonalButton(
+                onClick = { showAddDialog = true },
+                modifier = Modifier.testTag("radio_add_custom_button"),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(str(R.string.radio_add_custom))
+            }
+        }
         cz.musicsquare.ui.components.SearchField(
             value = state.query,
             onValueChange = vm::onQueryChange,
@@ -145,6 +173,45 @@ fun RadioScreen(vm: RadioViewModel) {
                 item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
             }
 
+            if (history.isNotEmpty() && state.query.isBlank()) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            str(R.string.radio_history),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = vm::clearHistory,
+                            modifier = Modifier.testTag("radio_clear_history_button"),
+                        ) {
+                            Text(str(R.string.radio_history_clear))
+                        }
+                    }
+                }
+                items(history.take(8), key = { "h_${it.stationUuid}_${it.timestampMs}" }) { entry ->
+                    RadioHistoryRow(
+                        entry = entry,
+                        onCopy = {
+                            clipboard.setText(AnnotatedString(entry.title))
+                            Toast.makeText(context, str(R.string.radio_copied), Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                }
+                item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+            }
+
             item {
                 val filters = listOfNotNull(
                     state.country?.let(::countryName) ?: str(R.string.all_countries),
@@ -186,6 +253,110 @@ fun RadioScreen(vm: RadioViewModel) {
             }
         }
     }
+    if (showAddDialog) {
+        AddCustomStationDialog(
+            onAdd = { name, url ->
+                val ok = vm.addCustomStation(name, url)
+                if (ok) {
+                    Toast.makeText(context, str(R.string.radio_custom_added), Toast.LENGTH_SHORT).show()
+                    showAddDialog = false
+                }
+                ok
+            },
+            onDismiss = { showAddDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun RadioHistoryRow(entry: RadioHistoryEntry, onCopy: () -> Unit) {
+    val timeText = remember(entry.timestampMs) {
+        if (entry.timestampMs <= 0L) "" else
+            java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(entry.timestampMs))
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onCopy)
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                entry.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                listOf(entry.stationName, timeText).filter { it.isNotBlank() }.joinToString(" · "),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = MonoFontFamily,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = onCopy) {
+            Icon(
+                Icons.Filled.ContentCopy,
+                contentDescription = str(R.string.radio_copy_title),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddCustomStationDialog(
+    onAdd: (name: String, url: String) -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(str(R.string.radio_custom_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(60) },
+                    label = { Text(str(R.string.radio_custom_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("radio_custom_name_input"),
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it; error = null },
+                    label = { Text(str(R.string.radio_custom_url)) },
+                    placeholder = { Text("https://...") },
+                    isError = error != null,
+                    supportingText = error?.let { msg -> { Text(msg) } },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("radio_custom_url_input"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (!onAdd(name, url)) error = str(R.string.radio_custom_invalid)
+                },
+                enabled = url.isNotBlank(),
+                modifier = Modifier.testTag("radio_custom_save_button"),
+            ) {
+                Text(str(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
+        },
+    )
 }
 
 @Composable

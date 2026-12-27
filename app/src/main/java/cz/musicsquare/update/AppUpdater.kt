@@ -37,6 +37,7 @@ enum class InstallResult { Started, NeedsPermission, Failed }
 object AppUpdater {
     private const val APK_MIME = "application/vnd.android.package-archive"
     private const val FILE_NAME = "MusicSquare-update.apk"
+    private const val MAX_JSON_BYTES = 512 * 1024
     private val versionCodeRegex = Regex("""versionCode\s*[:=]\s*(\d+)""")
     private val versionNameRegex = Regex("""versionName\s*[:=]\s*([\w.\-]+)""")
 
@@ -79,7 +80,20 @@ object AppUpdater {
             }
             try {
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) error("HTTP ${conn.responseCode}")
-                val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                val raw = conn.inputStream.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        total += n
+                        if (total > MAX_JSON_BYTES) error("Release response too large")
+                        out.write(buf, 0, n)
+                    }
+                    out.toString(Charsets.UTF_8.name())
+                }
+                val json = JSONObject(raw)
                 val body = json.optString("body")
                 val code = versionCodeRegex.find(body)?.groupValues?.get(1)?.toIntOrNull()
                     ?: return@runCatching null
@@ -89,7 +103,8 @@ object AppUpdater {
                     .map { assets.getJSONObject(it) }
                     .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
                     ?.optString("browser_download_url")
-                    ?.takeIf { it.isNotBlank() }
+                    ?.trim()
+                    ?.takeIf { it.startsWith("https://", ignoreCase = true) }
                     ?: return@runCatching null
                 val name = versionNameRegex.find(body)?.groupValues?.get(1) ?: "build $code"
                 UpdateInfo(code, name, apkUrl)
@@ -104,6 +119,7 @@ object AppUpdater {
 
     /** Spustí stahování APK přes systémový DownloadManager, vrací id stahování. */
     fun startDownload(context: Context, info: UpdateInfo): Long {
+        require(info.apkUrl.startsWith("https://", ignoreCase = true)) { "Update URL must use HTTPS" }
         apkFile(context).delete()
         val request = DownloadManager.Request(Uri.parse(info.apkUrl))
             .setTitle("SquarePlayer ${info.versionName}")

@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cz.musicsquare.ui.theme.DisplayMode
@@ -208,6 +208,7 @@ private fun MainScaffold() {
     val scan by vm.scanState.collectAsStateWithLifecycle()
     val player by vm.player.collectAsStateWithLifecycle()
     val selected by vm.selectedPoint.collectAsStateWithLifecycle()
+    val selectedPath by vm.selectedPath.collectAsStateWithLifecycle()
 
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
@@ -232,8 +233,6 @@ private fun MainScaffold() {
         }
     }
 
-    // Tablet / velký displej: navigace v postranním pruhu, obsah vystředěný
-    val wide = LocalConfiguration.current.screenWidthDp >= 600
     val navigateTo: (Tab) -> Unit = { tab ->
         nav.navigate(tab.route) {
             popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -242,7 +241,9 @@ private fun MainScaffold() {
         }
     }
 
-    Scaffold(
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+      val wide = maxWidth >= 600.dp
+      Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (route != "player") {
@@ -294,7 +295,7 @@ private fun MainScaffold() {
                 .weight(1f)
                 .fillMaxHeight()
                 .wrapContentWidth(Alignment.CenterHorizontally)
-                .widthIn(max = if (wide) 900.dp else Dp.Unspecified),
+                .widthIn(max = if (wide) 1200.dp else Dp.Unspecified),
         ) {
             composable(Tab.Square.route) {
                 val kind by vm.squareKind.collectAsStateWithLifecycle()
@@ -307,6 +308,8 @@ private fun MainScaffold() {
                     onPick = vm::playMood,
                     onAnalyze = vm::rescan,
                     onHelp = { nav.navigate("help") },
+                    selectedPath = selectedPath,
+                    onPickPath = vm::playMoodPath,
                 )
             }
             composable(Tab.Library.route) {
@@ -405,10 +408,14 @@ private fun MainScaffold() {
                     },
                     onSleepTimer = vm::setSleepTimer,
                     onSleepAtEndOfTrack = vm::setSleepAtEndOfTrack,
+                    onSpeedChange = vm::setPlaybackSpeed,
+                    onToggleLoop = vm::toggleAbLoop,
+                    onClearLoop = vm::clearAbLoop,
                 )
             }
         }
       }
+    }
     }
     if (!onboardingDone) {
         cz.musicsquare.ui.components.OnboardingDialog(

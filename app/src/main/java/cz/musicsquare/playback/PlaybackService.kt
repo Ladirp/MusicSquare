@@ -40,6 +40,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 
@@ -112,7 +114,12 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = updateFavoriteButton()
         })
-        serviceScope.launch { container.playlistStore.state.collect { updateFavoriteButton() } }
+        serviceScope.launch {
+            container.playlistStore.state
+                .map { it.favorites }
+                .distinctUntilChanged()
+                .collect { updateFavoriteButton() }
+        }
 
         // Vlastní, stabilní audio session => ekvalizér je připojen od první skladby
         val audioSessionId = Util.generateAudioSessionIdV21(this)
@@ -211,7 +218,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<MediaItem>> =
             Futures.immediateFuture(
                 LibraryResult.ofItem(
-                    browsableFolder(ROOT_ID, "SquarePlayer"),
+                    browsableFolder(ROOT_ID, str(R.string.app_name)),
                     LibraryParams.Builder().setExtras(
                         Bundle().apply {
                             // Android Auto: vyhledávání a vzhled seznamů
@@ -397,17 +404,8 @@ class PlaybackService : MediaLibraryService() {
         else -> SmartPlaylist.of(id)?.let { browsableFolder(id, str(it.titleRes)) }
     }
 
-    private suspend fun search(query: String): List<TrackEntity> {
-        val words = query.lowercase().split(' ').filter { it.isNotBlank() }
-        if (words.isEmpty()) return emptyList()
-        return container.trackRepository.getAll().filter { t ->
-            val hay = "${t.title} ${t.artist} ${t.album}".lowercase()
-            words.all { it in hay }
-        }.sortedBy { t ->
-            // Shoda v názvu skladby dřív než v interpretovi / albu
-            if (t.title.lowercase().contains(query.lowercase())) 0 else 1
-        }.take(100)
-    }
+    private suspend fun search(query: String): List<TrackEntity> =
+        container.trackRepository.search(query, limit = 100)
 
     /** Ikona srdíčka v notifikaci podle aktuální skladby. */
     private fun updateFavoriteButton() {

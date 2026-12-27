@@ -18,7 +18,8 @@ import cz.musicsquare.R
 class PlayerWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val last = WidgetState.load(context)
+        val live = cz.musicsquare.playback.PlayerHolder.player
+        val last = WidgetState.load(context).copy(playing = live?.isPlaying == true)
         manager.updateAppWidget(ids, build(context, last, null))
     }
 
@@ -28,12 +29,19 @@ class PlayerWidget : AppWidgetProvider() {
         private const val PREFS = "widget"
         fun load(c: Context): Info {
             val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            return Info(p.getString("title", "") ?: "", p.getString("artist", "") ?: "", false)
+            return Info(
+                p.getString("title", "") ?: "",
+                p.getString("artist", "") ?: "",
+                p.getBoolean("playing", false),
+            )
         }
 
         fun save(c: Context, i: Info) {
             c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString("title", i.title).putString("artist", i.artist).apply()
+                .putString("title", i.title)
+                .putString("artist", i.artist)
+                .putBoolean("playing", i.playing)
+                .apply()
         }
     }
 

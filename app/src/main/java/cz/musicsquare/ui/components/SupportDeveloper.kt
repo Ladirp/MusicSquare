@@ -1,6 +1,8 @@
 package cz.musicsquare.ui.components
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -13,9 +15,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Share
@@ -24,12 +26,16 @@ import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,8 +46,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.musicsquare.BuildConfig
 import cz.musicsquare.R
+import cz.musicsquare.billing.BillingEvent
+import cz.musicsquare.billing.BillingUiState
+import cz.musicsquare.billing.PlayBillingManager
+import cz.musicsquare.billing.TIP_OPTIONS
 import cz.musicsquare.str
 
 /** Validates that a URL strictly uses HTTPS with a non-empty host before opening externally. */
@@ -77,7 +88,13 @@ fun openPlayStoreListing(context: Context): Boolean {
     }
 }
 
-/** Settings card allowing users to voluntarily support development, rate, or view privacy policy. */
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+/** Settings card allowing users to voluntarily support development via Google Play, rate, or view privacy policy. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SupportDeveloperCard() {
@@ -117,7 +134,6 @@ fun SupportDeveloperCard() {
                     Spacer(Modifier.width(8.dp))
                     Text(str(R.string.support_button))
                 }
-                // Hodnotit jde jen ve verzi z Google Play (APK z GitHubu v obchodě není)
                 if (!BuildConfig.SELF_UPDATE) {
                     OutlinedButton(
                         onClick = { openPlayStoreListing(context) },
@@ -149,12 +165,47 @@ fun SupportDeveloperCard() {
     }
 }
 
-/** Dialog for optional voluntary financial support (never unlocks or restricts features). */
+/**
+ * Dialog for optional voluntary financial support exclusively through Google Play Billing
+ * (no external payment links, no locked or restricted features).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SupportDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val donateUrl = BuildConfig.DONATE_URL
-    val hasDonateUrl = remember(donateUrl) { isValidHttpsUrl(donateUrl) }
+    val billingManager = remember(context) { PlayBillingManager(context) }
+    val billingState by billingManager.state.collectAsStateWithLifecycle()
+    var selectedProductId by remember { mutableStateOf(TIP_OPTIONS[1].productId) }
+
+    DisposableEffect(billingManager) {
+        billingManager.start()
+        onDispose { billingManager.release() }
+    }
+
+    LaunchedEffect(billingManager) {
+        billingManager.events.collect { event ->
+            when (event) {
+                BillingEvent.ThankYou -> {
+                    Toast.makeText(context, str(R.string.support_billing_thanks), Toast.LENGTH_LONG).show()
+                    onDismiss()
+                }
+                BillingEvent.Pending -> {
+                    Toast.makeText(context, str(R.string.support_billing_pending), Toast.LENGTH_LONG).show()
+                    onDismiss()
+                }
+                BillingEvent.Cancelled -> Unit
+                BillingEvent.Error -> {
+                    Toast.makeText(context, str(R.string.support_billing_error), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    val readyProducts = (billingState as? BillingUiState.Ready)?.products.orEmpty()
+    val selectedOption = TIP_OPTIONS.firstOrNull { it.productId == selectedProductId } ?: TIP_OPTIONS[1]
+    val selectedProduct = readyProducts[selectedOption.productId]
+    val selectedPriceLabel = selectedProduct?.oneTimePurchaseOfferDetails?.formattedPrice
+        ?: str(R.string.support_amount_czk, selectedOption.amountCzk)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -173,16 +224,53 @@ fun SupportDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
+                    str(R.string.support_amount_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    TIP_OPTIONS.forEach { option ->
+                        val formatted = readyProducts[option.productId]
+                            ?.oneTimePurchaseOfferDetails?.formattedPrice
+                            ?: str(R.string.support_amount_czk, option.amountCzk)
+                        FilterChip(
+                            selected = selectedProductId == option.productId,
+                            onClick = { selectedProductId = option.productId },
+                            label = { Text(formatted) },
+                            modifier = Modifier.testTag("support_amount_${option.amountCzk}"),
+                        )
+                    }
+                }
+                Text(
                     str(R.string.support_voluntary_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (!hasDonateUrl) {
-                    Text(
-                        str(R.string.support_url_not_configured),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                when (billingState) {
+                    BillingUiState.Connecting -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Text(
+                                str(R.string.support_billing_connecting),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    BillingUiState.Unavailable -> {
+                        Text(
+                            str(R.string.support_billing_unavailable),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    is BillingUiState.Ready -> Unit
                 }
                 Spacer(Modifier.height(2.dp))
                 OutlinedButton(
@@ -199,20 +287,21 @@ fun SupportDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            if (hasDonateUrl) {
+            if (selectedProduct != null) {
                 Button(
                     onClick = {
-                        if (openSafeHttpsUrl(context, donateUrl)) {
-                            onDismiss()
+                        val activity = context.findActivity()
+                        if (activity != null) {
+                            billingManager.launchSupportFlow(activity, selectedProduct)
                         } else {
-                            Toast.makeText(context, str(R.string.support_open_failed), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, str(R.string.support_billing_error), Toast.LENGTH_SHORT).show()
                         }
                     },
-                    modifier = Modifier.testTag("support_open_page_button"),
+                    modifier = Modifier.testTag("support_google_play_button"),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                    Icon(Icons.Filled.Favorite, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(str(R.string.support_open_page))
+                    Text(str(R.string.support_billing_pay_amount, selectedPriceLabel))
                 }
             } else if (!BuildConfig.SELF_UPDATE) {
                 TextButton(

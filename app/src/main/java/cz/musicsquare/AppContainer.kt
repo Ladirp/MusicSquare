@@ -57,6 +57,7 @@ class AppContainer(context: Context) {
             mixer = volumeMixer,
             statsStore = statsStore,
             trackLookup = { id -> runCatching { database.trackDao().getById(id) }.getOrNull() },
+            onRadioTrackHeard = { uuid, station, title -> radioRepository.recordHeard(uuid, station, title) },
         )
     }
     val radioRepository: RadioRepository by lazy { RadioRepository(appContext) }

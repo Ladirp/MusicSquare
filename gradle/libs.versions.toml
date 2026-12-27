@@ -18,6 +18,7 @@ libvlc = "3.6.5"
 tflite = "2.16.1"
 smbj = "0.15.0"
 playServicesNearby = "19.3.0"
+playBilling = "8.0.0"
 
 [libraries]
 tensorflow-lite = { group = "org.tensorflow", name = "tensorflow-lite", version.ref = "tflite" }
@@ -54,6 +55,7 @@ kotlinx-coroutines-guava = { group = "org.jetbrains.kotlinx", name = "kotlinx-co
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 smbj = { group = "com.hierynomus", name = "smbj", version.ref = "smbj" }
 play-services-nearby = { group = "com.google.android.gms", name = "play-services-nearby", version.ref = "playServicesNearby" }
+play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "playBilling" }
 libvlc-all = { group = "org.videolan.android", name = "libvlc-all", version.ref = "libvlc" }
 
 [plugins]

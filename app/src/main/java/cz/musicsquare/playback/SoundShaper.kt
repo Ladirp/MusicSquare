@@ -80,8 +80,9 @@ class SoundShaper(
             player.currentMediaItemIndex, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled,
         ) ?: C.INDEX_UNSET
 
-    /** Další skladba navazuje na aktuální na stejném albu (hraje se bez přechodu). */
+    /** Další skladba navazuje na aktuální na stejném albu (hraje se bez přechodu, pokud je gapless zapnutý). */
     private fun continuesAlbum(from: Int, to: Int): Boolean {
+        if (!prefs.state.value.gaplessAlbums) return false
         if (from == C.INDEX_UNSET || to == C.INDEX_UNSET || to != from + 1) return false
         if (from >= player.mediaItemCount || to >= player.mediaItemCount) return false
         val a = player.getMediaItemAt(from).mediaMetadata.albumTitle?.toString()

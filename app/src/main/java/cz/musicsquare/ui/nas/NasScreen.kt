@@ -130,7 +130,10 @@ private fun NasForm(state: NasUiState, vm: NasViewModel, onHelp: (String) -> Uni
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             trailingIcon = {
                 IconButton(onClick = { showPassword = !showPassword }) {
-                    Icon(if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = null)
+                    Icon(
+                        if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                        contentDescription = str(if (showPassword) R.string.hide_password else R.string.show_password),
+                    )
                 }
             },
             supportingText = { Text(str(R.string.nas_password_hint)) },

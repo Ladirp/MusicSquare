@@ -1031,7 +1031,10 @@ private fun TrackRow(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     formatTime(track.durationMs),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = cz.musicsquare.ui.theme.MonoFontFamily,
+                        fontFeatureSettings = "tnum",
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (track.analyzed && !track.analysisFailed) {
@@ -1048,7 +1051,10 @@ private fun TrackRow(
                         if (track.bpm > 0) {
                             Text(
                                 "${track.bpm.toInt()} BPM ",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = cz.musicsquare.ui.theme.MonoFontFamily,
+                                    fontFeatureSettings = "tnum",
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -1059,13 +1065,13 @@ private fun TrackRow(
                 }
             }
             if (onMoveUp != null) {
-                IconButton(onClick = onMoveUp, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = str(R.string.move_up))
+                IconButton(onClick = onMoveUp) {
+                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = str(R.string.move_up), modifier = Modifier.size(20.dp))
                 }
             }
             Box {
-                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = str(R.string.more_options))
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = str(R.string.more_options), modifier = Modifier.size(20.dp))
                 }
                 cz.musicsquare.ui.components.TrackActionsMenu(
                     expanded = menuOpen,

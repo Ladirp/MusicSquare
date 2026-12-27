@@ -86,7 +86,10 @@ import cz.musicsquare.scan.ScanState
 import cz.musicsquare.ui.components.ScanProgressCard
 import cz.musicsquare.ui.theme.LocalEInk
 import cz.musicsquare.ui.theme.MoodColors
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 private const val GRID = 6
 
@@ -157,6 +160,8 @@ fun MusicSquareScreen(
     onAnalyze: () -> Unit,
     modifier: Modifier = Modifier,
     onHelp: () -> Unit = {},
+    selectedPath: List<Pair<Float, Float>> = emptyList(),
+    onPickPath: ((List<Pair<Float, Float>>) -> Int)? = null,
 ) {
     // Ve čtverci Žánrů jen žánry, které mají aspoň jednu skladbu (musí být před výpočtem bodů)
     remember(tracks) {
@@ -166,27 +171,22 @@ fun MusicSquareScreen(
     val placed = remember(tracks, kind) { tracks.filter { kind.isPlaced(it) } }
     val waiting = remember(tracks, kind) { tracks.count { it.analyzed && !it.analysisFailed && !kind.isPlaced(it) } }
     var lastQueueSize by remember { mutableStateOf<Int?>(null) }
+    var pathMode by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val context = LocalContext.current
-        val scope = rememberCoroutineScope()
-        // Vlastní obrázek čtverce: verze se zvýší po změně, aby se obrázek načetl znovu
-        var bgVersion by remember { mutableIntStateOf(0) }
-        var background by remember { mutableStateOf<ImageBitmap?>(null) }
-        LaunchedEffect(kind, bgVersion) { background = SquareBackground.load(context, kind) }
-        val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null) scope.launch {
-                if (SquareBackground.save(context, kind, uri)) bgVersion++
-            }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // Vlastní obrázek čtverce: verze se zvýší po změně, aby se obrázek načetl znovu
+    var bgVersion by remember { mutableIntStateOf(0) }
+    var background by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(kind, bgVersion) { background = SquareBackground.load(context, kind) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            if (SquareBackground.save(context, kind, uri)) bgVersion++
         }
-        var menuOpen by remember { mutableStateOf(false) }
+    }
+    var menuOpen by remember { mutableStateOf(false) }
+
+    val headerRow: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "SquarePlayer",
@@ -231,7 +231,9 @@ fun MusicSquareScreen(
                 }
             }
         }
-        // Přepínač čtverců
+    }
+
+    val controlsContent: @Composable () -> Unit = {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -244,15 +246,32 @@ fun MusicSquareScreen(
                 )
             }
         }
+        if (onPickPath != null) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                FilterChip(
+                    selected = !pathMode,
+                    onClick = { pathMode = false },
+                    label = { Text(str(R.string.sq_mode_point)) },
+                    modifier = Modifier.testTag("square_mode_point"),
+                )
+                FilterChip(
+                    selected = pathMode,
+                    onClick = { pathMode = true },
+                    label = { Text(str(R.string.sq_mode_path)) },
+                    modifier = Modifier.testTag("square_mode_path"),
+                )
+            }
+        }
         Text(
-            str(R.string.square_help, kind.description),
+            if (pathMode) str(R.string.sq_path_hint) else str(R.string.square_help, kind.description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
         )
-
         ScanProgressCard(scanState, analyzedCount = analyzed.size, totalCount = tracks.size)
-
         if (kind == SquareKind.Genre) {
             val noGenre = tracks.size - placed.size
             if (noGenre > 0) {
@@ -265,9 +284,7 @@ fun MusicSquareScreen(
                 )
             }
         }
-
         if (kind == SquareKind.Character && waiting > 0 && scanState == ScanState.Idle) {
-            // Body se ve čtverci objeví až po doplnění analýzy – nabídneme ji přímo tady
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     str(R.string.square_waiting, plural(R.plurals.tracks, waiting)),
@@ -279,30 +296,103 @@ fun MusicSquareScreen(
                 Button(onClick = onAnalyze) { Text(str(R.string.analyze)) }
             }
         }
+    }
 
-        MoodSquare(
-            tracks = placed,
-            kind = kind,
-            background = background,
-            selected = selected,
-            onPick = { x, y -> lastQueueSize = onPick(x, y) },
-            modifier = Modifier
-                .widthIn(max = if (LocalConfiguration.current.screenWidthDp >= 600) 760.dp else 520.dp)
-                .fillMaxWidth()
-                .aspectRatio(1f),
-        )
+    val info = when {
+        pathMode && selectedPath.size >= 2 && lastQueueSize != null ->
+            str(R.string.sq_path_queue, plural(R.plurals.tracks, lastQueueSize!!))
+        selected != null ->
+            squareLabel(kind, selected.first, selected.second) +
+                (lastQueueSize?.let { str(R.string.in_queue, plural(R.plurals.tracks, it)) } ?: "")
+        placed.isEmpty() -> str(R.string.square_empty)
+        else -> str(R.string.square_count, plural(R.plurals.tracks, placed.size))
+    }
 
-        val info = selected?.let { (x, y) ->
-            squareLabel(kind, x, y) + (lastQueueSize?.let { str(R.string.in_queue, plural(R.plurals.tracks, it)) } ?: "")
-        } ?: if (placed.isEmpty()) str(R.string.square_empty) else
-            str(R.string.square_count, plural(R.plurals.tracks, placed.size))
-        Text(
-            info,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(8.dp))
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        val isTwoPane = maxWidth >= 680.dp || (maxWidth > maxHeight && maxWidth >= 540.dp)
+        if (isTwoPane) {
+            val squareSize = minOf(maxWidth * 0.54f, maxHeight - 16.dp, 640.dp).coerceAtLeast(220.dp)
+            Row(
+                Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.weight(1.1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MoodSquare(
+                        tracks = placed,
+                        kind = kind,
+                        background = background,
+                        selected = selected,
+                        pathMode = pathMode && onPickPath != null,
+                        selectedPath = selectedPath,
+                        onPick = { x, y -> lastQueueSize = onPick(x, y) },
+                        onPickPath = { pts -> onPickPath?.let { lastQueueSize = it(pts) } },
+                        modifier = Modifier.size(squareSize),
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    headerRow()
+                    controlsContent()
+                    Text(
+                        info,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                headerRow()
+                controlsContent()
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val maxSquare = if (maxWidth >= 600.dp) 620.dp else 520.dp
+                    MoodSquare(
+                        tracks = placed,
+                        kind = kind,
+                        background = background,
+                        selected = selected,
+                        pathMode = pathMode && onPickPath != null,
+                        selectedPath = selectedPath,
+                        onPick = { x, y -> lastQueueSize = onPick(x, y) },
+                        onPickPath = { pts -> onPickPath?.let { lastQueueSize = it(pts) } },
+                        modifier = Modifier
+                            .widthIn(max = maxSquare)
+                            .fillMaxWidth()
+                            .aspectRatio(1f),
+                    )
+                }
+                Text(
+                    info,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+        }
     }
 }
 
@@ -312,13 +402,17 @@ private fun MoodSquare(
     kind: SquareKind,
     background: ImageBitmap?,
     selected: Pair<Float, Float>?,
+    pathMode: Boolean,
+    selectedPath: List<Pair<Float, Float>>,
     onPick: (Float, Float) -> Unit,
+    onPickPath: (List<Pair<Float, Float>>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     var size by remember { mutableStateOf(IntSize.Zero) }
     var dragPoint by remember { mutableStateOf<Offset?>(null) }
+    var activeStroke by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var lastCell by remember { mutableIntStateOf(-1) }
 
     val eInk = LocalEInk.current
@@ -354,7 +448,7 @@ private fun MoodSquare(
                 .fillMaxSize()
                 .clip(RoundedCornerShape(20.dp))
                 .background(if (eInk) Color.White else squareBg)
-                .pointerInput(Unit) {
+                .pointerInput(pathMode) {
                     size = this.size
                     detectTapGestures { o ->
                         size = this.size
@@ -363,11 +457,12 @@ private fun MoodSquare(
                         onPick(x, y)
                     }
                 }
-                .pointerInput(Unit) {
+                .pointerInput(pathMode) {
                     detectDragGestures(
                         onDragStart = { o ->
                             size = this.size
                             dragPoint = o
+                            if (pathMode) activeStroke = listOf(o)
                             lastCell = cellOf(o)
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         },
@@ -378,6 +473,12 @@ private fun MoodSquare(
                                 change.position.y.coerceIn(0f, this.size.height.toFloat()),
                             )
                             dragPoint = p
+                            if (pathMode) {
+                                val prev = activeStroke.lastOrNull()
+                                if (prev == null || kotlin.math.hypot(p.x - prev.x, p.y - prev.y) >= 12f) {
+                                    activeStroke = activeStroke + p
+                                }
+                            }
                             val cell = cellOf(p)
                             if (cell != lastCell) {
                                 lastCell = cell
@@ -385,14 +486,23 @@ private fun MoodSquare(
                             }
                         },
                         onDragEnd = {
-                            dragPoint?.let { p ->
+                            if (pathMode && activeStroke.size >= 2) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val (x, y) = toCoords(p)
-                                onPick(x, y)
+                                onPickPath(activeStroke.map(::toCoords))
+                            } else {
+                                dragPoint?.let { p ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val (x, y) = toCoords(p)
+                                    onPick(x, y)
+                                }
                             }
+                            activeStroke = emptyList()
                             dragPoint = null
                         },
-                        onDragCancel = { dragPoint = null },
+                        onDragCancel = {
+                            activeStroke = emptyList()
+                            dragPoint = null
+                        },
                     )
                 },
         ) {
@@ -560,8 +670,39 @@ private fun MoodSquare(
                 drawCircle(Color.White.copy(alpha = 0.92f), radius = coreR, center = c)
             }
 
-            // 3) Výběr
-            activePoint?.let { p ->
+            // 3) Náladová cesta (křivka)
+            val drawnOffsets = if (activeStroke.size >= 2) activeStroke
+            else if (pathMode && selectedPath.size >= 2) selectedPath.map { (x, y) ->
+                Offset((x + 1f) / 2f * w, (1f - y) / 2f * h)
+            } else emptyList()
+            if (drawnOffsets.size >= 2) {
+                val strokePath = Path().apply {
+                    moveTo(drawnOffsets.first().x, drawnOffsets.first().y)
+                    for (i in 1 until drawnOffsets.size) lineTo(drawnOffsets[i].x, drawnOffsets[i].y)
+                }
+                drawPath(
+                    strokePath,
+                    color = if (eInk) Color.White else Color.Black.copy(alpha = 0.45f),
+                    style = Stroke(width = with(density) { 8.dp.toPx() }, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+                drawPath(
+                    strokePath,
+                    color = if (eInk) Color.Black else Color.White,
+                    style = Stroke(width = with(density) { 4.dp.toPx() }, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+                val dotR = with(density) { 6.dp.toPx() }
+                drawCircle(if (eInk) Color.Black else Color.White, radius = dotR, center = drawnOffsets.first())
+                drawCircle(if (eInk) Color.Black else MoodColors.Joyful, radius = dotR, center = drawnOffsets.last())
+                drawCircle(
+                    if (eInk) Color.White else Color.Black.copy(alpha = 0.5f),
+                    radius = dotR,
+                    center = drawnOffsets.last(),
+                    style = Stroke(width = with(density) { 2.dp.toPx() }),
+                )
+            }
+
+            // 4) Výběr bodu
+            if (drawnOffsets.size < 2) activePoint?.let { p ->
                 val r = with(density) { 22.dp.toPx() }
                 if (eInk) {
                     drawCircle(Color.White, radius = r, center = p, style = Stroke(width = with(density) { 6.dp.toPx() }))

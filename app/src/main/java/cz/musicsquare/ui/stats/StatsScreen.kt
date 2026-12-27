@@ -491,7 +491,7 @@ private suspend fun shareMusicMapCard(context: Context, stats: ListeningStats): 
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
 
-            canvas.drawText("SquarePlayer", 72f, 118f, titlePaint)
+            canvas.drawText(str(R.string.app_name), 72f, 118f, titlePaint)
             canvas.drawText(str(R.string.stats_title), 72f, 170f, subPaint)
 
             // Mood square preview (600×600)
@@ -536,7 +536,7 @@ private suspend fun shareMusicMapCard(context: Context, stats: ListeningStats): 
 
             // Footer
             subPaint.textAlign = Paint.Align.CENTER
-            canvas.drawText("SquarePlayer · Music Map", w / 2f, 1300f, subPaint)
+            canvas.drawText("${str(R.string.app_name)} · Music Map", w / 2f, 1300f, subPaint)
 
             val dir = File(context.cacheDir, "shared_stats").apply { mkdirs() }
             val outFile = File(dir, "squareplayer_music_map.png")
@@ -545,7 +545,7 @@ private suspend fun shareMusicMapCard(context: Context, stats: ListeningStats): 
             }
             bmp.recycle()
 
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", outFile)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.stats", outFile)
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)

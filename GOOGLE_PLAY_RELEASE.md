@@ -9,23 +9,22 @@ Tento dokument obsahuje kompletní postup a kontrolní seznam pro publikaci apli
 - **Vícejazyčnost (14 světových jazyků)** + `res/xml/locales_config.xml` (Android 13+ přepínání jazyka přímo v nastavení systému):
   - `en` (výchozí), `cs`, `de`, `es`, `fr`, `it`, `pt`, `pl`, `ru`, `zh-CN`, `ja`, `ko`, `ar`, `hi`.
   - `bundle { language { enableSplit = false } }` zachovává všechny jazyky i pro offline přepínání.
-- **Sekce „Podpořit vývojáře“** v Nastavení (`SupportCard` + `SupportDialog`):
-  - Dobrovolný příspěvek přes externí `https://` odkaz (bez odemykání placených funkcí – plně odděleno od funkcí aplikace).
+- **Sekce „Podpořit vývojáře“** v Nastavení (`SupportDeveloperCard` + `SupportDialog`):
+  - Dobrovolné příspěvky **výhradně přes Google Play Billing Library 8** (`com.android.billingclient:billing-ktx:8.0.0`), bez jakýchkoli externích platebních odkazů (100 % v souladu se zásadami plateb Google Play).
   - Rychlé sdílení aplikace (`Pozvat přítele`) a odkaz na hodnocení v Google Play.
 - **Odkaz na zásady ochrany soukromí** přímo v Nastavení (`BuildConfig.PRIVACY_URL`).
 - **Zabezpečené `BuildConfig` proměnné** s escapováním a kontrolou `https://` schématu.
 - **ProGuard / R8 pravidla** (`app/proguard-rules.pro`) pro release sestavení (Room, WorkManager, FFmpeg, LibVLC, TFLite, smbj).
 - **Adaptivní ikona** (`res/mipmap-anydpi-v26/ic_launcher.xml`).
 
-## 2. Nastavení odkazu pro finanční dary (`DONATE_URL`)
-Aplikace **neobsahuje** žádnou vymyšlenou platební adresu. Před sestavením release balíčku si vytvořte účet např. na **Buy Me a Coffee**, **Ko-fi**, **GitHub Sponsors** nebo **PayPal.me** a nastavte proměnnou prostředí při sestavení:
+## 2. Nastavení dobrovolných příspěvků v Google Play Console
+V aplikaci nejsou žádné externí odkazy na dary. V **Google Play Console → Zpeněžení s Play → Produkty → Produkty v aplikaci** vytvořte a aktivujte tyto tři **jednorázové (spotřební) produkty**:
 
-```bash
-export DONATE_URL="https://ko-fi.com/VAS_UCET"
-```
+- `support_tip_150` — doporučená cena **150 Kč**
+- `support_tip_250` — doporučená cena **250 Kč**
+- `support_tip_500` — doporučená cena **500 Kč**
 
-> **Důležité k pravidlům Google Play (Payments policy):**
-> Externí odkaz na dobrovolný dar nesmí odemykat žádné digitální funkce, obsah ani výhody v aplikaci. Pokud byste v budoucnu chtěli prodávat prémiové funkce nebo zobrazovat výběr částky přímo přes nativní platební okno Google Play, je nutné napojit **Google Play Billing Library** a založit spotřební produkty (consumable in-app products) v Google Play Console.
+Aplikace automaticky zobrazí lokalizovanou cenu přímo z Google Play a po dokončení platby nákup spotřebuje (`consumeAsync`), takže uživatel může přispět i opakovaně. Dokud produkty v Google Play Console nejsou aktivní, dialog zobrazí informaci, že příspěvky přes Google Play ještě nejsou spuštěné.
 
 ## 3. Vygenerování vlastního podpisového klíče (Upload Key)
 Google Play **vyžaduje** podepsaný balíček **AAB** (Android App Bundle), podepsaný vaším soukromým klíčem (nikdy ne `debug.keystore` ani `ci-debug.keystore`):
@@ -47,14 +46,13 @@ export SIGNING_KEY_ALIAS="squareplayer"
 export SIGNING_KEY_PASSWORD="VASE_HESLO_KLICE"
 export APP_VERSION_NAME="1.0.0"
 export GITHUB_RUN_NUMBER="1"
-export DONATE_URL="https://ko-fi.com/VAS_UCET"
 export PRIVACY_URL="https://github.com/Ladirp/MusicSquare/blob/main/PRIVACY.md"
 
-./gradlew :app:bundlePlayRelease
+./gradlew :app:bundleRelease
 ```
 
 Výsledný soubor pro nahrání do Google Play Console bude:
-`app/build/outputs/bundle/playRelease/app-play-release.aab`
+`app/build/outputs/bundle/release/app-release.aab`
 
 *(Poznámka: `applicationId` je nastaven na `cz.musicsquare`. Pokud již máte na Google Play jiné ID, upravte ho před prvním vydáním v `app/build.gradle.kts`.)*
 

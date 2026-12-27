@@ -52,7 +52,14 @@ import cz.musicsquare.data.settings.BuiltInPresets
 import cz.musicsquare.data.settings.EQ_BAND_FREQUENCIES
 import cz.musicsquare.data.settings.EqPreset
 import cz.musicsquare.data.settings.formatFrequency
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import android.widget.Toast
+import cz.musicsquare.data.settings.AutoEqParser
 import cz.musicsquare.ui.EqualizerViewModel
+import cz.musicsquare.ui.theme.MonoFontFamily
 import cz.musicsquare.ui.theme.MoodColors
 
 @Composable
@@ -70,7 +77,9 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
     val treble = liveTreble ?: state.treble
 
     var showSaveDialog by remember { mutableStateOf(false) }
+    var showImportDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<EqPreset?>(null) }
+    val context = LocalContext.current
 
     Column(
         modifier
@@ -144,7 +153,10 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
                         val g = gains.getOrElse(i) { 0f }
                         Text(
                             (if (g > 0) "+" else "") + (if (g % 1f == 0f) g.toInt().toString() else "%.1f".format(g)),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = MonoFontFamily,
+                                fontFeatureSettings = "tnum",
+                            ),
                             textAlign = TextAlign.Center,
                         )
                         Spacer(Modifier.height(6.dp))
@@ -155,7 +167,13 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
                             enabled = state.enabled,
                         )
                         Spacer(Modifier.height(6.dp))
-                        Text(formatFrequency(f), style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            formatFrequency(f),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = MonoFontFamily,
+                                fontFeatureSettings = "tnum",
+                            ),
+                        )
                     }
                 }
             }
@@ -226,11 +244,20 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
         OutlinedButton(
             onClick = { showSaveDialog = true },
             enabled = state.enabled,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("eq_save_custom_button"),
         ) {
             Icon(Icons.Filled.Save, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(str(R.string.eq_save_custom))
+        }
+        OutlinedButton(
+            onClick = { showImportDialog = true },
+            enabled = state.enabled,
+            modifier = Modifier.fillMaxWidth().testTag("eq_import_autoeq_button"),
+        ) {
+            Icon(Icons.Filled.ContentPaste, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(str(R.string.eq_import_autoeq))
         }
         Text(
             str(R.string.eq_tip),
@@ -249,6 +276,17 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
             onDismiss = { showSaveDialog = false },
         )
     }
+    if (showImportDialog) {
+        ImportAutoEqDialog(
+            onImport = { name, gains ->
+                val finalName = name.trim().ifBlank { str(R.string.eq_import_name) }
+                vm.importPreset(finalName, gains)
+                Toast.makeText(context, str(R.string.eq_import_done, finalName), Toast.LENGTH_SHORT).show()
+                showImportDialog = false
+            },
+            onDismiss = { showImportDialog = false },
+        )
+    }
     renameTarget?.let { target ->
         NameDialog(
             title = str(R.string.eq_rename_title),
@@ -258,6 +296,62 @@ fun EqualizerScreen(vm: EqualizerViewModel, modifier: Modifier = Modifier) {
             onDismiss = { renameTarget = null },
         )
     }
+}
+
+@Composable
+private fun ImportAutoEqDialog(
+    onImport: (name: String, gains: List<Float>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val clipboard = LocalClipboardManager.current
+    var name by remember { mutableStateOf("") }
+    var raw by remember {
+        val clipText = clipboard.getText()?.text.orEmpty()
+        mutableStateOf(if (clipText.contains("GraphicEQ", ignoreCase = true)) clipText else "")
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(str(R.string.eq_import_autoeq_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(30) },
+                    label = { Text(str(R.string.name)) },
+                    placeholder = { Text(str(R.string.eq_import_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("eq_import_name_input"),
+                )
+                OutlinedTextField(
+                    value = raw,
+                    onValueChange = { raw = it; error = null },
+                    label = { Text(str(R.string.eq_import_autoeq)) },
+                    supportingText = { Text(error ?: str(R.string.eq_import_autoeq_hint)) },
+                    isError = error != null,
+                    minLines = 3,
+                    maxLines = 6,
+                    modifier = Modifier.fillMaxWidth().testTag("eq_import_text_input"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val parsed = AutoEqParser.parse(raw)
+                    if (parsed != null) onImport(name, parsed)
+                    else error = str(R.string.eq_import_autoeq_error)
+                },
+                enabled = raw.isNotBlank(),
+                modifier = Modifier.testTag("eq_import_confirm_button"),
+            ) {
+                Text(str(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
+        },
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

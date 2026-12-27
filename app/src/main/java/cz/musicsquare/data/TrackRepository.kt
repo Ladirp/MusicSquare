@@ -36,6 +36,25 @@ class TrackRepository(
 
     suspend fun getAll(): List<TrackEntity> = visible(dao.getAll())
 
+    /** Rychlé vyhledávání v SQLite podle nejdelšího slova, pak přesné filtrování všech slov. */
+    suspend fun search(query: String, limit: Int = 100): List<TrackEntity> {
+        val needle = query.trim().lowercase()
+        val words = needle.split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (words.isEmpty()) return emptyList()
+        val anchor = words.maxBy { it.length }
+        val escaped = anchor
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        return visible(dao.search(escaped, limit = 500))
+            .filter { t ->
+                val hay = "${t.title} ${t.artist} ${t.album}".lowercase()
+                words.all { it in hay }
+            }
+            .sortedBy { t -> if (t.title.lowercase().contains(needle)) 0 else 1 }
+            .take(limit)
+    }
+
     /** Hudba, která je právě teď v telefonu (přímo z MediaStore, i skrytá). */
     suspend fun deviceTracks(): List<TrackEntity> = withContext(Dispatchers.IO) { scanner.queryAudio() }
 
@@ -114,5 +133,74 @@ class TrackRepository(
                 }
                 .take(limit)
                 .toList()
+
+        /**
+         * Sestaví plynulou frontu podél nakreslené cesty (seznam bodů v rozsahu -1..1).
+         * Vzorkuje rovnoměrně rozmístěné body na trase a bez opakování přiřazuje nejbližší skladby.
+         */
+        fun alongPath(
+            tracks: List<TrackEntity>,
+            points: List<Pair<Float, Float>>,
+            limit: Int = 100,
+            kind: SquareKind = SquareKind.Mood,
+        ): List<TrackEntity> {
+            if (points.isEmpty()) return emptyList()
+            if (points.size == 1) return nearestTo(tracks, points[0].first, points[0].second, limit, kind)
+            val placed = tracks.filter { kind.isPlaced(it) }
+            if (placed.isEmpty()) return emptyList()
+
+            val cumDist = FloatArray(points.size)
+            for (i in 1 until points.size) {
+                val dx = points[i].first - points[i - 1].first
+                val dy = points[i].second - points[i - 1].second
+                cumDist[i] = cumDist[i - 1] + kotlin.math.hypot(dx, dy)
+            }
+            val totalLen = cumDist.last()
+            if (totalLen < 0.02f) {
+                return nearestTo(placed, points.last().first, points.last().second, limit, kind)
+            }
+
+            val maxOut = limit.coerceAtMost(placed.size)
+            val sampleCount = (maxOut / 3).coerceIn(6, 24).coerceAtMost(maxOut)
+            val anchors = List(sampleCount) { s ->
+                val target = totalLen * s / (sampleCount - 1).coerceAtLeast(1)
+                var seg = 1
+                while (seg < cumDist.size - 1 && cumDist[seg] < target) seg++
+                val segStart = cumDist[seg - 1]
+                val segLen = (cumDist[seg] - segStart).coerceAtLeast(1e-5f)
+                val t = ((target - segStart) / segLen).coerceIn(0f, 1f)
+                val a = points[seg - 1]
+                val b = points[seg]
+                (a.first + (b.first - a.first) * t) to (a.second + (b.second - a.second) * t)
+            }
+
+            val used = HashSet<Long>(maxOut)
+            val result = ArrayList<TrackEntity>(maxOut)
+            while (result.size < maxOut) {
+                var addedAny = false
+                for ((ax, ay) in anchors) {
+                    if (result.size >= maxOut) break
+                    var best: TrackEntity? = null
+                    var bestDist = Float.MAX_VALUE
+                    for (tr in placed) {
+                        if (tr.id in used) continue
+                        val dx = kind.xOf(tr) - ax
+                        val dy = kind.yOf(tr) - ay
+                        val d = dx * dx + dy * dy
+                        if (d < bestDist) {
+                            bestDist = d
+                            best = tr
+                        }
+                    }
+                    if (best != null) {
+                        used.add(best.id)
+                        result.add(best)
+                        addedAny = true
+                    }
+                }
+                if (!addedAny) break
+            }
+            return result
+        }
     }
 }

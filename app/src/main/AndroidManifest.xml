@@ -14,7 +14,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Internetová rádia, kontrola a stažení nové verze z GitHubu, instalace aktualizace -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Budík; verze z GitHubu přidává USE_EXACT_ALARM (app/src/github/AndroidManifest.xml) -->
+    <!-- Budík -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
@@ -31,8 +31,6 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
-    <!-- Instalace aktualizace z GitHubu (varianta play toto oprávnění odebírá) -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".MusicSquareApp"
@@ -44,7 +42,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.MusicSquare"
         tools:targetApi="35">
 
@@ -90,6 +88,18 @@
             </intent-filter>
         </service>
 
+        <!-- Dlaždice v rychlém nastavení Androidu -->
+        <service
+            android:name=".playback.QuickPlayTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_w_play"
+            android:label="@string/tile_quick_play"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Widget na plochu -->
         <receiver
             android:name=".widget.PlayerWidget"
@@ -125,6 +135,17 @@
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/update_paths" />
+        </provider>
+
+        <!-- Dedicated FileProvider for sharing generated Music Map / statistics images -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.stats"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/stats_paths" />
         </provider>
 
         <meta-data

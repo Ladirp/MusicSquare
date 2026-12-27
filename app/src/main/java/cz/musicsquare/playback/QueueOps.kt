@@ -61,6 +61,31 @@ object QueueOps {
         }
     }
 
+    /** Přesune položku [fromIndex] na pozici [toIndex] v pořadí přehrávání (i při náhodném pořadí). */
+    fun moveItem(p: Player, fromIndex: Int, toIndex: Int) {
+        if (fromIndex == toIndex) return
+        if (fromIndex !in 0 until p.mediaItemCount || toIndex !in 0 until p.mediaItemCount) return
+        if (p is ExoPlayer && p.shuffleModeEnabled) {
+            val order = shuffledOrder(p).toMutableList()
+            val fromPos = order.indexOf(fromIndex)
+            val toPos = order.indexOf(toIndex)
+            if (fromPos < 0 || toPos < 0 || fromPos == toPos) return
+            order.add(toPos, order.removeAt(fromPos))
+            p.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(order.toIntArray(), System.nanoTime()))
+        } else {
+            p.moveMediaItem(fromIndex, toIndex)
+        }
+    }
+
+    /** Odstraní všechny následující skladby ve frontě, aktuálně hranou nechá hrát. */
+    fun clearUpcoming(p: Player) {
+        if (p.mediaItemCount <= 1) return
+        val cur = p.currentMediaItemIndex
+        for (i in p.mediaItemCount - 1 downTo 0) {
+            if (i != cur) p.removeMediaItem(i)
+        }
+    }
+
     /** Indexy fronty v pořadí, v jakém budou hrát (s ohledem na náhodné pořadí). */
     fun shuffledOrder(p: Player): List<Int> {
         val tl = p.currentTimeline

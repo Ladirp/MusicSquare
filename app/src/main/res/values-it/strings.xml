@@ -449,7 +449,6 @@
     <string name="support_dialog_title">Supporta SquarePlayer</string>
     <string name="support_dialog_body">Grazie per ascoltare con SquarePlayer! Ogni contributo volontario aiuta a migliorare l\'app.</string>
     <string name="support_voluntary_note">I contributi sono facoltativi e si aprono nel browser. Tutte le funzioni restano gratuite.</string>
-    <string name="support_url_not_configured">Il link di donazione non è ancora configurato in questa build. Puoi comunque condividere l\'app!</string>
     <string name="support_open_page">Apri pagina di supporto</string>
     <string name="support_open_failed">Impossibile aprire il link.</string>
     <string name="support_rate">Valuta su Play</string>
@@ -509,4 +508,58 @@
     <string name="rate_prompt_title">Ti piace SquarePlayer?</string>
     <string name="rate_prompt_body">Una breve valutazione su Google Play aiuta altri utenti a scoprire l\'app.</string>
     <string name="rate_prompt_later">Più tardi</string>
+    <!-- Synced strings -->
+    <string name="eq_import_autoeq">Importa AutoEq</string>
+    <string name="eq_import_autoeq_error">Nessuna coppia frequenza/guadagno GraphicEQ valida trovata.</string>
+    <string name="eq_import_autoeq_hint">Incolla una riga come:\nGraphicEQ: 25 -2.1; 50 0.5; 100 1.2; …</string>
+    <string name="eq_import_autoeq_title">Importa AutoEq / GraphicEQ</string>
+    <string name="eq_import_done">Preset \"%1$s\" importato</string>
+    <string name="eq_import_name">AutoEq importato</string>
+    <string name="hide_password">Nascondi password</string>
+    <string name="loop_a_active">A: %1$s</string>
+    <string name="loop_ab_active">A–B: %1$s – %2$s</string>
+    <string name="loop_clear">Cancella loop</string>
+    <string name="loop_set_a">Imposta A</string>
+    <string name="loop_set_b">Imposta B</string>
+    <string name="player_speed">Velocità di riproduzione</string>
+    <string name="player_speed_label">%1$s×</string>
+    <string name="radio_add_custom">Aggiungi stream</string>
+    <string name="radio_copied">Titolo copiato</string>
+    <string name="radio_copy_title">Copia titolo</string>
+    <string name="radio_custom_added">Aggiunto ai preferiti</string>
+    <string name="radio_custom_invalid">Inserisci un URL http:// o https:// valido.</string>
+    <string name="radio_custom_name">Nome stazione</string>
+    <string name="radio_custom_tag">Stream personalizzato</string>
+    <string name="radio_custom_title">Aggiungi radio personalizzata</string>
+    <string name="radio_custom_url">URL stream (http:// o https://)</string>
+    <string name="radio_history">Ascoltato di recente alla radio</string>
+    <string name="radio_history_clear">Cancella cronologia</string>
+    <string name="show_password">Mostra password</string>
+    <string name="sq_mode_path">Percorso</string>
+    <string name="sq_mode_point">Punto</string>
+    <string name="sq_path_hint">Traccia un percorso nel quadrato per un viaggio musicale fluido.</string>
+    <string name="sq_path_queue">Percorso · %1$s</string>
+    <string name="support_amount_czk">%1$d CZK</string>
+    <string name="support_amount_label">Importo facoltativo di supporto</string>
+    <string name="tile_paused">Tocca per riprodurre</string>
+    <string name="tile_playing">In riproduzione</string>
+    <string name="tile_quick_play">SquarePlayer</string>
+    <string name="wma_cache_clear">Svuota cache WMA (%1$s)</string>
+    <string name="wma_cache_cleared">Cache WMA svuotata</string>
+    <!-- Google Play Billing support -->
+    <string name="support_billing_connecting">Connessione a Google Play…</string>
+    <string name="support_billing_error">Impossibile completare il contributo su Google Play. Riprova più tardi.</string>
+    <string name="support_billing_pay_amount">Supporta (%1$s)</string>
+    <string name="support_billing_pending">Il tuo contributo è in sospeso su Google Play. Grazie!</string>
+    <string name="support_billing_thanks">Grazie per aver supportato SquarePlayer!</string>
+    <string name="support_billing_unavailable">I contributi tramite Google Play non sono ancora attivi in questa build. Puoi valutare o condividere SquarePlayer!</string>
+    <!-- Queue drag/swipe & playback switches -->
+    <string name="gapless_albums_desc">Riproduci brani consecutivi dello stesso album senza dissolvenza.</string>
+    <string name="gapless_albums_title">Album senza interruzioni</string>
+    <string name="leveling_switch_desc">Bilancia automaticamente il volume tra brani forti e bassi.</string>
+    <string name="queue_clear">Svuota brani successivi</string>
+    <string name="queue_drag_handle">Trascina per riordinare</string>
+    <string name="queue_drag_swipe_help">Tocca per riprodurre, trascina la maniglia per riordinare o scorri a sinistra per rimuovere.</string>
+    <string name="queue_save_playlist">Salva coda come playlist</string>
+    <string name="queue_saved_playlist">Playlist \"%1$s\" salvata</string>
 </resources>

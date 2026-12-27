@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Totéž co data_extraction_rules.xml pro Android 10 a 11 -->
 <full-backup-content>
-    <exclude domain="database" path="musicsquare.db" />
-    <exclude domain="database" path="musicsquare.db-wal" />
-    <exclude domain="database" path="musicsquare.db-shm" />
-    <exclude domain="sharedpref" path="playback_memory.xml" />
+    <!-- NAS credentials are encrypted with an Android Keystore key bound to this device -->
+    <exclude domain="sharedpref" path="nas.xml" />
+    <!-- Online lyrics cache is re-downloadable and does not need cloud backup -->
+    <exclude domain="file" path="lyrics_cache/" />
 </full-backup-content>

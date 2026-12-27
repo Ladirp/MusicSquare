@@ -6,6 +6,7 @@ import cz.musicsquare.str
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cz.musicsquare.AppContainer
+import cz.musicsquare.radio.RadioHistoryEntry
 import cz.musicsquare.radio.RadioStation
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -71,6 +72,7 @@ class RadioViewModel(private val c: AppContainer) : ViewModel() {
     private val repo = c.radioRepository
 
     val favorites: StateFlow<List<RadioStation>> = repo.favorites
+    val history: StateFlow<List<RadioHistoryEntry>> = repo.history
     val player = c.playerConnection.state
 
     /** Země telefonu (nabízí se jako první). */
@@ -146,4 +148,9 @@ class RadioViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun toggleFavorite(station: RadioStation) = repo.toggleFavorite(station)
+
+    fun addCustomStation(name: String, url: String): Boolean =
+        repo.addCustomStation(name, url) != null
+
+    fun clearHistory() = repo.clearHistory()
 }

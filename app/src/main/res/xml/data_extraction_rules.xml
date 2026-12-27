@@ -1,17 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Automatická záloha Androidu 12+. Databáze a rozehraná fronta platí jen pro tento telefon
-     (čísla skladeb z MediaStore); v novém telefonu se knihovna prohledá znovu. Viz TrackLinks. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="database" path="musicsquare.db" />
-        <exclude domain="database" path="musicsquare.db-wal" />
-        <exclude domain="database" path="musicsquare.db-shm" />
-        <exclude domain="sharedpref" path="playback_memory.xml" />
+        <!-- NAS credentials are encrypted with an Android Keystore key bound to this device -->
+        <exclude domain="sharedpref" path="nas.xml" />
+        <!-- Online lyrics cache is re-downloadable and does not need cloud backup -->
+        <exclude domain="file" path="lyrics_cache/" />
+        <exclude domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="database" path="musicsquare.db" />
-        <exclude domain="database" path="musicsquare.db-wal" />
-        <exclude domain="database" path="musicsquare.db-shm" />
-        <exclude domain="sharedpref" path="playback_memory.xml" />
+        <exclude domain="sharedpref" path="nas.xml" />
+        <exclude domain="file" path="lyrics_cache/" />
     </device-transfer>
 </data-extraction-rules>

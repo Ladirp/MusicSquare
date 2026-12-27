@@ -85,9 +85,10 @@ class WmaTranscoder(context: Context, private val nas: NasClient) {
             var failed = false
             val vlcMedia = Media(libVlc, pfd.fileDescriptor).apply {
                 addOption(":no-video")
+                val safeDst = tmp.absolutePath.replace("'", "\\'")
                 addOption(
                     ":sout=#transcode{vcodec=none,acodec=s16l,channels=2,samplerate=44100}" +
-                        ":std{access=file,mux=wav,dst='${tmp.absolutePath}'}"
+                        ":std{access=file,mux=wav,dst='$safeDst'}"
                 )
                 addOption(":sout-keep")
             }
@@ -150,6 +151,19 @@ class WmaTranscoder(context: Context, private val nas: NasClient) {
         }
     }
 
+    fun cacheSizeBytes(): Long = synchronized(lock) {
+        cacheDir.listFiles()?.sumOf { it.length() } ?: 0L
+    }
+
+    fun clearCache(): Long = synchronized(lock) {
+        var freed = 0L
+        cacheDir.listFiles()?.forEach { f ->
+            val len = f.length()
+            if (f.delete()) freed += len
+        }
+        freed
+    }
+
     private fun cacheKey(uri: Uri): String {
         // Klíč zahrnuje i velikost souboru – když se soubor změní, převede se znovu.
         val size = if (uri.scheme == NasClient.SCHEME) runCatching {
@@ -159,7 +173,10 @@ class WmaTranscoder(context: Context, private val nas: NasClient) {
             appContext.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         }.getOrNull() ?: 0L
-        return Integer.toHexString(uri.toString().hashCode()) + "_" + size
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(uri.toString().toByteArray(Charsets.UTF_8))
+        val hash = digest.joinToString("") { "%02x".format(it) }.take(24)
+        return "${hash}_$size"
     }
 
     private fun trimCache() {

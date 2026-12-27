@@ -283,34 +283,125 @@ private fun PlaybackSettingsCard() {
     val st by prefs.state.collectAsState()
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text(str(R.string.crossfade_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(
-                str(R.string.crossfade_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
-            )
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0, 2, 4, 6, 8, 12).forEach { sec ->
-                    androidx.compose.material3.FilterChip(
-                        selected = st.crossfadeSec == sec,
-                        onClick = { prefs.setCrossfade(sec) },
-                        label = { Text(if (sec == 0) str(R.string.off) else "$sec s") },
+            val crossfadeOn = st.crossfadeSec > 0
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { prefs.setCrossfade(if (crossfadeOn) 0 else prefs.lastCrossfadeSec()) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(str(R.string.crossfade_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        str(R.string.crossfade_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = crossfadeOn,
+                    onCheckedChange = { on -> prefs.setCrossfade(if (on) prefs.lastCrossfadeSec() else 0) },
+                )
+            }
+            if (crossfadeOn) {
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 6.dp),
+                ) {
+                    listOf(2, 4, 6, 8, 12).forEach { sec ->
+                        androidx.compose.material3.FilterChip(
+                            selected = st.crossfadeSec == sec,
+                            onClick = { prefs.setCrossfade(sec) },
+                            label = { Text("$sec s") },
+                        )
+                    }
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { prefs.setGaplessAlbums(!st.gaplessAlbums) }
+                        .padding(top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(str(R.string.gapless_albums_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text(
+                            str(R.string.gapless_albums_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = st.gaplessAlbums,
+                        onCheckedChange = { prefs.setGaplessAlbums(it) },
                     )
                 }
             }
             Spacer(Modifier.padding(top = 12.dp))
-            Text(str(R.string.leveling_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            listOf(
-                cz.musicsquare.playback.VolumeLeveling.OFF to (R.string.off to R.string.leveling_off_desc),
-                cz.musicsquare.playback.VolumeLeveling.TRACK to (R.string.leveling_track to R.string.leveling_track_desc),
-                cz.musicsquare.playback.VolumeLeveling.ALBUM to (R.string.leveling_album to R.string.leveling_album_desc),
-            ).forEach { (mode, texts) ->
-                ModeOption(
-                    selected = st.leveling == mode,
-                    title = str(texts.first),
-                    description = str(texts.second),
-                ) { prefs.setLeveling(mode) }
+            val levelingOn = st.leveling != cz.musicsquare.playback.VolumeLeveling.OFF
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        prefs.setLeveling(if (levelingOn) cz.musicsquare.playback.VolumeLeveling.OFF else prefs.lastLevelingMode())
+                    }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(str(R.string.leveling_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        str(R.string.leveling_switch_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = levelingOn,
+                    onCheckedChange = { on ->
+                        prefs.setLeveling(if (on) prefs.lastLevelingMode() else cz.musicsquare.playback.VolumeLeveling.OFF)
+                    },
+                )
+            }
+            if (levelingOn) {
+                listOf(
+                    cz.musicsquare.playback.VolumeLeveling.TRACK to (R.string.leveling_track to R.string.leveling_track_desc),
+                    cz.musicsquare.playback.VolumeLeveling.ALBUM to (R.string.leveling_album to R.string.leveling_album_desc),
+                ).forEach { (mode, texts) ->
+                    ModeOption(
+                        selected = st.leveling == mode,
+                        title = str(texts.first),
+                        description = str(texts.second),
+                    ) { prefs.setLeveling(mode) }
+                }
+            }
+            val context = LocalContext.current
+            val transcoder = cz.musicsquare.ui.components.rememberContainer().wmaTranscoder
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            var wmaBytes by remember { mutableStateOf(0L) }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                wmaBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { transcoder.cacheSizeBytes() }
+            }
+            if (wmaBytes > 0L) {
+                val sizeLabel = if (wmaBytes >= 1_048_576L) "%.1f MB".format(wmaBytes / 1_048_576.0)
+                else "${(wmaBytes / 1024L).coerceAtLeast(1L)} KB"
+                Spacer(Modifier.padding(top = 8.dp))
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { transcoder.clearCache() }
+                            wmaBytes = 0L
+                            android.widget.Toast.makeText(
+                                context,
+                                str(R.string.wma_cache_cleared),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                ) {
+                    Text(str(R.string.wma_cache_clear, sizeLabel))
+                }
             }
         }
     }

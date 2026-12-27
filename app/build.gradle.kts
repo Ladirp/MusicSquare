@@ -19,17 +19,8 @@ val updateTag = "Latest&Greatest"
 fun String.escapeBuildConfig(): String =
     replace("\\", "\\\\").replace("\"", "\\\"")
 
-// Odkaz pro pozvánky (varianta github = APK z GitHub Releases); lze přepsat proměnnou prostředí INVITE_URL.
-// Varianta play má vlastní odkaz na Google Play (viz productFlavors).
-val inviteUrl: String = System.getenv("INVITE_URL")?.trim()
-    ?.takeIf { it.startsWith("https://") }
-    ?: "https://github.com/$updateRepo/releases/tag/Latest%26Greatest"
+// Odkaz pro pozvánky na Google Play
 val playUrl = "https://play.google.com/store/apps/details?id=cz.musicsquare"
-// Odkaz na dobrovolný příspěvek vývojáři (např. Ko-fi, Buy Me a Coffee, GitHub Sponsors, PayPal.me).
-// Nastavte před vydáním přes proměnnou prostředí DONATE_URL (jen https://).
-val donateUrl: String = System.getenv("DONATE_URL")?.trim()
-    ?.takeIf { it.startsWith("https://") }
-    ?: ""
 // Odkaz na zásady ochrany soukromí (vyžadováno v Google Play Console).
 val privacyUrl: String = System.getenv("PRIVACY_URL")?.trim()
     ?.takeIf { it.startsWith("https://") }
@@ -47,33 +38,17 @@ android {
         targetSdk = 35
         versionCode = ciRunNumber
         versionName = ciVersionName
-        buildConfigField("String", "INVITE_URL", "\"${inviteUrl.escapeBuildConfig()}\"")
-        buildConfigField("String", "DONATE_URL", "\"${donateUrl.escapeBuildConfig()}\"")
+        buildConfigField("String", "INVITE_URL", "\"${playUrl.escapeBuildConfig()}\"")
         buildConfigField("String", "PRIVACY_URL", "\"${privacyUrl.escapeBuildConfig()}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${updateRepo.escapeBuildConfig()}\"")
         buildConfigField("String", "UPDATE_TAG", "\"${updateTag.escapeBuildConfig()}\"")
+        // Konfigurace pro přímé publikování na Google Play (jedna varianta => app-release.aab)
+        buildConfigField("boolean", "SELF_UPDATE", "false")
 
         ndk {
             // FFmpeg dekodér obsahuje nativní knihovny – telefony používají ARM.
             // Jen 64bit ARM (všechny telefony zhruba od roku 2017) – LibVLC je velká knihovna.
             abiFilters += listOf("arm64-v8a")
-        }
-    }
-
-    // Dvě varianty aplikace:
-    //  - github: APK z GitHub Releases s vlastním aktualizátorem (pozvánky přátelům)
-    //  - play:   balíček AAB pro Google Play, bez aktualizátoru a bez oprávnění instalovat aplikace
-    //            (oprávnění odebírá app/src/play/AndroidManifest.xml)
-    flavorDimensions += "store"
-    productFlavors {
-        create("github") {
-            dimension = "store"
-            buildConfigField("boolean", "SELF_UPDATE", "true")
-        }
-        create("play") {
-            dimension = "store"
-            buildConfigField("boolean", "SELF_UPDATE", "false")
-            buildConfigField("String", "INVITE_URL", "\"${playUrl.escapeBuildConfig()}\"")
         }
     }
 
@@ -113,7 +88,10 @@ android {
             // Zmenšení kódu a nepoužitých prostředků (menší APK), pravidla v proguard-rules.pro
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("ci")
+            val ksPath = System.getenv("SIGNING_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+                signingConfig = signingConfigs.getByName("ci")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -186,6 +164,8 @@ dependencies {
     implementation(libs.smbj)
     // Posílání hudby přímo mezi SquarePlayery (Nearby Connections: Bluetooth + Wi‑Fi Direct)
     implementation(libs.play.services.nearby)
+    // Dobrovolné příspěvky výhradně přes Google Play Billing
+    implementation(libs.play.billing.ktx)
     // TensorFlow Lite – odhad žánru modelem YAMNet
     implementation(libs.tensorflow.lite)
 

@@ -449,7 +449,6 @@
     <string name="support_dialog_title">SquarePlayer का समर्थन करें</string>
     <string name="support_dialog_body">SquarePlayer सुनने के लिए धन्यवाद! हर स्वैच्छिक योगदान नए फ़ीचर और बेहतर विकास में मदद करता है।</string>
     <string name="support_voluntary_note">दान पूरी तरह स्वैच्छिक है और ब्राउज़र में खुलता है। सभी फ़ीचर सभी के लिए मुफ़्त रहते हैं।</string>
-    <string name="support_url_not_configured">इस बिल्ड में अभी दान लिंक सेट नहीं किया गया है। आप ऐप को शेयर करके समर्थन कर सकते हैं!</string>
     <string name="support_open_page">सहायता पृष्ठ खोलें</string>
     <string name="support_open_failed">लिंक नहीं खुल सका।</string>
     <string name="support_rate">Play पर रेट करें</string>
@@ -509,4 +508,58 @@
     <string name="rate_prompt_title">SquarePlayer पसंद आ रहा है?</string>
     <string name="rate_prompt_body">Google Play पर एक छोटी रेटिंग अन्य लोगों को ऐप खोजने में मदद करती है।</string>
     <string name="rate_prompt_later">बाद में</string>
+    <!-- Synced strings -->
+    <string name="eq_import_autoeq">AutoEq आयात करें</string>
+    <string name="eq_import_autoeq_error">मान्य GraphicEQ आवृत्ति/गेन जोड़े नहीं मिले।</string>
+    <string name="eq_import_autoeq_hint">ऐसी पंक्ति पेस्ट करें:\nGraphicEQ: 25 -2.1; 50 0.5; 100 1.2; …</string>
+    <string name="eq_import_autoeq_title">AutoEq / GraphicEQ आयात करें</string>
+    <string name="eq_import_done">प्रीसेट \"%1$s\" आयात किया गया</string>
+    <string name="eq_import_name">आयातित AutoEq</string>
+    <string name="hide_password">पासवर्ड छिपाएं</string>
+    <string name="loop_a_active">A: %1$s</string>
+    <string name="loop_ab_active">A–B: %1$s – %2$s</string>
+    <string name="loop_clear">लूप हटाएं</string>
+    <string name="loop_set_a">A सेट करें</string>
+    <string name="loop_set_b">B सेट करें</string>
+    <string name="player_speed">प्लेबैक गति</string>
+    <string name="player_speed_label">%1$s×</string>
+    <string name="radio_add_custom">स्ट्रीम जोड़ें</string>
+    <string name="radio_copied">गाने का नाम कॉपी किया गया</string>
+    <string name="radio_copy_title">गाने का नाम कॉपी करें</string>
+    <string name="radio_custom_added">पसंदीदा में जोड़ा गया</string>
+    <string name="radio_custom_invalid">कृपया मान्य http:// या https:// स्ट्रीम URL दर्ज करें।</string>
+    <string name="radio_custom_name">स्टेशन का नाम</string>
+    <string name="radio_custom_tag">कस्टम स्ट्रीम</string>
+    <string name="radio_custom_title">कस्टम रेडियो स्ट्रीम जोड़ें</string>
+    <string name="radio_custom_url">स्ट्रीम URL (http:// या https://)</string>
+    <string name="radio_history">हाल ही में रेडियो पर सुना</string>
+    <string name="radio_history_clear">इतिहास साफ करें</string>
+    <string name="show_password">पासवर्ड दिखाएं</string>
+    <string name="sq_mode_path">पथ</string>
+    <string name="sq_mode_point">बिंदु</string>
+    <string name="sq_path_hint">मूड की सहज यात्रा बनाने के लिए वर्ग पर एक पथ बनाएं।</string>
+    <string name="sq_path_queue">पथ यात्रा · %1$s</string>
+    <string name="support_amount_czk">%1$d CZK</string>
+    <string name="support_amount_label">वैकल्पिक सहयोग राशि</string>
+    <string name="tile_paused">चलाने के लिए टैप करें</string>
+    <string name="tile_playing">चल रहा है</string>
+    <string name="tile_quick_play">SquarePlayer</string>
+    <string name="wma_cache_clear">WMA कैश साफ करें (%1$s)</string>
+    <string name="wma_cache_cleared">WMA कैश साफ हो गया</string>
+    <!-- Google Play Billing support -->
+    <string name="support_billing_connecting">Google Play से कनेक्ट हो रहा है…</string>
+    <string name="support_billing_error">Google Play सहयोग पूरा नहीं हो सका। कृपया बाद में पुनः प्रयास करें।</string>
+    <string name="support_billing_pay_amount">समर्थन करें (%1$s)</string>
+    <string name="support_billing_pending">आपका सहयोग Google Play में लंबित है। धन्यवाद!</string>
+    <string name="support_billing_thanks">SquarePlayer का समर्थन करने के लिए धन्यवाद!</string>
+    <string name="support_billing_unavailable">इस बिल्ड में Google Play के माध्यम से सहयोग अभी सक्रिय नहीं है। आप रेटिंग या शेयर करके SquarePlayer का समर्थन कर सकते हैं!</string>
+    <!-- Queue drag/swipe & playback switches -->
+    <string name="gapless_albums_desc">एक ही एल्बम के लगातार ट्रैक बिना क्रॉसफ़ेड के चलाएं।</string>
+    <string name="gapless_albums_title">एल्बम बिना अंतराल के चलाएं</string>
+    <string name="leveling_switch_desc">तेज़ और धीमे गानों के बीच वॉल्यूम अपने आप संतुलित करें।</string>
+    <string name="queue_clear">आगामी कतार साफ करें</string>
+    <string name="queue_drag_handle">क्रम बदलने के लिए खींचें</string>
+    <string name="queue_drag_swipe_help">चलाने के लिए टैप करें, क्रम बदलने के लिए हैंडल खींचें, या हटाने के लिए बाएं स्वाइप करें।</string>
+    <string name="queue_save_playlist">कतार को प्लेलिस्ट के रूप में सहेजें</string>
+    <string name="queue_saved_playlist">प्लेलिस्ट \"%1$s\" सहेजी गई</string>
 </resources>
