@@ -299,7 +299,7 @@
     <string name="help_ha_title">Home Assistant como NAS</string>
     <string name="help_ha_body">Instala el complemento Samba share en Home Assistant y usa homeassistant.local y la carpeta media.</string>
     <string name="help_update_title">Actualizaciones e invitaciones</string>
-    <string name="help_update_body">• Cuando hay una versión nueva, la app ofrece la actualización. Android te pedirá permitir instalaciones de esta fuente.\n• El botón Invitar envía a tus amigos un enlace de descarga.</string>
+    <string name="help_update_body">• Las actualizaciones llegan automáticamente por Google Play.\n• El botón Invitar comparte un enlace a SquarePlayer.</string>
     <string name="help_trouble_title">Solución de problemas</string>
     <string name="help_trouble_body">• Si el NAS no responde, prueba su IP y verifica SMB 2/3.\n• Si una radio no suena, puede estar temporalmente desconectada.\n• Si no hay puntos en el cuadro, pulsa Analizar.</string>
     <string name="send_music">Enviar música</string>
@@ -444,11 +444,11 @@
     <string name="help_playback_title">Transiciones y volumen</string>
     <string name="help_playback_body">• Configura transiciones suaves (2–12 s) y ReplayGain en ⚙ Ajustes.</string>
     <string name="support_title">Apoyar el desarrollo</string>
-    <string name="support_card_desc">SquarePlayer es gratis, sin anuncios y respeta tu privacidad. Si te gusta, puedes apoyar su desarrollo con una donación voluntaria o compartiéndola.</string>
+    <string name="support_card_desc">SquarePlayer es gratis, sin anuncios y respeta tu privacidad. Si te gusta, puedes apoyar su desarrollo con una donación voluntaria o una reseña.</string>
     <string name="support_button">Donar</string>
     <string name="support_dialog_title">Apoyar a SquarePlayer</string>
     <string name="support_dialog_body">¡Gracias por escuchar con SquarePlayer! Cada contribución voluntaria ayuda a mejorar y añadir nuevas funciones.</string>
-    <string name="support_voluntary_note">Las donaciones son totalmente opcionales y se abren en el navegador. Todas las funciones siguen siendo gratuitas.</string>
+    <string name="support_voluntary_note">Las donaciones son totalmente opcionales y se pagan a través de Google Play. Todas las funciones siguen siendo gratuitas.</string>
     <string name="support_open_page">Abrir página de apoyo</string>
     <string name="support_open_failed">No se pudo abrir el enlace.</string>
     <string name="support_rate">Valorar en Play</string>

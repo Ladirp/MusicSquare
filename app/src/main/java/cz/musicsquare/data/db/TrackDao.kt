@@ -24,15 +24,6 @@ abstract class TrackDao {
     @Query("SELECT * FROM tracks WHERE id IN (:ids)")
     abstract suspend fun getByIds(ids: List<Long>): List<TrackEntity>
 
-    @Query(
-        "SELECT * FROM tracks " +
-            "WHERE LOWER(title) LIKE '%' || :pattern || '%' ESCAPE '\\' " +
-            "OR LOWER(artist) LIKE '%' || :pattern || '%' ESCAPE '\\' " +
-            "OR LOWER(album) LIKE '%' || :pattern || '%' ESCAPE '\\' " +
-            "LIMIT :limit"
-    )
-    abstract suspend fun search(pattern: String, limit: Int = 500): List<TrackEntity>
-
     @Query("SELECT * FROM tracks WHERE analyzed = 0 OR featuresVersion < $FEATURES_VERSION ORDER BY analyzed ASC, dateModified DESC")
     abstract suspend fun getUnanalyzed(): List<TrackEntity>
 

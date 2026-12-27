@@ -1,5 +1,5 @@
 [versions]
-agp = "8.7.3"
+agp = "8.9.1"
 kotlin = "2.0.21"
 ksp = "2.0.21-1.0.28"
 coreKtx = "1.15.0"
@@ -15,13 +15,14 @@ datastore = "1.1.1"
 coroutines = "1.9.0"
 coil = "2.7.0"
 libvlc = "3.6.5"
-tflite = "2.16.1"
+litert = "1.4.0"
 smbj = "0.15.0"
 playServicesNearby = "19.3.0"
 playBilling = "8.0.0"
 
 [libraries]
-tensorflow-lite = { group = "org.tensorflow", name = "tensorflow-lite", version.ref = "tflite" }
+# Nástupce TensorFlow Lite se stejnými třídami org.tensorflow.lite a podporou 16KB stránek paměti
+litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }

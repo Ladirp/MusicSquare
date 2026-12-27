@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
+    <!-- Databáze a rozehraná fronta platí jen pro tento telefon (čísla skladeb z MediaStore), viz TrackLinks -->
+    <exclude domain="database" path="musicsquare.db" />
+    <exclude domain="database" path="musicsquare.db-wal" />
+    <exclude domain="database" path="musicsquare.db-shm" />
+    <exclude domain="sharedpref" path="playback_memory.xml" />
     <!-- NAS credentials are encrypted with an Android Keystore key bound to this device -->
     <exclude domain="sharedpref" path="nas.xml" />
     <!-- Online lyrics cache is re-downloadable and does not need cloud backup -->

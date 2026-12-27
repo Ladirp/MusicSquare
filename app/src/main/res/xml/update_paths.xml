@@ -2,4 +2,6 @@
 <paths>
     <!-- getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) -->
     <external-files-path name="updates" path="Download/" />
+    <!-- Sdílený obrázek hudební mapy / statistik -->
+    <cache-path name="shared_stats" path="shared_stats/" />
 </paths>

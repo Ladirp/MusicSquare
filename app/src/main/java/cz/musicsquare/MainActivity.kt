@@ -102,6 +102,8 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == ACTION_OPEN_ALARM) pendingRoute.value = "alarm"
         if (intent?.action == ACTION_OPEN_PLAYER) pendingRoute.value = "player"
         DisplayMode.init(this)
+        // Dokončí dříve zaplacené příspěvky (např. čekající platbu), jinak by je Google po třech dnech vrátil
+        if (!BuildConfig.SELF_UPDATE) (application as MusicSquareApp).container.billing.start()
         setContent {
             val eInk = DisplayMode.eInk
             // Světlý motiv (e-ink nebo nový světlý styl) potřebuje tmavé ikony ve stavovém řádku

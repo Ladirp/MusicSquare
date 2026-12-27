@@ -296,7 +296,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">Samba share 애드온을 켜고 homeassistant.local / media를 입력하세요.</string>
     <string name="help_update_title">업데이트 및 초대</string>
-    <string name="help_update_body">• 새 버전이 나오면 앱이 직접 업데이트를 안내합니다. Android가 이 출처의 설치 허용을 요청합니다.\n• 초대 버튼으로 친구에게 다운로드 링크를 보내세요.</string>
+    <string name="help_update_body">• 업데이트는 Google Play에서 자동으로 제공됩니다.\n• 초대 버튼으로 링크를 공유하세요.</string>
     <string name="help_trouble_title">문제 해결</string>
     <string name="help_trouble_body">NAS IP와 SMB 2/3를 확인하고, 점이 없으면 분석을 누르세요.</string>
     <string name="send_music">음악 보내기</string>
@@ -441,11 +441,11 @@
     <string name="help_playback_title">전환 및 볼륨</string>
     <string name="help_playback_body">⚙ 설정에서 변경할 수 있습니다.</string>
     <string name="support_title">개발 후원</string>
-    <string name="support_card_desc">SquarePlayer는 무료이며 광고가 없고 개인정보를 존중합니다. 자발적인 후원이나 공유로 개발을 응원해 주세요.</string>
+    <string name="support_card_desc">SquarePlayer는 무료이며 광고가 없고 개인정보를 존중합니다. 자발적인 후원이나 평점으로 개발을 응원해 주세요.</string>
     <string name="support_button">후원하기</string>
     <string name="support_dialog_title">SquarePlayer 후원하기</string>
     <string name="support_dialog_body">SquarePlayer를 이용해 주셔서 감사합니다! 자발적인 후원은 새 기능 개발과 품질 향상에 큰 도움이 됩니다.</string>
-    <string name="support_voluntary_note">후원은 완전히 선택 사항이며 브라우저에서 열립니다. 모든 기능은 무료로 유지됩니다.</string>
+    <string name="support_voluntary_note">후원은 완전히 선택 사항이며 Google Play를 통해 결제됩니다. 모든 기능은 무료로 유지됩니다.</string>
     <string name="support_open_page">후원 페이지 열기</string>
     <string name="support_open_failed">링크를 열 수 없습니다.</string>
     <string name="support_rate">Play에서 평가</string>

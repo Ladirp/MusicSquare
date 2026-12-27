@@ -34,7 +34,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +50,6 @@ import cz.musicsquare.BuildConfig
 import cz.musicsquare.R
 import cz.musicsquare.billing.BillingEvent
 import cz.musicsquare.billing.BillingUiState
-import cz.musicsquare.billing.PlayBillingManager
 import cz.musicsquare.billing.TIP_OPTIONS
 import cz.musicsquare.str
 
@@ -173,14 +171,11 @@ fun SupportDeveloperCard() {
 @Composable
 fun SupportDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val billingManager = remember(context) { PlayBillingManager(context) }
+    val billingManager = rememberContainer().billing
     val billingState by billingManager.state.collectAsStateWithLifecycle()
     var selectedProductId by remember { mutableStateOf(TIP_OPTIONS[1].productId) }
 
-    DisposableEffect(billingManager) {
-        billingManager.start()
-        onDispose { billingManager.release() }
-    }
+    LaunchedEffect(billingManager) { billingManager.start() }
 
     LaunchedEffect(billingManager) {
         billingManager.events.collect { event ->

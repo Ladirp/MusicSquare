@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import cz.musicsquare.BuildConfig
 import cz.musicsquare.R
 import cz.musicsquare.str
 
@@ -59,11 +58,10 @@ enum class HelpTopic(val key: String, val titleRes: Int, val bodyRes: Int) {
 /** Nápověda v jazyce telefonu (texty jsou v values / values-cs). */
 @Composable
 fun HelpScreen(initialTopic: String?, onBack: () -> Unit) {
-    val topics = HelpTopic.entries.filter { BuildConfig.SELF_UPDATE || it != HelpTopic.Update }
     var open by rememberSaveable { mutableStateOf(setOfNotNull(initialTopic ?: HelpTopic.Start.key)) }
     val listState = rememberLazyListState()
     LaunchedEffect(initialTopic) {
-        val idx = topics.indexOfFirst { it.key == initialTopic }
+        val idx = HelpTopic.entries.indexOfFirst { it.key == initialTopic }
         if (idx > 0) listState.scrollToItem(idx)
     }
 
@@ -79,7 +77,7 @@ fun HelpScreen(initialTopic: String?, onBack: () -> Unit) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(topics, key = { it.key }) { topic ->
+            items(HelpTopic.entries, key = { it.key }) { topic ->
                 val expanded = topic.key in open
                 Card(Modifier.fillMaxWidth().animateContentSize()) {
                     Column(

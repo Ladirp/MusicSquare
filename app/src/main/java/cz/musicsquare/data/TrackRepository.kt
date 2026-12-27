@@ -36,22 +36,17 @@ class TrackRepository(
 
     suspend fun getAll(): List<TrackEntity> = visible(dao.getAll())
 
-    /** Rychlé vyhledávání v SQLite podle nejdelšího slova, pak přesné filtrování všech slov. */
+    /** Hledá skladby, které obsahují všechna slova. Ne přes SQLite: jeho LOWER() neumí háčky a čárky. */
     suspend fun search(query: String, limit: Int = 100): List<TrackEntity> {
         val needle = query.trim().lowercase()
         val words = needle.split(Regex("\\s+")).filter { it.isNotBlank() }
         if (words.isEmpty()) return emptyList()
-        val anchor = words.maxBy { it.length }
-        val escaped = anchor
-            .replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_")
-        return visible(dao.search(escaped, limit = 500))
-            .filter { t ->
-                val hay = "${t.title} ${t.artist} ${t.album}".lowercase()
-                words.all { it in hay }
-            }
-            .sortedBy { t -> if (t.title.lowercase().contains(needle)) 0 else 1 }
+        return getAll().filter { t ->
+            val hay = "${t.title} ${t.artist} ${t.album}".lowercase()
+            words.all { it in hay }
+        }
+            // Shoda v názvu skladby dřív než v interpretovi / albu
+            .sortedBy { t -> if (needle in t.title.lowercase()) 0 else 1 }
             .take(limit)
     }
 

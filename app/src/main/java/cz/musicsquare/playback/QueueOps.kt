@@ -79,11 +79,11 @@ object QueueOps {
 
     /** Odstraní všechny následující skladby ve frontě, aktuálně hranou nechá hrát. */
     fun clearUpcoming(p: Player) {
-        if (p.mediaItemCount <= 1) return
-        val cur = p.currentMediaItemIndex
-        for (i in p.mediaItemCount - 1 downTo 0) {
-            if (i != cur) p.removeMediaItem(i)
-        }
+        val order = shuffledOrder(p)
+        val cur = order.indexOf(p.currentMediaItemIndex)
+        if (cur < 0) return
+        // Od nejvyššího indexu, aby se zbývající neposunuly; už přehrané skladby zůstanou
+        order.drop(cur + 1).sortedDescending().forEach { p.removeMediaItem(it) }
     }
 
     /** Indexy fronty v pořadí, v jakém budou hrát (s ohledem na náhodné pořadí). */

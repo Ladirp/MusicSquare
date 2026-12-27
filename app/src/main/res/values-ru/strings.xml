@@ -305,7 +305,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">Включите Samba share и укажите homeassistant.local / media.</string>
     <string name="help_update_title">Обновления и приглашения</string>
-    <string name="help_update_body">• Когда выходит новая версия, приложение само предлагает обновление. Android попросит разрешить установку из этого источника.\n• Кнопка Пригласить отправляет друзьям ссылку для скачивания.</string>
+    <string name="help_update_body">• Обновления приходят автоматически через Google Play.\n• Кнопка Пригласить отправляет ссылку на SquarePlayer.</string>
     <string name="help_trouble_title">Устранение неполадок</string>
     <string name="help_trouble_body">Проверьте IP и SMB 2/3 для NAS; нажмите Анализировать, если квадрат пуст.</string>
     <string name="send_music">Отправить музыку</string>
@@ -450,11 +450,11 @@
     <string name="help_playback_title">Переходы и громкость</string>
     <string name="help_playback_body">Настраивается в ⚙ Настройки.</string>
     <string name="support_title">Поддержать разработку</string>
-    <string name="support_card_desc">SquarePlayer бесплатен, без рекламы и бережёт конфиденциальность. Вы можете поддержать проект добровольным пожертвованием или поделившись им.</string>
+    <string name="support_card_desc">SquarePlayer бесплатен, без рекламы и бережёт конфиденциальность. Вы можете поддержать проект добровольным пожертвованием или оценкой.</string>
     <string name="support_button">Поддержать</string>
     <string name="support_dialog_title">Поддержать SquarePlayer</string>
     <string name="support_dialog_body">Спасибо, что слушаете музыку со SquarePlayer! Каждый добровольный взнос помогает развивать приложение.</string>
-    <string name="support_voluntary_note">Пожертвования добровольны и открываются в браузере. Все функции остаются бесплатными.</string>
+    <string name="support_voluntary_note">Пожертвования добровольны и оплачиваются через Google Play. Все функции остаются бесплатными.</string>
     <string name="support_open_page">Открыть страницу поддержки</string>
     <string name="support_open_failed">Не удалось открыть ссылку.</string>
     <string name="support_rate">Оценить в Play</string>

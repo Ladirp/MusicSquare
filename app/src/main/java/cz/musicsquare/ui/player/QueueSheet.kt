@@ -69,6 +69,7 @@ import cz.musicsquare.playback.trackIdOf
 import cz.musicsquare.str
 import cz.musicsquare.ui.components.Artwork
 import cz.musicsquare.ui.components.rememberContainer
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
@@ -93,7 +94,8 @@ fun QueueSheet(
     var items by remember { mutableStateOf(upcoming) }
     var draggingKey by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    var dragStartPos by remember { mutableIntStateOf(-1) }
+    // Pořadí při začátku tažení (indexy v něm platí, i když se mezitím změní hrající skladba)
+    var dragStartItems by remember { mutableStateOf<List<QueueEntry>>(emptyList()) }
     var itemHeightPx by remember { mutableIntStateOf(160) }
     var showSaveDialog by remember { mutableStateOf(false) }
 
@@ -225,7 +227,7 @@ fun QueueSheet(
                                                     val idx = items.indexOfFirst { "${it.index}_${it.mediaId}" == key }
                                                     if (idx >= 1) {
                                                         draggingKey = key
-                                                        dragStartPos = idx
+                                                        dragStartItems = items
                                                         dragOffsetY = 0f
                                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                                     }
@@ -251,13 +253,13 @@ fun QueueSheet(
                                                 },
                                                 onDragEnd = {
                                                     val endPos = items.indexOfFirst { "${it.index}_${it.mediaId}" == key }
-                                                    val startPos = dragStartPos
+                                                    val before = dragStartItems
+                                                    val startPos = before.indexOfFirst { "${it.index}_${it.mediaId}" == key }
                                                     draggingKey = null
                                                     dragOffsetY = 0f
-                                                    dragStartPos = -1
                                                     if (startPos >= 1 && endPos >= 1 && startPos != endPos) {
-                                                        val fromPlayerIndex = upcoming.getOrNull(startPos)?.index
-                                                        val toPlayerIndex = upcoming.getOrNull(endPos)?.index
+                                                        val fromPlayerIndex = before.getOrNull(startPos)?.index
+                                                        val toPlayerIndex = before.getOrNull(endPos)?.index
                                                         if (fromPlayerIndex != null && toPlayerIndex != null) {
                                                             onMoveItem(fromPlayerIndex, toPlayerIndex)
                                                         }
@@ -266,8 +268,7 @@ fun QueueSheet(
                                                 onDragCancel = {
                                                     draggingKey = null
                                                     dragOffsetY = 0f
-                                                    dragStartPos = -1
-                                                    items = upcoming
+                                                    items = dragStartItems
                                                 },
                                             )
                                         },
@@ -302,22 +303,26 @@ fun QueueSheet(
                             translationY = if (isDragging) dragOffsetY else 0f
                         },
                 ) {
-                    if (current || isDragging) {
+                    if (current) {
                         rowContent()
                     } else {
-                        val dismissState = rememberSwipeToDismissBoxState(
-                            confirmValueChange = { value ->
-                                if (value == SwipeToDismissBoxValue.EndToStart) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onRemove(e.index)
-                                    true
-                                } else false
-                            },
-                        )
+                        val dismissState = rememberSwipeToDismissBoxState()
+                        // Odebrat až po dokončení tahu a jen jednou (confirmValueChange se volá opakovaně)
+                        LaunchedEffect(dismissState.currentValue) {
+                            if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onRemove(e.index)
+                                // Stejná skladba dvakrát za sebou: řádek zůstává, vrátí se na místo
+                                delay(800)
+                                dismissState.reset()
+                            }
+                        }
                         SwipeToDismissBox(
                             state = dismissState,
                             enableDismissFromStartToEnd = false,
                             enableDismissFromEndToStart = true,
+                            // Stejný obal i při tažení, jinak by se tažení hned přerušilo
+                            gesturesEnabled = !isDragging,
                             backgroundContent = {
                                 Box(
                                     modifier = Modifier

@@ -5,10 +5,11 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Čísla verzí se v GitHub Actions odvozují automaticky:
+// Čísla verzí v GitHub Actions přebíjejí hodnoty z defaultConfig:
 //  - versionCode = pořadové číslo běhu workflow (každé sestavení je vyšší => telefon nabídne aktualizaci)
 //  - versionName = název tagu (např. v1.2) nebo 1.N (N = počet commitů v main, viz workflow)
-val ciRunNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+val ciVersionCode: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+val ciVersionName: String? = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
 // Repozitář s vydáními: v GitHub Actions se odvodí z názvu repozitáře (vlastník/název).
 val updateRepo: String = System.getenv("GITHUB_REPOSITORY")?.takeIf { it.isNotBlank() }
     ?: "Ladirp/MusicSquare"
@@ -19,30 +20,49 @@ val updateTag = "Latest&Greatest"
 fun String.escapeBuildConfig(): String =
     replace("\\", "\\\\").replace("\"", "\\\"")
 
-// Odkaz pro pozvánky na Google Play
+// Odkaz pro pozvánky ve verzi z GitHubu; lze přepsat proměnnou prostředí INVITE_URL.
+val inviteUrl: String = System.getenv("INVITE_URL")?.trim()
+    ?.takeIf { it.startsWith("https://") }
+    ?: "https://github.com/$updateRepo/releases/tag/Latest%26Greatest"
+// Odkaz pro pozvánky ve verzi z Google Play
 val playUrl = "https://play.google.com/store/apps/details?id=cz.musicsquare"
 // Odkaz na zásady ochrany soukromí (vyžadováno v Google Play Console).
 val privacyUrl: String = System.getenv("PRIVACY_URL")?.trim()
     ?.takeIf { it.startsWith("https://") }
     ?: "https://github.com/$updateRepo/blob/main/PRIVACY.md"
-val ciVersionName: String = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
-    ?: "1.0"
+
+/** Podpisový klíč: soubor a hesla z proměnných prostředí. */
+class SigningKey(val file: File, val storePassword: String?, val alias: String, val keyPassword: String?)
+
+fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
+
+// Klíč pro Google Play. Pořadí: SIGNING_* (GitHub Secrets), pak proměnné, které nastavuje Google AI Studio.
+val playKey: SigningKey? =
+    env("SIGNING_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
+        ?.let { SigningKey(it, env("SIGNING_STORE_PASSWORD"), env("SIGNING_KEY_ALIAS") ?: "squareplayer", env("SIGNING_KEY_PASSWORD")) }
+        ?: file(env("KEYSTORE_PATH") ?: "$rootDir/my-upload-key.jks").takeIf { it.exists() }
+            ?.let { SigningKey(it, env("STORE_PASSWORD"), env("KEY_ALIAS") ?: "upload", env("KEY_PASSWORD")) }
+// V GitHub Actions se bez klíče balíček jen zkušebně podepíše klíčem z repozitáře (do obchodu ho nahrát nejde).
+val onGitHubActions = System.getenv("GITHUB_ACTIONS") == "true"
 
 android {
     namespace = "cz.musicsquare"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "cz.musicsquare"
         minSdk = 29
-        targetSdk = 35
-        versionCode = ciRunNumber
-        versionName = ciVersionName
+        targetSdk = 36
+        // Při nahrávání na Google Play mimo GitHub Actions číslo před každým dalším nahráním zvyšte
+        versionCode = 1
+        versionName = "1.30"
+        ciVersionCode?.let { versionCode = it }
+        ciVersionName?.let { versionName = it }
         buildConfigField("String", "INVITE_URL", "\"${playUrl.escapeBuildConfig()}\"")
         buildConfigField("String", "PRIVACY_URL", "\"${privacyUrl.escapeBuildConfig()}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${updateRepo.escapeBuildConfig()}\"")
         buildConfigField("String", "UPDATE_TAG", "\"${updateTag.escapeBuildConfig()}\"")
-        // Konfigurace pro přímé publikování na Google Play (jedna varianta => app-release.aab)
+        // Výchozí je verze pro Google Play (bundleRelease => app-release.aab); verzi pro přátele viz buildTypes.github
         buildConfigField("boolean", "SELF_UPDATE", "false")
 
         ndk {
@@ -60,26 +80,27 @@ android {
     }
 
     signingConfigs {
-        // Vlastní klíč z GitHub Secrets (SIGNING_*, zavést před veřejným vydáním), jinak stabilní
-        // "CI debug" klíč z repozitáře.
-        // Stabilní klíč je důležitý: Android dovolí nainstalovat novou verzi přes starou
-        // jen tehdy, když jsou obě podepsané stejným klíčem.
+        // Stabilní klíč z repozitáře pro APK z GitHubu. Neměnit: Android dovolí nainstalovat novou verzi
+        // přes starou jen tehdy, když jsou obě podepsané stejným klíčem.
         create("ci") {
-            val ksPath = System.getenv("SIGNING_KEYSTORE_PATH")
-            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
-                storeFile = file(ksPath)
-                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
-                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
-            } else {
-                storeFile = file("ci-debug.keystore")
-                storePassword = "android"
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
+            storeFile = file("ci-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        playKey?.let { key ->
+            create("play") {
+                storeFile = key.file
+                storePassword = key.storePassword
+                keyAlias = key.alias
+                keyPassword = key.keyPassword
             }
         }
     }
 
+    // Bez productFlavors: Google AI Studio čeká výsledek bundleRelease v bundle/release/app-release.aab.
+    //  - release: Google Play (AAB), bez aktualizátoru a bez oprávnění instalovat aplikace
+    //  - github:  APK z GitHub Releases s vlastním aktualizátorem; rozdíly jsou v app/src/github
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("ci")
@@ -88,14 +109,19 @@ android {
             // Zmenšení kódu a nepoužitých prostředků (menší APK), pravidla v proguard-rules.pro
             isMinifyEnabled = true
             isShrinkResources = true
-            val ksPath = System.getenv("SIGNING_KEYSTORE_PATH")
-            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
-                signingConfig = signingConfigs.getByName("ci")
-            }
+            signingConfig = signingConfigs.findByName("play")
+                ?: if (onGitHubActions) signingConfigs.getByName("ci") else null
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        create("github") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("ci")
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+            buildConfigField("String", "INVITE_URL", "\"${inviteUrl.escapeBuildConfig()}\"")
         }
     }
 
@@ -129,6 +155,18 @@ android {
     lint {
         abortOnError = false
         checkReleaseBuilds = false
+    }
+}
+
+// Nepodepsaný balíček Google Play odmítne až po nahrání, proto sestavení raději skončí hned se srozumitelnou chybou.
+if (playKey == null && !onGitHubActions) {
+    gradle.taskGraph.whenReady {
+        if (allTasks.any { it.project == project && it.name in setOf("bundleRelease", "assembleRelease") }) {
+            throw GradleException(
+                "Chybí podpisový klíč pro Google Play. Nastavte SIGNING_KEYSTORE_PATH, SIGNING_STORE_PASSWORD, " +
+                    "SIGNING_KEY_ALIAS a SIGNING_KEY_PASSWORD (v Google AI Studiu KEYSTORE_PATH, STORE_PASSWORD, KEY_PASSWORD).",
+            )
+        }
     }
 }
 
@@ -167,7 +205,7 @@ dependencies {
     // Dobrovolné příspěvky výhradně přes Google Play Billing
     implementation(libs.play.billing.ktx)
     // TensorFlow Lite – odhad žánru modelem YAMNet
-    implementation(libs.tensorflow.lite)
+    implementation(libs.litert)
 
     // Databáze
     implementation(libs.androidx.room.runtime)

@@ -296,7 +296,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">启用 Samba share 并使用 homeassistant.local / media。</string>
     <string name="help_update_title">更新与邀请</string>
-    <string name="help_update_body">• 有新版本时，应用会自动提示更新。Android 会要求允许从此来源安装。\n• 点击邀请可向朋友发送下载链接。</string>
+    <string name="help_update_body">• 更新通过 Google Play 自动推送。\n• 点击邀请可分享 SquarePlayer 链接。</string>
     <string name="help_trouble_title">故障排除</string>
     <string name="help_trouble_body">检查 NAS 的 IP 和 SMB 2/3 设置；如方块为空请点击分析。</string>
     <string name="send_music">发送音乐</string>
@@ -441,11 +441,11 @@
     <string name="help_playback_title">过渡与音量</string>
     <string name="help_playback_body">在 ⚙ 设置 中调整。</string>
     <string name="support_title">支持开发</string>
-    <string name="support_card_desc">SquarePlayer 免费、无广告且尊重隐私。如果喜欢，可以通过自愿捐赠或分享支持开发。</string>
+    <string name="support_card_desc">SquarePlayer 免费、无广告且尊重隐私。如果喜欢，可以通过自愿捐赠或评分支持开发。</string>
     <string name="support_button">捐赠</string>
     <string name="support_dialog_title">支持 SquarePlayer</string>
     <string name="support_dialog_body">感谢使用 SquarePlayer！每一份自愿支持都将帮助我们持续改进并带来新功能。</string>
-    <string name="support_voluntary_note">捐赠完全自愿，将在浏览器中打开。所有功能对所有用户保持免费。</string>
+    <string name="support_voluntary_note">捐赠完全自愿，通过 Google Play 支付。所有功能对所有用户保持免费。</string>
     <string name="support_open_page">打开支持页面</string>
     <string name="support_open_failed">无法打开链接。</string>
     <string name="support_rate">前往 Play 评分</string>

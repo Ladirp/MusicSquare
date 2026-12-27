@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texty jen pro verzi z GitHubu (přepisují app/src/main/res, kde jsou texty pro Google Play) -->
+<resources>
+    <string name="help_update_body">• 新しいバージョンが出ると、アプリが更新を案内します。Androidがこの提供元からのインストール許可を求めます。\n• 招待ボタンで友だちにダウンロードリンクを送れます。</string>
+    <string name="support_card_desc">SquarePlayerは無料・広告なしでプライバシーを守ります。気に入ったら任意の寄付や共有で開発を応援できます。</string>
+    <string name="support_billing_unavailable">応援の支払いは Google Play からインストールした版でのみ利用できます。共有でも応援いただけます！</string>
+</resources>

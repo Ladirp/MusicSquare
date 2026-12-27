@@ -55,8 +55,8 @@ jobs:
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
           echo "Verze aplikace: ${NAME} (versionCode ${GITHUB_RUN_NUMBER})"
 
-      # Volitelné: vlastní podpisový klíč uložený v GitHub Secrets (zavést před veřejným vydáním).
-      # Bez nich se použije stabilní klíč app/ci-debug.keystore z repozitáře.
+      # Klíč pro Google Play uložený v GitHub Secrets. Týká se jen balíčku AAB, APK pro přátele
+      # je vždy podepsané stabilním klíčem app/ci-debug.keystore (jinak by telefon aktualizaci odmítl).
       - name: Načtení podpisového klíče (pokud je nastaven)
         shell: bash
         env:
@@ -65,9 +65,9 @@ jobs:
           if [ -n "${SIGNING_KEYSTORE_BASE64}" ]; then
             echo "${SIGNING_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
             echo "SIGNING_KEYSTORE_PATH=${RUNNER_TEMP}/release.keystore" >> "$GITHUB_ENV"
-            echo "Používám vlastní podpisový klíč z GitHub Secrets."
+            echo "Balíček pro Google Play podepíše klíč z GitHub Secrets."
           else
-            echo "Používám výchozí CI klíč z repozitáře."
+            echo "::warning::Chybí SIGNING_KEYSTORE_BASE64: balíček AAB je podepsaný jen zkušebně, na Google Play ho nahrát nejde."
           fi
 
       - name: Sestavení APK
@@ -77,14 +77,14 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleGithubRelease bundlePlayRelease
+          ./gradlew --no-daemon assembleGithub bundleRelease
 
       - name: Přejmenování APK
         id: apk
         shell: bash
         run: |
           mkdir -p dist
-          SRC=$(ls app/build/outputs/apk/github/release/*.apk | head -n 1)
+          SRC=$(ls app/build/outputs/apk/github/*.apk | head -n 1)
           OUT="dist/SquarePlayer-${{ steps.ver.outputs.name }}.apk"
           cp "$SRC" "$OUT"
           echo "path=${OUT}" >> "$GITHUB_OUTPUT"
@@ -114,14 +114,36 @@ jobs:
           done
 
           "$BT/apksigner" verify --print-certs "$APK" | tee cert.txt
-          if [ -z "${SIGNING_KEYSTORE_PATH:-}" ]; then
-            WANT=$(keytool -exportcert -keystore app/ci-debug.keystore -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
-            grep -qi "$WANT" cert.txt || fail "APK je podepsané jiným klíčem, telefon by aktualizaci odmítl"
-          fi
+          WANT=$(keytool -exportcert -keystore app/ci-debug.keystore -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          grep -qi "$WANT" cert.txt || fail "APK je podepsané jiným klíčem, telefon by aktualizaci odmítl"
 
-          PLAY=$(find app/build/intermediates -path '*playRelease*' -name AndroidManifest.xml | grep merged_manifest/ | head -n 1)
+          PLAY=$(find app/build/intermediates -path '*merged_manifest/release/*' -name AndroidManifest.xml | head -n 1)
           [ -n "$PLAY" ] || fail "Manifest verze pro Google Play nenalezen"
           if grep -E 'android:name="android.permission.(REQUEST_INSTALL_PACKAGES|USE_EXACT_ALARM)"' "$PLAY"; then fail "Verze pro Google Play má zakázané oprávnění"; fi
+
+          # Google Play nepodepsaný balíček odmítne (jarsigner u něj přesto končí bez chyby, proto kontrola textu)
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          [ -f "$AAB" ] || fail "Balíček pro Google Play nenalezen"
+          jarsigner -verify "$AAB" | tee jar.txt
+          grep -q "jar verified" jar.txt || fail "Balíček pro Google Play není podepsaný"
+
+          # Telefony s 16KB stránkami paměti: Google Play je vyžaduje u všech nativních knihoven
+          python3 - "$APK" "$AAB" <<'PY' || fail "Nativní knihovna nepodporuje 16KB stránky paměti"
+          import struct, sys, zipfile
+          bad = 0
+          for path in sys.argv[1:]:
+              z = zipfile.ZipFile(path)
+              for n in z.namelist():
+                  if not n.endswith(".so") or "arm64-v8a" not in n:
+                      continue
+                  d = z.read(n)
+                  off, size, count = struct.unpack_from("<Q", d, 32)[0], *struct.unpack_from("<HH", d, 54)
+                  al = min(struct.unpack_from("<Q", d, off + i * size + 48)[0] for i in range(count)
+                           if struct.unpack_from("<I", d, off + i * size)[0] == 1)
+                  print(f"{path.rsplit('/', 1)[-1]} {n} {al:#x}")
+                  bad |= al < 0x4000
+          sys.exit(bad)
+          PY
           echo "Kontrola APK v pořádku."
 
       - name: Uložení APK jako artefakt
@@ -136,7 +158,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SquarePlayer-${{ steps.ver.outputs.name }}-google-play
-          path: app/build/outputs/bundle/playRelease/*.aab
+          path: app/build/outputs/bundle/release/*.aab
           retention-days: 30
 
       # Tag v* => trvalé vydání (Release) s APK

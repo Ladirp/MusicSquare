@@ -299,7 +299,7 @@
     <string name="help_ha_title">Home Assistant statt NAS</string>
     <string name="help_ha_body">1. Installiere in Home Assistant das offizielle Samba-Share-Add-on.\n2. Lege Benutzername und Passwort fest und starte es.\n3. Kopiere Musik in den Ordner media.\n4. Gib im NAS-Tab homeassistant.local (oder die IP), den Ordner media und deine Zugangsdaten ein.</string>
     <string name="help_update_title">Updates und Freunde einladen</string>
-    <string name="help_update_body">• Gibt es eine neue Version, bietet die App das Update selbst an. Android fragt nach der Erlaubnis zur Installation aus dieser Quelle.\n• Mit Einladen in der Mediathek sendest du Freunden einen Download-Link.</string>
+    <string name="help_update_body">• Updates kommen automatisch über Google Play.\n• Mit Einladen in der Mediathek sendest du Freunden einen Link zu SquarePlayer.</string>
     <string name="help_trouble_title">Wenn etwas nicht funktioniert</string>
     <string name="help_trouble_body">• NAS nicht erreichbar: gleiches WLAN prüfen, IP testen, VPN deaktivieren, SMB 2/3 prüfen.\n• WMA vom NAS startet nach einem Moment: Die App lädt und konvertiert die Datei zuerst.\n• Radiosender stumm: eventuell vorübergehend offline.\n• Keine Punkte im Quadrat: tippe in der Mediathek auf Analysieren.</string>
     <string name="send_music">Musik senden</string>
@@ -444,11 +444,11 @@
     <string name="help_playback_title">Übergänge und Lautstärkeangleichung</string>
     <string name="help_playback_body">• Konfigurierbar in Mediathek → ⚙ Einstellungen.\n• Sanfte Übergänge (2–12 s) und ReplayGain-basierte Lautstärkeangleichung.</string>
     <string name="support_title">Entwicklung unterstützen</string>
-    <string name="support_card_desc">SquarePlayer ist kostenlos, werbefrei und datenschutzfreundlich. Wenn dir die App gefällt, kannst du die Weiterentwicklung freiwillig unterstützen oder sie teilen.</string>
+    <string name="support_card_desc">SquarePlayer ist kostenlos, werbefrei und datenschutzfreundlich. Wenn dir die App gefällt, kannst du die Weiterentwicklung freiwillig unterstützen oder bewerten.</string>
     <string name="support_button">Spenden</string>
     <string name="support_dialog_title">SquarePlayer unterstützen</string>
     <string name="support_dialog_body">Vielen Dank fürs Hören mit SquarePlayer! Jeder freiwillige Beitrag hilft bei Entwicklung, Tests und neuen Funktionen.</string>
-    <string name="support_voluntary_note">Beiträge sind völlig freiwillig und öffnen im Browser. Alle Funktionen bleiben für alle kostenlos.</string>
+    <string name="support_voluntary_note">Beiträge sind völlig freiwillig und werden über Google Play bezahlt. Alle Funktionen bleiben für alle kostenlos.</string>
     <string name="support_open_page">Support-Seite öffnen</string>
     <string name="support_open_failed">Link konnte nicht geöffnet werden.</string>
     <string name="support_rate">Auf Play bewerten</string>
