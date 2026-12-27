@@ -299,7 +299,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">Attiva Samba share e usa homeassistant.local con la cartella media.</string>
     <string name="help_update_title">Aggiornamenti e inviti</string>
-    <string name="help_update_body">• Quando esce una nuova versione, l\'app propone l\'aggiornamento. Android chiede di consentire l\'installazione da questa origine.\n• Il pulsante Invita manda agli amici un link per il download.</string>
+    <string name="help_update_body">• Gli aggiornamenti arrivano automaticamente tramite Google Play.\n• Invita condivide un link a SquarePlayer.</string>
     <string name="help_trouble_title">Risoluzione problemi</string>
     <string name="help_trouble_body">• Verifica IP e SMB 2/3 per il NAS.\n• Premi Analizza se il quadrato è vuoto.</string>
     <string name="send_music">Invia musica</string>
@@ -444,11 +444,11 @@
     <string name="help_playback_title">Transizioni e volume</string>
     <string name="help_playback_body">• Configurabile in ⚙ Impostazioni.</string>
     <string name="support_title">Supporta lo sviluppo</string>
-    <string name="support_card_desc">SquarePlayer è gratuito, senza pubblicità e rispetta la tua privacy. Puoi supportarlo con una donazione volontaria o condividendolo.</string>
+    <string name="support_card_desc">SquarePlayer è gratuito, senza pubblicità e rispetta la tua privacy. Puoi supportarlo con una donazione volontaria o una recensione.</string>
     <string name="support_button">Dona</string>
     <string name="support_dialog_title">Supporta SquarePlayer</string>
     <string name="support_dialog_body">Grazie per ascoltare con SquarePlayer! Ogni contributo volontario aiuta a migliorare l\'app.</string>
-    <string name="support_voluntary_note">I contributi sono facoltativi e si aprono nel browser. Tutte le funzioni restano gratuite.</string>
+    <string name="support_voluntary_note">I contributi sono facoltativi e si pagano tramite Google Play. Tutte le funzioni restano gratuite.</string>
     <string name="support_open_page">Apri pagina di supporto</string>
     <string name="support_open_failed">Impossibile aprire il link.</string>
     <string name="support_rate">Valuta su Play</string>

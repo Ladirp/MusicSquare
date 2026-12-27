@@ -305,7 +305,7 @@
     <string name="help_ha_title">Home Assistant místo NAS</string>
     <string name="help_ha_body">Pokud máte Home Assistant (HA OS), může vaši hudbu sdílet stejně jako NAS.\n1. V Home Assistant otevřete Nastavení → Doplňky → Obchod s doplňky a nainstalujte oficiální doplněk Samba share.\n2. Na kartě Konfigurace doplňku nastavte uživatelské jméno a heslo a uložte. Pak doplněk spusťte.\n3. Hudbu nahrajte do složky media (např. z počítače přes smb://homeassistant.local/media, ve Windows \\\\homeassistant.local\\media nebo přes Média v Home Assistant).\n4. V SquarePlayeru v záložce NAS zadejte adresu homeassistant.local (nebo IP adresu HA), sdílenou složku media a jméno a heslo z kroku 2.\nTip: pokud se název homeassistant.local nenajde, použijte IP adresu, kterou HA ukazuje v Nastavení → Systém → Síť.</string>
     <string name="help_update_title">Aktualizace a pozvání přátel</string>
-    <string name="help_update_body">• Když vyjde nová verze, aplikace sama nabídne aktualizaci. Android se zeptá na povolení instalace z tohoto zdroje.\n• Tlačítkem Pozvat v Knihovně pošlete přátelům odkaz ke stažení.</string>
+    <string name="help_update_body">• Aktualizace zajišťuje automaticky Google Play.\n• Tlačítkem Pozvat v Knihovně pošlete přátelům odkaz na SquarePlayer.</string>
     <string name="help_trouble_title">Když něco nefunguje</string>
     <string name="help_trouble_body">• NAS není dostupný: je telefon ve stejné síti? Zkuste IP adresu místo názvu, vypněte VPN v telefonu, ověřte zapnuté SMB 2/3 na NAS.\n• Špatné jméno nebo heslo: zkuste se stejnými údaji přihlásit z počítače. U Synology bývá potřeba uživatel s právem čtení dané složky.\n• Skladby WMA z NAS začnou hrát až po chvíli, aplikace je nejdřív stáhne a převede.\n• Rádio nehraje: stanice může být dočasně mimo provoz, zkuste jinou.\n• Ve čtverci nejsou body: v Knihovně ťukněte na Analyzovat a nechte rozbor doběhnout.</string>
     <string name="send_music">Poslat hudbu</string>
@@ -455,11 +455,11 @@
     <string name="help_playback_title">Přechody a vyrovnání hlasitosti</string>
     <string name="help_playback_body">Obojí nastavíte v Knihovně → ⚙ Nastavení.\n• Plynulé přechody: konec skladby se ztiší a další zesílí (2–12 s). Skladby, které na sebe navazují na stejném albu, hrají dál bez mezery, jak je album nahrané.\n• Vyrovnání hlasitosti srovná skladby nahrané různě nahlas. Podle skladby: každá skladba hraje podobně nahlas. Podle alba: vyrovnávají se celá alba.\n• Vyrovnání používá hodnoty ReplayGain z tagů souboru; skladby bez nich vyrovná podle vlastního rozboru zvuku. Hlasité skladby jen ztiší, takže hudba celkově může hrát o něco tišeji.</string>
     <string name="support_title">Podpořit vývoj</string>
-    <string name="support_card_desc">SquarePlayer je zdarma, bez reklam a respektuje vaše soukromí. Pokud se vám líbí, můžete podpořit další vývoj dobrovolným darem nebo sdílením.</string>
+    <string name="support_card_desc">SquarePlayer je zdarma, bez reklam a respektuje vaše soukromí. Pokud se vám líbí, můžete podpořit další vývoj dobrovolným darem nebo hodnocením.</string>
     <string name="support_button">Přispět</string>
     <string name="support_dialog_title">Podpořit SquarePlayer</string>
     <string name="support_dialog_body">Děkujeme, že posloucháte se SquarePlayerem! Každý dobrovolný příspěvek pomáhá s vývojem, testováním a přidáváním nových funkcí.</string>
-    <string name="support_voluntary_note">Příspěvek je zcela dobrovolný a otevírá se v prohlížeči. Všechny funkce SquarePlayeru zůstávají zdarma pro všechny.</string>
+    <string name="support_voluntary_note">Příspěvek je zcela dobrovolný a platí se přes Google Play. Všechny funkce SquarePlayeru zůstávají zdarma pro všechny.</string>
     <string name="support_open_page">Otevřít stránku podpory</string>
     <string name="support_amount_label">Volitelná výše příspěvku</string>
     <string name="support_amount_czk">%1$d Kč</string>

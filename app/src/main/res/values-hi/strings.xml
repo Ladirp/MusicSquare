@@ -299,7 +299,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">Samba share चालू करें और homeassistant.local / media दर्ज करें।</string>
     <string name="help_update_title">अपडेट और निमंत्रण</string>
-    <string name="help_update_body">• नया संस्करण आने पर ऐप खुद अपडेट का सुझाव देता है। Android इस स्रोत से इंस्टॉल की अनुमति माँगेगा।\n• आमंत्रित बटन दोस्तों को डाउनलोड लिंक भेजता है।</string>
+    <string name="help_update_body">• अपडेट Google Play से स्वचालित रूप से मिलते हैं।\n• आमंत्रित बटन से लिंक साझा करें।</string>
     <string name="help_trouble_title">समस्या निवारण</string>
     <string name="help_trouble_body">NAS IP और SMB 2/3 जांचें। बिंदु न हों तो विश्लेषण पर टैप करें।</string>
     <string name="send_music">संगीत भेजें</string>
@@ -444,11 +444,11 @@
     <string name="help_playback_title">ट्रांज़िशन और वॉल्यूम</string>
     <string name="help_playback_body">⚙ सेटिंग्स से बदलें।</string>
     <string name="support_title">विकास का समर्थन करें</string>
-    <string name="support_card_desc">SquarePlayer मुफ़्त, विज्ञापन-रहित और गोपनीयता-अनुकूल है। आप स्वैच्छिक दान देकर या इसे शेयर करके समर्थन कर सकते हैं।</string>
+    <string name="support_card_desc">SquarePlayer मुफ़्त, विज्ञापन-रहित और गोपनीयता-अनुकूल है। आप स्वैच्छिक दान या रेटिंग देकर समर्थन कर सकते हैं।</string>
     <string name="support_button">दान करें</string>
     <string name="support_dialog_title">SquarePlayer का समर्थन करें</string>
     <string name="support_dialog_body">SquarePlayer सुनने के लिए धन्यवाद! हर स्वैच्छिक योगदान नए फ़ीचर और बेहतर विकास में मदद करता है।</string>
-    <string name="support_voluntary_note">दान पूरी तरह स्वैच्छिक है और ब्राउज़र में खुलता है। सभी फ़ीचर सभी के लिए मुफ़्त रहते हैं।</string>
+    <string name="support_voluntary_note">दान पूरी तरह स्वैच्छिक है और Google Play के माध्यम से होता है। सभी फ़ीचर सभी के लिए मुफ़्त रहते हैं।</string>
     <string name="support_open_page">सहायता पृष्ठ खोलें</string>
     <string name="support_open_failed">लिंक नहीं खुल सका।</string>
     <string name="support_rate">Play पर रेट करें</string>

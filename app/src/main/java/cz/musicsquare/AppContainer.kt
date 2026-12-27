@@ -60,6 +60,7 @@ class AppContainer(context: Context) {
             onRadioTrackHeard = { uuid, station, title -> radioRepository.recordHeard(uuid, station, title) },
         )
     }
+    val billing: cz.musicsquare.billing.PlayBillingManager by lazy { cz.musicsquare.billing.PlayBillingManager(appContext) }
     val radioRepository: RadioRepository by lazy { RadioRepository(appContext) }
     val nasSettings: cz.musicsquare.nas.NasSettings by lazy { cz.musicsquare.nas.NasSettings(appContext) }
     val nasClient: cz.musicsquare.nas.NasClient by lazy { cz.musicsquare.nas.NasClient(nasSettings) }

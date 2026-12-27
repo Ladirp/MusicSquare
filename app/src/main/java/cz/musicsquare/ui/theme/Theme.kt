@@ -12,8 +12,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
@@ -156,10 +158,18 @@ private val GtwShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp),
 )
 
-/** Local bundled font families with clean fallback for non-Latin scripts. */
-val DisplayFontFamily = FontFamily(Font(R.font.space_grotesk, FontWeight.Normal))
-val BodyFontFamily = FontFamily(Font(R.font.plus_jakarta_sans, FontWeight.Normal))
-val MonoFontFamily = FontFamily(Font(R.font.jetbrains_mono, FontWeight.Normal))
+/** Proměnné písmo přibalené v aplikaci: skutečné řezy místo uměle ztučněného základního. */
+@OptIn(ExperimentalTextApi::class)
+private fun bundledFamily(resId: Int): FontFamily = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { w ->
+        Font(resId, weight = w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+    },
+)
+
+/** Soubory obsahují latinku včetně češtiny a polštiny; ostatní písma doplní systém. */
+val DisplayFontFamily = bundledFamily(R.font.space_grotesk)
+val BodyFontFamily = bundledFamily(R.font.plus_jakarta_sans)
+val MonoFontFamily = bundledFamily(R.font.jetbrains_mono)
 
 /** Písmo: Space Grotesk pro nadpisy, Plus Jakarta Sans pro text (systémové pro e-ink). */
 private val AppTypography = Typography().let { t ->

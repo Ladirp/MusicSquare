@@ -311,7 +311,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">فعّل إضافة Samba share واستخدم homeassistant.local / media.</string>
     <string name="help_update_title">التحديثات والدعوات</string>
-    <string name="help_update_body">• عند صدور نسخة جديدة يعرض التطبيق التحديث بنفسه. سيطلب Android السماح بالتثبيت من هذا المصدر.\n• زر الدعوة يرسل لأصدقائك رابط التنزيل.</string>
+    <string name="help_update_body">• تصل التحديثات تلقائياً عبر Google Play.\n• زر الدعوة يشارك رابط التطبيق.</string>
     <string name="help_trouble_title">استكشاف الأخطاء</string>
     <string name="help_trouble_body">تحقق من عنوان IP وSMB 2/3 لجهاز NAS، واضغط تحليل إذا كان المربع فارغاً.</string>
     <string name="send_music">إرسال موسيقى</string>
@@ -456,11 +456,11 @@
     <string name="help_playback_title">الانتقالات والصوت</string>
     <string name="help_playback_body">اضبطها من ⚙ الإعدادات.</string>
     <string name="support_title">دعم التطوير</string>
-    <string name="support_card_desc">SquarePlayer مجاني وبدون إعلانات ويحترم خصوصيتك. يمكنك دعمه بتبرع اختياري أو بمشاركته.</string>
+    <string name="support_card_desc">SquarePlayer مجاني وبدون إعلانات ويحترم خصوصيتك. يمكنك دعمه بتبرع اختياري أو تقييم.</string>
     <string name="support_button">تبرّع</string>
     <string name="support_dialog_title">ادعم SquarePlayer</string>
     <string name="support_dialog_body">شكراً لاستخدامك SquarePlayer! كل مساهمة اختيارية تساعد في تطوير التطبيق وإضافة ميزات جديدة.</string>
-    <string name="support_voluntary_note">المساهمات اختيارية تماماً وتُفتح في المتصفح. تبقى جميع الميزات مجانية للجميع.</string>
+    <string name="support_voluntary_note">المساهمات اختيارية تماماً وتُدفع عبر Google Play. تبقى جميع الميزات مجانية للجميع.</string>
     <string name="support_open_page">فتح صفحة الدعم</string>
     <string name="support_open_failed">تعذر فتح الرابط.</string>
     <string name="support_rate">قيّم على Play</string>

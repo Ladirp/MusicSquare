@@ -1,6 +1,6 @@
 # SquarePlayer – Privacy policy / Zásady ochrany soukromí
 
-_Last updated / Poslední změna: 2026-12-19_
+_Last updated / Poslední změna: 2026-12-27_
 
 ## English
 
@@ -14,7 +14,8 @@ SquarePlayer does not collect, store or share any personal data. There are no ad
 - **Synced lyrics (optional):** if you tap to download lyrics or turn on automatic lookup, the app queries the public [LRCLIB](https://lrclib.net) database over HTTPS with the song title, artist, album and duration. Downloaded lyrics are cached locally for offline playback.
 - **Listening statistics & Music Map:** play counts and listening time are calculated and stored strictly on your device. They are only shared if you manually export/share a generated image card.
 - **Backups (optional):** when you export or import a backup file, it is saved to or read from the location you choose on your device via Android's file picker. The file also contains your alarm, listening statistics and NAS address with user name, but never the NAS password.
-- **Voluntary donations (optional):** if you choose to support the developer via the optional support link, your browser opens an external payment page. SquarePlayer does not process or store any payment details, and donations do not unlock any features.
+- **Radio history:** titles of songs recently heard on internet radio are stored only on your device and can be cleared in the Radio tab.
+- **Voluntary donations (optional):** if you choose to support the developer, the payment is handled entirely by Google Play under Google's privacy policy. SquarePlayer does not process or store any payment details, and donations do not unlock any features.
 
 Deleting the app removes all its data. Questions: open an issue at https://github.com/Ladirp/MusicSquare/issues.
 
@@ -30,6 +31,7 @@ SquarePlayer neshromažďuje, neukládá ani nesdílí žádné osobní údaje. 
 - **Synchronizované texty písní (volitelné):** pokud klepnete na stažení textu nebo zapnete automatické vyhledávání, aplikace se přes HTTPS zeptá veřejné databáze [LRCLIB](https://lrclib.net) na název skladby, interpreta, album a délku. Stažené texty se uloží lokálně pro offline režim.
 - **Statistiky poslechu a hudební mapa:** počty přehrání a čas poslechu se počítají a ukládají výhradně v zařízení. Sdílejí se jen tehdy, když sami vygenerujete a pošlete obrázek.
 - **Zálohy (volitelné):** při exportu nebo importu zálohy se soubor ukládá nebo čte z místa, které sami vyberete v systémovém výběru souborů. Obsahuje i budík, statistiky poslechu a adresu NAS s uživatelským jménem, nikdy však heslo k NAS.
-- **Dobrovolná podpora (volitelné):** pokud se rozhodnete podpořit vývojáře přes odkaz v nastavení, otevře se externí stránka v prohlížeči. SquarePlayer nezpracovává ani neukládá žádné platební údaje a dar neodemkne žádné placené funkce.
+- **Historie rádia:** názvy skladeb, které nedávno hrály v internetovém rádiu, se ukládají jen v zařízení a v záložce Rádia je lze smazat.
+- **Dobrovolná podpora (volitelné):** pokud se rozhodnete podpořit vývojáře, platbu celou zajišťuje Google Play podle zásad ochrany soukromí společnosti Google. SquarePlayer nezpracovává ani neukládá žádné platební údaje a příspěvek neodemkne žádné placené funkce.
 
 Odinstalováním aplikace se smažou všechna její data. Dotazy: založte issue na https://github.com/Ladirp/MusicSquare/issues.

@@ -305,7 +305,7 @@
     <string name="help_ha_title">Home Assistant</string>
     <string name="help_ha_body">Włącz dodatek Samba share i użyj homeassistant.local / media.</string>
     <string name="help_update_title">Aktualizacje i zaproszenia</string>
-    <string name="help_update_body">• Gdy pojawi się nowa wersja, aplikacja sama zaproponuje aktualizację. Android poprosi o zgodę na instalację z tego źródła.\n• Przycisk Zaproś wysyła znajomym link do pobrania.</string>
+    <string name="help_update_body">• Aktualizacje dostarcza automatycznie Google Play.\n• Przycisk Zaproś udostępnia link do SquarePlayer.</string>
     <string name="help_trouble_title">Rozwiązywanie problemów</string>
     <string name="help_trouble_body">Sprawdź IP oraz SMB 2/3 dla NAS. Dotknij Analizuj, jeśli kwadrat jest pusty.</string>
     <string name="send_music">Wyślij muzykę</string>
@@ -450,11 +450,11 @@
     <string name="help_playback_title">Przejścia i głośność</string>
     <string name="help_playback_body">Konfiguracja w ⚙ Ustawienia.</string>
     <string name="support_title">Wesprzyj rozwój</string>
-    <string name="support_card_desc">SquarePlayer jest darmowy, bez reklam i szanuje prywatność. Możesz wesprzeć rozwój dobrowolną darowizną lub udostępnieniem.</string>
+    <string name="support_card_desc">SquarePlayer jest darmowy, bez reklam i szanuje prywatność. Możesz wesprzeć rozwój dobrowolną darowizną lub oceną.</string>
     <string name="support_button">Wesprzyj</string>
     <string name="support_dialog_title">Wesprzyj SquarePlayer</string>
     <string name="support_dialog_body">Dziękujemy za korzystanie ze SquarePlayer! Każde dobrowolne wsparcie pomaga rozwijać nowe funkcje.</string>
-    <string name="support_voluntary_note">Wsparcie jest dobrowolne i otwiera się w przeglądarce. Wszystkie funkcje pozostają darmowe.</string>
+    <string name="support_voluntary_note">Wsparcie jest dobrowolne i opłacane przez Google Play. Wszystkie funkcje pozostają darmowe.</string>
     <string name="support_open_page">Otwórz stronę wsparcia</string>
     <string name="support_open_failed">Nie udało się otworzyć linku.</string>
     <string name="support_rate">Oceń w Play</string>

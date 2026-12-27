@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<paths>
-    <!-- Shareable Music Map / stats PNG cards -->
-    <cache-path name="shared_stats" path="shared_stats/" />
-</paths>

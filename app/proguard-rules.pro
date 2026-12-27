@@ -25,3 +25,4 @@
 -dontwarn javax.el.**
 -dontwarn org.ietf.jgss.**
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-dontwarn com.google.ai.edge.litert.**

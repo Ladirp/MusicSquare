@@ -45,6 +45,7 @@ sealed interface BillingEvent {
 /**
  * Manages voluntary consumable support contributions exclusively via Google Play Billing Library 8.
  * Complies with Google Play's Payments policy: no external payment links are used in the app.
+ * One instance per process (see AppContainer): a purchase must be consumed even if the dialog is already closed.
  */
 class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
     private val appContext = context.applicationContext
@@ -56,7 +57,7 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
     val events: SharedFlow<BillingEvent> = _events.asSharedFlow()
 
     @Volatile
-    private var released = false
+    private var connecting = false
 
     private val billingClient: BillingClient = BillingClient.newBuilder(appContext)
         .setListener(this)
@@ -68,16 +69,17 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
         .build()
 
     fun start() {
-        if (released) return
         if (billingClient.isReady) {
             queryProductsAndPendingPurchases()
             return
         }
+        if (connecting) return
+        connecting = true
         _state.value = BillingUiState.Connecting
         runCatching {
             billingClient.startConnection(object : BillingClientStateListener {
                 override fun onBillingSetupFinished(billingResult: BillingResult) {
-                    if (released) return
+                    connecting = false
                     if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                         queryProductsAndPendingPurchases()
                     } else {
@@ -86,11 +88,12 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
                 }
 
                 override fun onBillingServiceDisconnected() {
-                    if (released) return
+                    connecting = false
                     _state.value = BillingUiState.Unavailable
                 }
             })
         }.onFailure {
+            connecting = false
             _state.value = BillingUiState.Unavailable
         }
     }
@@ -107,7 +110,6 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
             .build()
 
         billingClient.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
-            if (released) return@queryProductDetailsAsync
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 val mapped = queryProductDetailsResult.productDetailsList
                     .associateBy { it.productId }
@@ -121,12 +123,16 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
             }
         }
 
-        // Consume any previously completed tip purchases so users are never blocked from contributing again.
+        consumeCompletedPurchases()
+    }
+
+    /** Consume tips completed earlier (e.g. a pending payment); Google refunds unconsumed ones after three days. */
+    private fun consumeCompletedPurchases() {
         val purchasesParams = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP)
             .build()
         billingClient.queryPurchasesAsync(purchasesParams) { billingResult, purchases ->
-            if (released || billingResult.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
+            if (billingResult.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
             val tipIds = TIP_OPTIONS.map { it.productId }.toSet()
             purchases
                 .filter { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.any(tipIds::contains) }
@@ -135,7 +141,7 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
     }
 
     fun launchSupportFlow(activity: Activity, productDetails: ProductDetails): Boolean {
-        if (released || !billingClient.isReady) {
+        if (!billingClient.isReady) {
             _events.tryEmit(BillingEvent.Error)
             return false
         }
@@ -154,7 +160,6 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
     }
 
     override fun onPurchasesUpdated(billingResult: BillingResult, purchases: MutableList<Purchase>?) {
-        if (released) return
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
                 val list = purchases.orEmpty()
@@ -167,6 +172,11 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
                     }
                 }
             }
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                // An earlier tip was not consumed yet; release it so the next attempt works
+                consumeCompletedPurchases()
+                _events.tryEmit(BillingEvent.Error)
+            }
             BillingClient.BillingResponseCode.USER_CANCELED -> _events.tryEmit(BillingEvent.Cancelled)
             else -> _events.tryEmit(BillingEvent.Error)
         }
@@ -177,20 +187,11 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
             .setPurchaseToken(purchase.purchaseToken)
             .build()
         billingClient.consumeAsync(consumeParams) { billingResult, _ ->
-            if (released || !emitThankYou) return@consumeAsync
+            if (!emitThankYou) return@consumeAsync
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 _events.tryEmit(BillingEvent.ThankYou)
             } else {
                 _events.tryEmit(BillingEvent.Error)
-            }
-        }
-    }
-
-    fun release() {
-        released = true
-        runCatching {
-            if (billingClient.isReady) {
-                billingClient.endConnection()
             }
         }
     }

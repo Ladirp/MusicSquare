@@ -177,48 +177,52 @@ fun FullPlayerScreen(
         label = "playerAccent",
     )
     val bgColor = MaterialTheme.colorScheme.background
-    val isWideTopBar: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) {
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = str(R.string.close_player))
+    val topBar: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = str(R.string.close_player))
+                }
+                Spacer(Modifier.weight(1f))
+                if (onSleepTimer != null && state.hasMedia) {
+                    SleepTimerButton(state, onSleepTimer, onSleepAtEndOfTrack)
+                }
+                if (onShare != null && state.hasMedia && !state.isRadio && !state.isNas) {
+                    IconButton(onClick = onShare) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = str(R.string.send_track))
+                    }
+                }
+                if (!state.isRadio && !state.isNas && state.hasMedia) {
+                    val id = cz.musicsquare.playback.trackIdOf(state.mediaId)
+                    if (id != null) {
+                        var placeOpen by remember { mutableStateOf(false) }
+                        IconButton(onClick = { placeOpen = true }) {
+                            Icon(Icons.Filled.Category, contentDescription = str(R.string.place_title))
+                        }
+                        if (placeOpen) {
+                            cz.musicsquare.ui.components.PlacementDialog(state.title, listOf(id)) { placeOpen = false }
+                        }
+                    }
+                }
+                if (onHide != null && state.hasMedia && !state.isRadio && !state.isNas) {
+                    IconButton(onClick = onHide) {
+                        Icon(Icons.Filled.VisibilityOff, contentDescription = str(R.string.hide_track))
+                    }
+                }
+                if (onDelete != null && state.hasMedia && !state.isRadio && !state.isNas) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Filled.DeleteOutline, contentDescription = str(R.string.delete_track))
+                    }
+                }
             }
+            // Pořadí ve frontě pod lištou ikon (do řádku se s ikonami nevejde)
             Text(
                 if (state.isRadio) str(R.string.internet_radio)
                 else if (state.queueSize > 0) str(R.string.track_n_of, state.queueIndex + 1, state.queueSize) else str(R.string.player),
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
-            if (onSleepTimer != null && state.hasMedia) {
-                SleepTimerButton(state, onSleepTimer, onSleepAtEndOfTrack)
-            }
-            if (onShare != null && state.hasMedia && !state.isRadio && !state.isNas) {
-                IconButton(onClick = onShare) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = str(R.string.send_track))
-                }
-            }
-            if (!state.isRadio && !state.isNas && state.hasMedia) {
-                val id = cz.musicsquare.playback.trackIdOf(state.mediaId)
-                if (id != null) {
-                    var placeOpen by remember { mutableStateOf(false) }
-                    IconButton(onClick = { placeOpen = true }) {
-                        Icon(Icons.Filled.Category, contentDescription = str(R.string.place_title))
-                    }
-                    if (placeOpen) {
-                        cz.musicsquare.ui.components.PlacementDialog(state.title, listOf(id)) { placeOpen = false }
-                    }
-                }
-            }
-            if (onHide != null && state.hasMedia && !state.isRadio && !state.isNas) {
-                IconButton(onClick = onHide) {
-                    Icon(Icons.Filled.VisibilityOff, contentDescription = str(R.string.hide_track))
-                }
-            }
-            if (onDelete != null && state.hasMedia && !state.isRadio && !state.isNas) {
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Filled.DeleteOutline, contentDescription = str(R.string.delete_track))
-                }
-            }
         }
     }
 
@@ -365,7 +369,7 @@ fun FullPlayerScreen(
                 Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                isWideTopBar()
+                topBar()
                 Row(
                     Modifier.fillMaxWidth().weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(28.dp),
@@ -406,7 +410,7 @@ fun FullPlayerScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                isWideTopBar()
+                topBar()
                 if (showLyrics && !state.isRadio) {
                     LyricsView(
                         state = state,
@@ -549,7 +553,7 @@ private fun PlaybackToolsRow(
                 state.loopA != null && state.loopB != null ->
                     str(R.string.loop_ab_active, formatTime(state.loopA), formatTime(state.loopB))
                 state.loopA != null ->
-                    str(R.string.loop_a_active, formatTime(state.loopA))
+                    str(R.string.loop_a_active, formatTime(state.loopA)) + " → " + str(R.string.loop_set_b)
                 else -> str(R.string.loop_set_a)
             }
             val loopActive = state.loopA != null

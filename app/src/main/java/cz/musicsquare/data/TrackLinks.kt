@@ -1,55 +1,42 @@
 package cz.musicsquare.data
 
 import android.content.Context
+import cz.musicsquare.alarm.AlarmScheduler
 import cz.musicsquare.alarm.AlarmStore
 import cz.musicsquare.data.db.TrackEntity
 import cz.musicsquare.data.settings.HiddenStore
 import cz.musicsquare.data.settings.PlacementStore
 import cz.musicsquare.data.settings.PlaylistStore
-import cz.musicsquare.data.settings.Playlists
 import cz.musicsquare.data.stats.ListeningStatsStore
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import kotlin.math.abs
+import java.io.File
 
-/**
- * Device-independent description of a track used inside version 2 backups so playlists,
- * favorites, manual placements, hidden items, alarms and stats can be matched on another phone.
- */
-data class TrackRef(
-    val title: String,
-    val artist: String,
-    val album: String = "",
-    val durationMs: Long = 0L,
-    val fileName: String = "",
-    val sizeBytes: Long = 0L,
-)
+fun TrackEntity.toRef() = TrackRef(title, artist, album, durationMs, sizeBytes, relativePath)
 
-fun TrackEntity.toRef(): TrackRef = TrackRef(
-    title = title,
-    artist = artist,
-    album = album,
-    durationMs = durationMs,
-    fileName = "",
-    sizeBytes = sizeBytes,
-)
-
+/** Popisy skladeb jako JSON (číslo skladby → popis); stejný tvar má soubor zálohy i [TrackLinks]. */
 object TrackRefJson {
     fun write(refs: Map<Long, TrackRef>): JSONObject = JSONObject().apply {
         refs.forEach { (id, r) ->
             put(
                 id.toString(),
                 JSONObject()
-                    .put("t", r.title)
-                    .put("a", r.artist)
-                    .put("al", r.album)
-                    .put("d", r.durationMs)
-                    .put("f", r.fileName)
-                    .put("s", r.sizeBytes),
+                    .put("title", r.title)
+                    .put("artist", r.artist)
+                    .put("album", r.album)
+                    .put("durationMs", r.durationMs)
+                    .put("sizeBytes", r.sizeBytes)
+                    .put("path", r.path),
             )
         }
     }
@@ -58,166 +45,161 @@ object TrackRefJson {
         obj.keys().forEach { k ->
             val id = k.toLongOrNull() ?: return@forEach
             val o = obj.optJSONObject(k) ?: return@forEach
-            val title = o.optString("t").trim()
-            if (title.isEmpty()) return@forEach
             put(
                 id,
                 TrackRef(
-                    title = title,
-                    artist = o.optString("a").trim(),
-                    album = o.optString("al").trim(),
-                    durationMs = o.optLong("d", 0L),
-                    fileName = o.optString("f").trim(),
-                    sizeBytes = o.optLong("s", 0L),
+                    title = o.optString("title"),
+                    artist = o.optString("artist"),
+                    album = o.optString("album"),
+                    durationMs = o.optLong("durationMs"),
+                    sizeBytes = o.optLong("sizeBytes"),
+                    path = o.optString("path"),
                 ),
             )
         }
     }
 }
 
-object TrackMatcher {
-    private const val DURATION_TOLERANCE_MS = 2_500L
-
-    private fun norm(s: String): String = s.trim().lowercase().replace(Regex("\\s+"), " ")
-
-    private fun titleArtistKey(r: TrackRef): String = "${norm(r.artist)}|${norm(r.title)}"
-
-    /**
-     * Maps backup track IDs to local MediaStore track IDs by exact size+duration+title,
-     * then artist+title+duration, then artist+title.
-     */
-    fun match(refs: Map<Long, TrackRef>, device: Map<Long, TrackRef>): Map<Long, Long> {
-        if (refs.isEmpty() || device.isEmpty()) return emptyMap()
-
-        val byKey = device.entries.groupBy { titleArtistKey(it.value) }
-        val byTitle = device.entries.groupBy { norm(it.value.title) }
-        val result = LinkedHashMap<Long, Long>()
-
-        for ((oldId, ref) in refs) {
-            val exactCandidates = byKey[titleArtistKey(ref)].orEmpty()
-            val match = exactCandidates.firstOrNull { (_, d) ->
-                ref.sizeBytes > 0 && d.sizeBytes == ref.sizeBytes &&
-                    (ref.durationMs <= 0 || abs(d.durationMs - ref.durationMs) <= DURATION_TOLERANCE_MS)
-            } ?: exactCandidates.firstOrNull { (_, d) ->
-                ref.durationMs > 0 && abs(d.durationMs - ref.durationMs) <= DURATION_TOLERANCE_MS
-            } ?: exactCandidates.singleOrNull()
-                ?: byTitle[norm(ref.title)].orEmpty().firstOrNull { (_, d) ->
-                    ref.durationMs > 0 && d.durationMs > 0 &&
-                        abs(d.durationMs - ref.durationMs) <= 1_000L &&
-                        ref.sizeBytes > 0 && d.sizeBytes == ref.sizeBytes
-                }
-            if (match != null) result[oldId] = match.key
-        }
-        return result
-    }
-}
-
 /**
- * Tracks restored from another phone whose audio files are not yet on this device.
- * They receive temporary negative IDs; whenever a library scan finds a matching file,
- * [sync] rewrites references across playlists, placements, hidden items, alarms and stats.
+ * Drží playlisty, skryté skladby, ruční zařazení, budík a statistiky u správných skladeb.
+ *
+ * Ukládají se podle čísla skladby v MediaStore, a to je v každém telefonu jiné. Proto si aplikace
+ * vede i popis použitých skladeb (track_refs.json). Automatická záloha Androidu ho přenese do nového
+ * telefonu, kde se podle něj čísla jednou přepíšou. Skladba, která v telefonu (zatím) není, dostane
+ * záporné číslo: nikde se nezobrazuje, a jakmile se v telefonu objeví, sama se zase připojí.
  */
 class TrackLinks(
     context: Context,
-    private val trackRepository: TrackRepository,
-    private val playlistStore: PlaylistStore,
-    private val hiddenStore: HiddenStore,
-    private val placementStore: PlacementStore,
-    private val alarmStore: AlarmStore,
-    private val statsStore: ListeningStatsStore,
-    @Suppress("unused") private val appScope: CoroutineScope,
+    private val tracks: TrackRepository,
+    private val playlists: PlaylistStore,
+    private val hidden: HiddenStore,
+    private val placement: PlacementStore,
+    private val alarm: AlarmStore,
+    private val stats: ListeningStatsStore,
+    private val scope: CoroutineScope,
+    private val main: CoroutineDispatcher = Dispatchers.Main,
 ) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    private val mutex = Mutex()
+    private val appContext = context.applicationContext
+    private val file = File(appContext.filesDir, "track_refs.json")
 
-    fun knownRefs(): Map<Long, TrackRef> {
-        val raw = prefs.getString(KEY_REFS, null) ?: return emptyMap()
-        return runCatching { TrackRefJson.read(JSONObject(raw)) }.getOrDefault(emptyMap())
+    /** Do zálohy Androidu nepatří: když chybí a [file] existuje, data přišla z jiného telefonu. */
+    private val marker = File(appContext.noBackupFilesDir, "track_refs_local")
+
+    private val mutex = Mutex()
+    private var refs: Map<Long, TrackRef>? = null
+    private var observing = false
+
+    /** Připojí skladby podle popisu. Volat po udělení oprávnění k hudbě a po prohledání telefonu. */
+    suspend fun sync() = withContext(Dispatchers.IO) {
+        val ready = mutex.withLock { relink() }
+        if (ready) observeOnce()
     }
 
-    /**
-     * Registers missing backup tracks under stable negative IDs.
-     * Returns mapping from original backup ID -> temporary negative ID.
-     */
-    fun addMissing(missing: Map<Long, TrackRef>): Map<Long, Long> {
-        if (missing.isEmpty()) return emptyMap()
-        val current = knownRefs().toMutableMap()
-        var nextId = (current.keys.minOrNull()?.coerceAtMost(0L) ?: 0L) - 1L
-        val byKey = current.entries.associate { titleArtistKey(it.value) to it.key }.toMutableMap()
-        val mapped = LinkedHashMap<Long, Long>()
+    /** Popis skladeb, které v telefonu nejsou (pro zálohu do souboru). */
+    suspend fun knownRefs(): Map<Long, TrackRef> = withContext(Dispatchers.IO) { mutex.withLock { load() } }
 
-        for ((oldId, ref) in missing) {
-            val k = titleArtistKey(ref)
-            val existing = byKey[k]
-            if (existing != null) {
-                mapped[oldId] = existing
-            } else {
-                val negId = nextId--
-                current[negId] = ref
-                byKey[k] = negId
-                mapped[oldId] = negId
+    /** Přidá skladby ze zálohy, které v telefonu nejsou; vrátí jejich dočasná (záporná) čísla. */
+    suspend fun addMissing(missing: Map<Long, TrackRef>): Map<Long, Long> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            // Soubor vzniká až tady, ne přenosem z jiného telefonu
+            if (!file.exists()) marker.createNewFile()
+            val current = load()
+            var next = minOf(0L, current.keys.minOrNull() ?: 0L)
+            val ids = missing.mapValues { --next }
+            if (ids.isNotEmpty()) save(current + ids.map { (old, new) -> new to missing.getValue(old) })
+            ids
+        }
+    }
+
+    private suspend fun relink(): Boolean {
+        val device = tracks.deviceTracks().associate { it.id to it.toRef() }
+        // Prázdný telefon: hudba se teprve kopíruje, zkusí se to příště
+        if (device.isEmpty()) return false
+        val current = load()
+        val restored = !marker.exists() && file.exists()
+        val lost = if (restored) current else current.filterKeys { it !in device }
+        val found = TrackMatcher.match(lost, device)
+        if (restored || found.isNotEmpty()) {
+            var next = minOf(0L, current.keys.minOrNull() ?: 0L)
+            val waiting = if (!restored) emptyMap() else (lost.keys - found.keys).associateWith { if (it < 0) it else --next }
+            // Čísla bez popisu by v novém telefonu patřila cizím skladbám, proto se zahodí
+            fun target(id: Long): Long? = found[id] ?: waiting[id] ?: id.takeUnless { restored }
+            withContext(main) {
+                playlists.remap(::target)
+                hidden.remap(::target)
+                placement.remap(::target)
+                stats.remap(::target)
+                val a = alarm.state.value
+                if (a.trackId != 0L && target(a.trackId) != a.trackId) {
+                    alarm.update { it.copy(trackId = target(a.trackId) ?: 0L) }
+                }
+                if (restored) AlarmScheduler.reschedule(appContext, alarm.state.value)
+            }
+            save(buildMap { current.forEach { (id, r) -> target(id)?.let { put(it, device[it] ?: r) } } })
+        } else if (!file.exists()) {
+            save(current)
+        }
+        if (!marker.exists()) marker.createNewFile()
+        return true
+    }
+
+    private fun observeOnce() {
+        synchronized(this) {
+            if (observing) return
+            observing = true
+        }
+        scope.launch {
+            combine(playlists.state, hidden.state, placement.state, alarm.state, stats.state) { p, h, pl, a, s ->
+                usedIds(p, h, pl.keys, a.trackId, s.trackPlays.keys)
+            }.distinctUntilChanged().collectLatest { used ->
+                delay(SAVE_DELAY_MS)
+                runCatching { remember(used) }
             }
         }
-        saveRefs(current)
-        return mapped
     }
 
-    /** Attempts to match any waiting negative-ID tracks against the current MediaStore library. */
-    suspend fun sync() = mutex.withLock {
-        val pending = knownRefs()
-        if (pending.isEmpty()) return@withLock
-
-        val device = withContext(Dispatchers.IO) {
-            runCatching { trackRepository.deviceTracks() }.getOrDefault(emptyList())
-        }
-        if (device.isEmpty()) return@withLock
-
-        val matched = TrackMatcher.match(pending, device.associate { it.id to it.toRef() })
-        if (matched.isEmpty()) return@withLock
-
-        val remap: (Long) -> Long? = { id -> matched[id] ?: id }
-        playlistStore.remap(remap)
-        hiddenStore.remap(remap)
-        placementStore.remap(remap)
-        statsStore.remap(remap)
-
-        val alarmId = alarmStore.state.value.trackId
-        if (alarmId in matched) {
-            alarmStore.update { it.copy(trackId = matched.getValue(alarmId)) }
-        }
-
-        val remaining = pending.filterKeys { it !in matched }
-        saveRefs(remaining)
-    }
-
-    private fun saveRefs(refs: Map<Long, TrackRef>) {
-        if (refs.isEmpty()) {
-            prefs.edit().remove(KEY_REFS).apply()
-        } else {
-            prefs.edit().putString(KEY_REFS, TrackRefJson.write(refs).toString()).apply()
+    private suspend fun remember(used: Set<Long>) = withContext(Dispatchers.IO) {
+        val known = tracks.getByIds(used.filter { it > 0 }).associate { it.id to it.toRef() }
+        mutex.withLock {
+            val current = load()
+            // Záporná čísla (skladby čekající na připojení) se nikdy neodstraňují
+            val updated = current.filterKeys { it < 0 } +
+                used.mapNotNull { id -> (known[id] ?: current[id])?.let { id to it } }
+            if (updated != current) save(updated)
         }
     }
 
-    private fun titleArtistKey(r: TrackRef): String =
-        "${r.artist.trim().lowercase()}|${r.title.trim().lowercase()}"
+    private fun load(): Map<Long, TrackRef> = refs ?: runCatching {
+        if (file.exists()) TrackRefJson.read(JSONObject(file.readText())) else emptyMap()
+    }.getOrDefault(emptyMap()).also { refs = it }
+
+    private fun save(map: Map<Long, TrackRef>) {
+        val tmp = File(file.path + ".tmp")
+        tmp.writeText(TrackRefJson.write(map).toString())
+        if (!tmp.renameTo(file)) {
+            tmp.copyTo(file, overwrite = true)
+            tmp.delete()
+        }
+        refs = map
+    }
 
     companion object {
-        private const val PREFS_NAME = "track_links"
-        private const val KEY_REFS = "pending_refs"
+        private const val SAVE_DELAY_MS = 3_000L
 
+        /** Čísla všech skladeb, na které něco odkazuje. */
         fun usedIds(
-            playlists: Playlists,
-            hidden: HiddenStore.Hidden,
-            placementIds: Set<Long>,
-            alarmTrackId: Long,
-            statTrackIds: Set<Long>,
+            p: cz.musicsquare.data.settings.Playlists,
+            h: HiddenStore.Hidden,
+            placed: Set<Long>,
+            alarmTrack: Long,
+            played: Set<Long>,
         ): Set<Long> = buildSet {
-            addAll(playlists.favorites)
-            playlists.lists.forEach { addAll(it.trackIds) }
-            addAll(hidden.tracks.keys)
-            addAll(placementIds)
-            if (alarmTrackId != 0L) add(alarmTrackId)
-            addAll(statTrackIds)
+            addAll(p.favorites)
+            p.lists.forEach { addAll(it.trackIds) }
+            addAll(h.tracks.keys)
+            addAll(placed)
+            addAll(played)
+            if (alarmTrack != 0L) add(alarmTrack)
         }
     }
 }

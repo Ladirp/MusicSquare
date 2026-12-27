@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texty jen pro verzi z GitHubu (přepisují app/src/main/res, kde jsou texty pro Google Play) -->
+<resources>
+    <string name="help_update_body">• 有新版本时，应用会自动提示更新。Android 会要求允许从此来源安装。\n• 点击邀请可向朋友发送下载链接。</string>
+    <string name="support_card_desc">SquarePlayer 免费、无广告且尊重隐私。如果喜欢，可以通过自愿捐赠或分享支持开发。</string>
+    <string name="support_billing_unavailable">捐赠仅适用于从 Google Play 安装的版本。您也可以通过分享来支持 SquarePlayer！</string>
+</resources>

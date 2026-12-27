@@ -26,35 +26,34 @@ V aplikaci nejsou žádné externí odkazy na dary. V **Google Play Console → 
 
 Aplikace automaticky zobrazí lokalizovanou cenu přímo z Google Play a po dokončení platby nákup spotřebuje (`consumeAsync`), takže uživatel může přispět i opakovaně. Dokud produkty v Google Play Console nejsou aktivní, dialog zobrazí informaci, že příspěvky přes Google Play ještě nejsou spuštěné.
 
-## 3. Vygenerování vlastního podpisového klíče (Upload Key)
-Google Play **vyžaduje** podepsaný balíček **AAB** (Android App Bundle), podepsaný vaším soukromým klíčem (nikdy ne `debug.keystore` ani `ci-debug.keystore`):
+## 3. Podpisový klíč
+Google Play přijme jen **podepsaný** balíček AAB. Nepodepsaný odmítne chybou 403 „All uploaded bundles must be signed“ (není to problém oprávnění v Play Console). Klíč z repozitáře (`ci-debug.keystore`) je veřejný a slouží jen pro APK na GitHubu.
 
-```bash
-keytool -genkeypair -v \
-  -keystore squareplayer-upload.jks \
-  -alias squareplayer \
-  -keyalg RSA -keysize 2048 -validity 10000
-```
+První přijaté nahrání určí, jakým klíčem musí být podepsané i všechny další verze. Zvolte proto jednu cestu a u ní zůstaňte.
 
-Soubor `squareplayer-upload.jks` a hesla **pečlivě zálohujte mimo Git**!
+### Cesta A: vlastní klíč a balíček z GitHubu
+V repozitáři otevřete **Settings → Secrets and variables → Actions** a vytvořte:
 
-## 4. Sestavení produkčního AAB pro Google Play
-```bash
-export SIGNING_KEYSTORE_PATH="/cesta/k/squareplayer-upload.jks"
-export SIGNING_STORE_PASSWORD="VASE_HESLO_ULOZISTE"
-export SIGNING_KEY_ALIAS="squareplayer"
-export SIGNING_KEY_PASSWORD="VASE_HESLO_KLICE"
-export APP_VERSION_NAME="1.0.0"
-export GITHUB_RUN_NUMBER="1"
-export PRIVACY_URL="https://github.com/Ladirp/MusicSquare/blob/main/PRIVACY.md"
+- `SIGNING_KEYSTORE_BASE64` (soubor s klíčem převedený na base64)
+- `SIGNING_STORE_PASSWORD`
+- `SIGNING_KEY_ALIAS`
+- `SIGNING_KEY_PASSWORD`
 
-./gradlew :app:bundleRelease
-```
+Klíč ani hesla nikdy nedávejte do Gitu a zálohujte je. APK pro přátele zůstává podepsané původním klíčem, takže se jim aplikace aktualizuje dál bez přeinstalace.
 
-Výsledný soubor pro nahrání do Google Play Console bude:
-`app/build/outputs/bundle/release/app-release.aab`
+### Cesta B: Google AI Studio
+AI Studio používá vlastní klíč, který nejde stáhnout, a sestavení si ho načte z proměnných `KEYSTORE_PATH`, `STORE_PASSWORD` a `KEY_PASSWORD`. Nahrává jen do interního testování.
 
-*(Poznámka: `applicationId` je nastaven na `cz.musicsquare`. Pokud již máte na Google Play jiné ID, upravte ho před prvním vydáním v `app/build.gradle.kts`.)*
+## 4. Balíček pro Google Play
+**Z GitHubu (cesta A):** po každém sloučení do `main` otevřete **Actions → poslední běh „Sestavení APK“ → Artifacts** a stáhněte `SquarePlayer-…-google-play`. V ZIPu je `app-release.aab`, který nahrajete v Play Console. Číslo verze (`versionCode`) se zvyšuje samo.
+
+**Na vlastním počítači:** nastavte `SIGNING_KEYSTORE_PATH`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` a spusťte `./gradlew :app:bundleRelease`. Výsledek je v `app/build/outputs/bundle/release/app-release.aab`. Bez klíče sestavení skončí chybou.
+
+**V AI Studiu nebo na počítači** před každým dalším nahráním zvyšte `versionCode` v `app/build.gradle.kts`, Google Play stejné číslo podruhé nepřijme.
+
+**Neměňte** `applicationId` ani `namespace` (`cz.musicsquare`). Nepřidávejte ani `productFlavors`: AI Studio čeká jediný soubor `app-release.aab`.
+
+Požadavky Google Play: `targetSdk` 36 (od 31. 8. 2026) a podpora 16KB stránek paměti u nativních knihoven (od 1. 2. 2027). Knihovny a podpis kontroluje sestavení na GitHubu samo.
 
 ## 5. Kontrolní seznam v Google Play Console
 1. **Zásady ochrany soukromí (Privacy Policy):** uveďte veřejné URL na `PRIVACY.md` (např. GitHub Pages nebo GitHub blob URL).

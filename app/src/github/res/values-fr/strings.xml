@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texty jen pro verzi z GitHubu (přepisují app/src/main/res, kde jsou texty pro Google Play) -->
+<resources>
+    <string name="help_update_body">• Quand une nouvelle version sort, l\'application propose elle-même la mise à jour. Android demande d\'autoriser l\'installation depuis cette source.\n• Le bouton Inviter envoie un lien de téléchargement à vos amis.</string>
+    <string name="support_card_desc">SquarePlayer est gratuit, sans pub et respecte votre vie privée. Vous pouvez soutenir son développement par un don volontaire ou en le partageant.</string>
+    <string name="support_billing_unavailable">Les contributions ne fonctionnent que dans la version installée depuis Google Play. Vous pouvez aussi partager SquarePlayer !</string>
+</resources>

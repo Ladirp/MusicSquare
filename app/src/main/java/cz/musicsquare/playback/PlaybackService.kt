@@ -112,7 +112,11 @@ class PlaybackService : MediaLibraryService() {
         ).also { it.start() }
         widget = cz.musicsquare.widget.WidgetUpdater(this, player, serviceScope).also { it.start() }
         player.addListener(object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = updateFavoriteButton()
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                updateFavoriteButton()
+                // Živé vysílání nejde zrychlit ani zpomalit (zrychlená skladba by se přenesla na rádio)
+                if (isRadioId(mediaItem?.mediaId) && player.playbackParameters.speed != 1f) player.setPlaybackSpeed(1f)
+            }
         })
         serviceScope.launch {
             container.playlistStore.state

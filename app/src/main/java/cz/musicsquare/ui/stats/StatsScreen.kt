@@ -545,7 +545,7 @@ private suspend fun shareMusicMapCard(context: Context, stats: ListeningStats): 
             }
             bmp.recycle()
 
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.stats", outFile)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", outFile)
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)

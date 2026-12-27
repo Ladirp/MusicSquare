@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texty jen pro verzi z GitHubu (přepisují app/src/main/res, kde jsou texty pro Google Play) -->
+<resources>
+    <string name="help_update_body">• 새 버전이 나오면 앱이 직접 업데이트를 안내합니다. Android가 이 출처의 설치 허용을 요청합니다.\n• 초대 버튼으로 친구에게 다운로드 링크를 보내세요.</string>
+    <string name="support_card_desc">SquarePlayer는 무료이며 광고가 없고 개인정보를 존중합니다. 자발적인 후원이나 공유로 개발을 응원해 주세요.</string>
+    <string name="support_billing_unavailable">후원은 Google Play에서 설치한 버전에서만 가능합니다. 공유로도 응원해 주세요!</string>
+</resources>

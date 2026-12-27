@@ -48,14 +48,15 @@ class QuickPlayTileService : TileService() {
         super.onClick()
         val player = PlayerHolder.player
         if (player != null) {
-            if (player.isPlaying) {
+            val wasPlaying = player.isPlaying
+            if (wasPlaying) {
                 player.pause()
             } else {
                 if (player.playbackState == Player.STATE_IDLE) player.prepare()
                 if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition()
                 player.play()
             }
-            updateTile(playingOverride = !player.isPlaying)
+            updateTile(playingOverride = !wasPlaying)
         } else {
             val media = Intent(Intent.ACTION_MEDIA_BUTTON)
                 .setComponent(ComponentName(this, MediaButtonReceiver::class.java))
